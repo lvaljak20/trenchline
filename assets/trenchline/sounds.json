@@ -14,19 +14,22 @@
   "gun.lee_enfield.bolt": {
     "subtitle": "subtitles.trenchline.gun.lee_enfield.bolt",
     "sounds": [
-      "trenchline:gun/lee_enfield/bolt"
+      "trenchline:gun/lee_enfield/bolt1",
+      "trenchline:gun/lee_enfield/bolt2"
     ]
   },
   "gun.lee_enfield.bolt_open": {
     "subtitle": "subtitles.trenchline.gun.lee_enfield.bolt_open",
     "sounds": [
-      "trenchline:gun/lee_enfield/bolt_open"
+      "trenchline:gun/lee_enfield/bolt_open1",
+      "trenchline:gun/lee_enfield/bolt_open2"
     ]
   },
   "gun.lee_enfield.bolt_close": {
     "subtitle": "subtitles.trenchline.gun.lee_enfield.bolt_close",
     "sounds": [
-      "trenchline:gun/lee_enfield/bolt_close"
+      "trenchline:gun/lee_enfield/bolt_close1",
+      "trenchline:gun/lee_enfield/bolt_close2"
     ]
   },
   "gun.lee_enfield.clip": {
@@ -38,7 +41,8 @@
   "gun.lee_enfield.round": {
     "subtitle": "subtitles.trenchline.gun.lee_enfield.round",
     "sounds": [
-      "trenchline:gun/lee_enfield/round"
+      "trenchline:gun/lee_enfield/round1",
+      "trenchline:gun/lee_enfield/round2"
     ]
   }
 }

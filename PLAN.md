@@ -95,7 +95,7 @@ Adding a gun should mean one data file, one model and its sounds, with no new co
 
 - **Horizon changes daily.** We pin one build and update on purpose. The move from 26.3 to 26.4.1 broke native mods across the registry.
 - **WebAssembly speed is unproven for guns.** The gun mods I checked on Horizon are native. Milestone 2 tests this before we build more content on it.
-- **Art and sound are the largest job.** I can generate blocky models from scripts and use freely licensed sounds. Blockbench models by hand would look better and can replace them later.
+- **Art and sound are the largest job.** I can generate blocky models from scripts and cut sounds from public domain recordings. Blockbench models by hand would look better and can replace them later.
 - **Multiplayer:** the server and every player need the mod. Vanilla Java clients cannot join.
 
 ## Setup checklist (milestone 1)

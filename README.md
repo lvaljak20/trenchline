@@ -56,4 +56,4 @@ python tools/generate.py
 
 ## Licence
 
-[MIT](LICENSE). Not affiliated with Mojang, Microsoft or the Horizon project.
+[MIT](LICENSE). The sounds are cut from public domain (CC0) recordings of real rifles, listed in [tools/recordings](tools/recordings/README.md). Not affiliated with Mojang, Microsoft or the Horizon project.

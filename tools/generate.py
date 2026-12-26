@@ -2,7 +2,7 @@
 
     pip install pillow numpy scipy imageio-ffmpeg
     python tools/generate.py            # everything
-    python tools/generate.py --no-sound # skip the sounds, which take the longest
+    python tools/generate.py --no-sound # skip the sounds
 
 Do not edit what it writes: src/weapons.rs, src/models.rs, assets/ and data/.
 """
@@ -441,7 +441,7 @@ def content(guns, models, displays):
         }.items():
             key = f"subtitles.{MOD}.gun.{gid}.{event}"
             lang[key] = f"{g['name'].split()[0]} {words}"
-            events[f"gun.{gid}.{event}"] = ([f"gun/{gid}/{event}"], key)
+            events[f"gun.{gid}.{event}"] = (sounds.files(gid, event), key)
     write_json(
         ASSETS / "sounds.json",
         {k: {"subtitle": sub, "sounds": [f"{MOD}:{f}" for f in files]} for k, (files, sub) in events.items()},
@@ -462,7 +462,7 @@ def main():
     subprocess.run(["rustfmt", "--edition", "2024", ROOT / "src/weapons.rs", ROOT / "src/models.rs"], check=True)
     content(guns, models, displays)
     if not args.no_sound:
-        sounds.write(ASSETS / "sounds/gun", [g["id"] for g in guns])
+        sounds.write(ASSETS / "sounds")
 
 
 if __name__ == "__main__":
