@@ -48,7 +48,7 @@ A WW1 and WW2 weapons mod for Horizon (Minecraft 26.4.1). Simple, chunky guns in
 
 Each one ends with something playable.
 
-1. **Setup.** Tools, project, GitHub repo and automatic checks. *Done when an empty mod loads in Horizon 26.4.1.*
+1. **Setup (done).** Tools, project, GitHub repo and automatic checks. *Done when an empty mod loads in Horizon 26.4.1.*
 2. **One complete gun.** The Lee-Enfield: model, aiming, firing, recoil, bolt, reload, sound and damage. *Done when it works in single player and between two players, and we have confirmed WebAssembly is fast enough.*
 3. **Weapon Station.** Block, screen, recipes and ammo.
 4. **v0.1 release.** The six bold guns, balanced, with a GitHub download.
@@ -88,7 +88,7 @@ Adding a gun should mean one data file, one model and its sounds, with no new co
 - [x] Install Rust, with the WebAssembly target
 - [x] Install `cargo-horizon-mod`
 - [x] Install GitHub CLI; you sign in yourself
-- [ ] Install Minecraft Java 26.4.1 (play it once) and the Horizon launcher
+- [x] Install Minecraft Java 26.4.1 (play it once) and the Horizon launcher
 - [x] Create the project and first commit
 - [x] Create the GitHub repo and push
-- [ ] Load the empty mod in the game
+- [x] Load the empty mod in the game
