@@ -1,0 +1,12 @@
+id = "trenchline"
+name = "Trenchline"
+version = "0.1.0"
+description = "WW1 and WW2 weapons and equipment from many countries, crafted from vanilla materials"
+authors = ["Luka Valjak"]
+license = "MIT"
+homepage = "https://github.com/lvaljak20/trenchline"
+issues = "https://github.com/lvaljak20/trenchline/issues"
+# A wasm mod: `cargo horizon-mod build --wasm` builds src/ against the SDK build that Cargo.toml pins.
+api = "0.2"
+side = "both"
+capabilities = ["registries"]

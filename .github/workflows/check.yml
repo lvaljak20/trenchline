@@ -1,0 +1,65 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      # The mod tool must come from the same Horizon commit as the SDK the mod is pinned to.
+      - name: Read the pinned Horizon commit
+        run: |
+          rev=$(sed -n 's/^sdk = "\([0-9a-f]\{40\}\)"$/\1/p' Cargo.toml)
+          test -n "$rev"
+          echo "HORIZON_REV=$rev" >> "$GITHUB_ENV"
+
+      - name: Cache Horizon's mod tool
+        id: tool
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-horizon-mod
+          key: horizon-mod-${{ runner.os }}-${{ env.HORIZON_REV }}
+
+      - name: Build Horizon's mod tool
+        if: steps.tool.outputs.cache-hit != 'true'
+        run: |
+          git init -q "$RUNNER_TEMP/horizon"
+          cd "$RUNNER_TEMP/horizon"
+          git fetch -q --depth 1 https://github.com/horizon-rust/horizon.git "$HORIZON_REV"
+          git checkout -q FETCH_HEAD
+          cargo install --locked --path crates/cargo-horizon-mod
+
+      - name: Cache compiled dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: deps-${{ runner.os }}-${{ hashFiles('Cargo.toml', 'Cargo.lock') }}
+
+      - name: Check the mod
+        run: cargo horizon-mod check
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run tests
+        run: cargo test
+
+      - name: Build the mod
+        run: cargo horizon-mod build --wasm
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trenchline
+          path: target/horizon-mod/trenchline.hmod
+          if-no-files-found: error
