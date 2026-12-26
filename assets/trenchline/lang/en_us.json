@@ -1,0 +1,17 @@
+{
+  "itemGroup.trenchline.trenchline": "Trenchline",
+  "item.trenchline.rifle_round": "Rifle Round",
+  "key.trenchline.reload": "Reload",
+  "key.categories.trenchline": "Trenchline",
+  "death.attack.trenchline.bullet": "%1$s was shot",
+  "death.attack.trenchline.bullet.player": "%1$s was shot by %2$s",
+  "death.attack.trenchline.bullet.item": "%1$s was shot by %2$s using %3$s",
+  "subtitles.trenchline.gun.dry_fire": "Gun clicks",
+  "item.trenchline.lee_enfield": "Lee-Enfield SMLE",
+  "subtitles.trenchline.gun.lee_enfield.fire": "Lee-Enfield fires",
+  "subtitles.trenchline.gun.lee_enfield.bolt": "Lee-Enfield bolt works",
+  "subtitles.trenchline.gun.lee_enfield.bolt_open": "Lee-Enfield bolt opens",
+  "subtitles.trenchline.gun.lee_enfield.bolt_close": "Lee-Enfield bolt closes",
+  "subtitles.trenchline.gun.lee_enfield.clip": "Lee-Enfield is loaded",
+  "subtitles.trenchline.gun.lee_enfield.round": "Lee-Enfield is loaded"
+}

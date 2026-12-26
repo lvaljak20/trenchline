@@ -10,3 +10,7 @@ issues = "https://github.com/lvaljak20/trenchline/issues"
 api = "0.2"
 side = "both"
 capabilities = ["registries"]
+
+[wasm]
+sha512 = "b60f1420378a6f38e5390ea60e9c18acbbeb89b1a19a5343093d92f0d05d582598b6b234cac7223b801c82dc29d2390cbc944f2eb9ad8a6c464b484c0b2f77d9"
+toolchain = "1.99.1 58cf8f9c35b355199727627d07ae34a4e2846d67"

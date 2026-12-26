@@ -1,0 +1,44 @@
+{
+  "gun.dry_fire": {
+    "subtitle": "subtitles.trenchline.gun.dry_fire",
+    "sounds": [
+      "trenchline:gun/dry_fire"
+    ]
+  },
+  "gun.lee_enfield.fire": {
+    "subtitle": "subtitles.trenchline.gun.lee_enfield.fire",
+    "sounds": [
+      "trenchline:gun/lee_enfield/fire"
+    ]
+  },
+  "gun.lee_enfield.bolt": {
+    "subtitle": "subtitles.trenchline.gun.lee_enfield.bolt",
+    "sounds": [
+      "trenchline:gun/lee_enfield/bolt"
+    ]
+  },
+  "gun.lee_enfield.bolt_open": {
+    "subtitle": "subtitles.trenchline.gun.lee_enfield.bolt_open",
+    "sounds": [
+      "trenchline:gun/lee_enfield/bolt_open"
+    ]
+  },
+  "gun.lee_enfield.bolt_close": {
+    "subtitle": "subtitles.trenchline.gun.lee_enfield.bolt_close",
+    "sounds": [
+      "trenchline:gun/lee_enfield/bolt_close"
+    ]
+  },
+  "gun.lee_enfield.clip": {
+    "subtitle": "subtitles.trenchline.gun.lee_enfield.clip",
+    "sounds": [
+      "trenchline:gun/lee_enfield/clip"
+    ]
+  },
+  "gun.lee_enfield.round": {
+    "subtitle": "subtitles.trenchline.gun.lee_enfield.round",
+    "sounds": [
+      "trenchline:gun/lee_enfield/round"
+    ]
+  }
+}

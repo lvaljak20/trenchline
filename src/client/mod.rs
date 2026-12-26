@@ -1,0 +1,441 @@
+//! The client's side: the trigger, aiming, recoil and what is on the screen. It shows a shot at once
+//! and asks the server for it; the rounds in the item, which the server writes, are the truth.
+
+pub mod hand;
+
+use std::sync::{LazyLock, Mutex, MutexGuard};
+
+use mod_api::{
+    ClientHost, DrawContext, Hand, KeyRegistration, LivingRef, PlayerRef, Registrar, SoundPlay,
+};
+
+use crate::engine::anim::{self, Doing, Sway};
+use crate::engine::ballistics::Rng;
+use crate::engine::recoil::{Recoil, ease};
+use crate::items::{self, Gun};
+use crate::net::{self, Draw, Hit, Reload, ReloadPhase, Shoot};
+use crate::server::event;
+
+const TICK: f64 = 0.05;
+/// A trigger pulled this long before the gun is ready still fires it.
+const EAGER: f64 = 0.15;
+/// The item's rounds are trusted again this long after a shot.
+const RESYNC: f64 = 0.6;
+const RELOAD_KEY: &str = "reload";
+
+struct Held {
+    slot: usize,
+    gun: &'static Gun,
+    drawn_at: f64,
+    ready_at: f64,
+    last_shot: f64,
+    /// Whether the bolt is worked after the last shot, and how many of its sounds have played.
+    bolt_sounds: u8,
+    rounds: u32,
+}
+
+struct Phase {
+    phase: u8,
+    count: u8,
+    began: f64,
+    lasts: f64,
+}
+
+struct State {
+    /// Seconds of play: it stops while the game is paused, as the server does.
+    now: f64,
+    clock: u64,
+    ticks: u32,
+    held: Option<Held>,
+    phase: Option<Phase>,
+    pulled: Option<f64>,
+    want_aim: bool,
+    aim: f64,
+    sprinting: bool,
+    sprint: f64,
+    recoil: Recoil,
+    /// Rounds carried; none in creative, where they do not run out.
+    reserve: Option<u32>,
+    left_handed: bool,
+    hit: Option<(f64, Hit)>,
+    hit_sound: bool,
+    rng: Rng,
+}
+
+static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
+    Mutex::new(State {
+        now: 0.0,
+        clock: 0,
+        ticks: 0,
+        held: None,
+        phase: None,
+        pulled: None,
+        want_aim: false,
+        aim: 0.0,
+        sprinting: false,
+        sprint: 0.0,
+        recoil: Recoil::default(),
+        reserve: Some(0),
+        left_handed: false,
+        hit: None,
+        hit_sound: false,
+        rng: Rng::new(0x303),
+    })
+});
+
+/// Never held while the game is called, as the game may call the mod back.
+fn state() -> MutexGuard<'static, State> {
+    STATE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub fn register(r: &mut dyn Registrar) {
+    r.register_key_mapping(
+        KeyRegistration::new(RELOAD_KEY, "key.keyboard.r").label("key.trenchline.reload"),
+    );
+}
+
+pub fn holds_gun() -> bool {
+    state().held.is_some()
+}
+
+pub fn pull_trigger() {
+    let mut st = state();
+    st.pulled = Some(st.now);
+}
+
+pub fn raise_sights() {
+    state().want_aim = true;
+}
+
+fn gun_in_hand(host: &dyn ClientHost) -> Option<(PlayerRef, usize, u32, &'static Gun)> {
+    let player = host.local_player()?;
+    let stack = LivingRef::new(player.entity()).hand_item(host, Hand::Main)?;
+    let gun = items::gun(&stack)?;
+    let slot = player.selected_slot(host)?;
+    Some((player, slot, items::rounds(&stack, gun.spec), gun))
+}
+
+/// Once a tick: what is in hand, the keys held and the rounds carried.
+pub fn tick(host: &mut dyn ClientHost) {
+    hand::keep_models(host);
+    let Some((player, slot, rounds, gun)) = gun_in_hand(host) else {
+        {
+            let mut st = state();
+            st.held = None;
+            st.phase = None;
+            st.pulled = None;
+            st.want_aim = false;
+        }
+        // Forget the key, so it does not reload the next gun taken in hand.
+        while host.consume_click(crate::ID, RELOAD_KEY) {}
+        return;
+    };
+    let aim = matches!(host.mapping("key.use"), Ok(Some(m)) if m.down);
+    let sprinting = player.entity().is_sprinting(host) == Some(true);
+    let mut reload = false;
+    while host.consume_click(crate::ID, RELOAD_KEY) {
+        reload = true;
+    }
+    let count = {
+        let st = state();
+        st.held.is_none() || st.ticks % 10 == 0
+    };
+    // The whole inventory crosses to the mod, so it is not read every tick.
+    let carried = count.then(|| {
+        let left = host.gui_options().main_hand_left;
+        if player.is_creative(host) == Some(true) {
+            return (None, left);
+        }
+        let stacks = player.inventory(host).unwrap_or_default();
+        let ours = stacks.iter().filter(|s| s.item() == gun.ammo);
+        (Some(ours.map(|s| s.count()).sum()), left)
+    });
+
+    let mut draw = false;
+    let mut start = false;
+    {
+        let mut st = state();
+        let st = &mut *st;
+        st.ticks = st.ticks.wrapping_add(1);
+        st.want_aim = aim;
+        st.sprinting = sprinting;
+        if let Some((reserve, left)) = carried {
+            st.reserve = reserve;
+            st.left_handed = left;
+        }
+        let same = st
+            .held
+            .as_ref()
+            .is_some_and(|h| h.slot == slot && h.gun.item == gun.item);
+        if !same {
+            draw = true;
+            st.phase = None;
+            st.pulled = None;
+            let bolt = st.held.as_ref().map_or(0.0, |h| h.ready_at);
+            st.held = Some(Held {
+                slot,
+                gun,
+                drawn_at: st.now,
+                ready_at: bolt.max(st.now + gun.spec.draw_ticks as f64 * TICK),
+                last_shot: f64::NEG_INFINITY,
+                bolt_sounds: 2,
+                rounds,
+            });
+        } else if let Some(h) = st.held.as_mut() {
+            if st.now - h.last_shot > RESYNC {
+                h.rounds = rounds;
+            }
+            start = reload && st.phase.is_none() && st.now >= h.ready_at;
+        }
+    }
+    let Some(ch) = net::channels() else { return };
+    let slot = slot as u8;
+    if draw {
+        let _ = ch.draw.send(host, &Draw { slot });
+    }
+    if start {
+        let _ = ch.reload.send(host, &Reload { slot, start: true });
+    }
+}
+
+/// Every frame: time, the trigger and the recoil.
+pub fn frame(host: &mut dyn ClientHost) {
+    let clock = host.millis();
+    let paused = host.is_paused();
+    let mut sounds: Vec<(String, f32)> = Vec::new();
+    let mut shoot = None;
+    let mut stop = None;
+    let turn;
+    {
+        let mut st = state();
+        let st = &mut *st;
+        let dt = clock.saturating_sub(st.clock) as f64 / 1000.0;
+        st.clock = clock;
+        if paused {
+            return;
+        }
+        let dt = dt.min(0.25);
+        st.now += dt;
+        let now = st.now;
+        if st
+            .phase
+            .as_ref()
+            .is_some_and(|p| now > p.began + p.lasts + 0.5)
+        {
+            st.phase = None; // the server's last word was lost
+        }
+        if std::mem::take(&mut st.hit_sound) {
+            let kill = st.hit.as_ref().is_some_and(|(_, h)| h.kill);
+            let sound = "minecraft:entity.arrow.hit_player".to_owned();
+            sounds.push((sound, if kill { 0.5 } else { 1.3 }));
+        }
+        let mut aiming = false;
+        if let Some(h) = st.held.as_mut() {
+            let spec = h.gun.spec;
+            aiming = st.want_aim && !st.sprinting && st.phase.is_none();
+            let bolt = spec.bolt_ticks as f64 * TICK;
+            for (n, at, name) in [
+                (0, anim::BOLT_OPENS, "bolt_open"),
+                (1, anim::BOLT_CLOSES, "bolt_close"),
+            ] {
+                if h.bolt_sounds == n && now >= h.last_shot + at * bolt {
+                    h.bolt_sounds += 1;
+                    sounds.push((event(h.gun, name), 1.0));
+                }
+            }
+            if st.pulled.is_some_and(|at| now - at > EAGER) {
+                st.pulled = None;
+            }
+            if st.pulled.is_some() && st.phase.is_some() {
+                // Stop loading and fire with what is in.
+                st.pulled = None;
+                if h.rounds > 0 {
+                    stop = Some(h.slot as u8);
+                }
+            } else if st.pulled.is_some() && now >= h.ready_at {
+                st.pulled = None;
+                if h.rounds == 0 {
+                    h.ready_at = now + 0.3;
+                    sounds.push((format!("{}:gun.dry_fire", crate::ID), 1.0));
+                } else {
+                    h.rounds -= 1;
+                    h.last_shot = now;
+                    h.ready_at = now + bolt;
+                    // The last case stays in the gun until the reload opens it.
+                    h.bolt_sounds = if h.rounds > 0 { 0 } else { 2 };
+                    let side = st.rng.unit() * 2.0 - 1.0;
+                    st.recoil.shoot(&spec.recoil, aiming, side);
+                    sounds.push((event(h.gun, "fire"), 0.97 + 0.06 * st.rng.unit() as f32));
+                    shoot = Some((h.slot as u8, st.aim > 0.8));
+                }
+            }
+        }
+        let seconds = st.held.as_ref().map_or(0.2, |h| h.gun.spec.aim_seconds);
+        toward(&mut st.aim, aiming, dt / seconds);
+        toward(&mut st.sprint, st.sprinting && st.phase.is_none(), dt / 0.2);
+        turn = st.recoil.step(dt);
+    }
+    for (sound, pitch) in &sounds {
+        host.play_local_sound(&SoundPlay::ui(sound).with_volume(0.8).with_pitch(*pitch), 0);
+    }
+    if let Some(slot) = stop
+        && let Some(ch) = net::channels()
+    {
+        let _ = ch.reload.send(host, &Reload { slot, start: false });
+    }
+    if shoot.is_none() && turn.is_none() {
+        return;
+    }
+    let Some([yaw, pitch]) = host.local_player().and_then(|p| p.entity().rotation(host)) else {
+        return;
+    };
+    if let Some((slot, aiming)) = shoot
+        && let Some(ch) = net::channels()
+    {
+        let shot = Shoot {
+            slot,
+            yaw,
+            pitch,
+            aiming,
+        };
+        let _ = ch.shoot.send(host, &shot);
+    }
+    if let Some([by_yaw, by_pitch]) = turn {
+        let pitch = (pitch + by_pitch as f32).clamp(-90.0, 90.0);
+        let _ = host.set_local_rotation(yaw + by_yaw as f32, pitch);
+    }
+}
+
+fn toward(value: &mut f64, on: bool, step: f64) {
+    *value = if on {
+        (*value + step).min(1.0)
+    } else {
+        (*value - step).max(0.0)
+    };
+}
+
+pub fn on_hit(hit: &Hit) {
+    let mut st = state();
+    st.hit = Some((st.now, hit.clone()));
+    st.hit_sound = true;
+}
+
+pub fn on_reload_phase(m: &ReloadPhase) {
+    let mut st = state();
+    if m.phase == net::PHASE_DONE {
+        st.phase = None;
+        return;
+    }
+    st.phase = Some(Phase {
+        phase: m.phase,
+        count: m.count,
+        began: st.now,
+        lasts: f64::from(m.ticks) * TICK,
+    });
+}
+
+/// How much closer things look: 1 at the hip.
+fn zoom(st: &State) -> f64 {
+    let full = st.held.as_ref().map_or(1.0, |h| h.gun.spec.aim_zoom);
+    1.0 + (full - 1.0) * ease(st.aim)
+}
+
+/// Divides the field of view and the mouse's speed.
+pub fn current_zoom() -> f64 {
+    let st = state();
+    if st.aim == 0.0 { 1.0 } else { zoom(&st) }
+}
+
+pub fn hides_crosshair() -> bool {
+    let st = state();
+    st.held.is_some() && (st.aim > 0.3 || st.phase.is_some())
+}
+
+struct View {
+    sway: Sway,
+    doing: Doing,
+    left_handed: bool,
+    /// Seconds since the last shot.
+    since_shot: f64,
+}
+
+fn view() -> Option<View> {
+    let st = state();
+    let h = st.held.as_ref()?;
+    let since = st.now - h.last_shot;
+    let doing = match &st.phase {
+        Some(p) => {
+            let t = ((st.now - p.began) / p.lasts.max(TICK)).clamp(0.0, 1.0);
+            match p.phase {
+                net::PHASE_OPEN => Doing::Opening(t),
+                net::PHASE_LOAD => Doing::Loading {
+                    clip: u32::from(p.count) == h.gun.spec.reload.clip_rounds,
+                    t,
+                },
+                _ => Doing::Closing(t),
+            }
+        }
+        None => {
+            let t = since / (h.gun.spec.bolt_ticks as f64 * TICK);
+            if t < 1.0 && h.rounds > 0 {
+                Doing::Bolting(t)
+            } else {
+                Doing::Nothing
+            }
+        }
+    };
+    let draw = h.gun.spec.draw_ticks as f64 * TICK;
+    let sway = Sway {
+        aim: st.aim,
+        kick: (-since / 0.07).exp(),
+        sprint: st.sprint,
+        work: 0.0,
+        lowered: 1.0 - ((st.now - h.drawn_at) / draw).clamp(0.0, 1.0),
+    };
+    Some(View {
+        sway,
+        doing,
+        left_handed: st.left_handed,
+        since_shot: since,
+    })
+}
+
+/// The rounds in the gun and carried, and a mark when a shot hits.
+pub fn hud(draw: &mut dyn DrawContext) {
+    let (rounds, magazine, reserve, hit) = {
+        let st = state();
+        let Some(h) = st.held.as_ref() else { return };
+        let hit = st.hit.as_ref().map(|(at, h)| (st.now - at, h.clone()));
+        (h.rounds, h.gun.spec.magazine, st.reserve, hit)
+    };
+    let [w, h] = draw.size();
+    let carried = reserve.map_or("∞".to_owned(), |n| n.to_string());
+    let carried = format!(" / {carried}");
+    let loaded = rounds.to_string();
+    let colour = match rounds {
+        0 => 0xFFFF_5555,
+        n if n * 4 <= magazine => 0xFFFF_CC55,
+        _ => 0xFFFF_FFFF,
+    };
+    let x = w - 8.0 - draw.text_width(&carried);
+    let y = h - 16.0;
+    draw.text(&carried, [x, y], 0xFFAA_AAAA, true);
+    let x = x - draw.text_width(&loaded);
+    draw.text(&loaded, [x, y], colour, true);
+
+    let Some((age, hit)) = hit.filter(|(age, _)| *age < 0.3) else {
+        return;
+    };
+    let alpha = ((1.0 - age / 0.3) * 255.0) as u32;
+    let rgb = match (hit.kill, hit.head) {
+        (true, _) => 0xFF4444,
+        (_, true) => 0xFFCC44,
+        _ => 0xFFFFFF,
+    };
+    let (cx, cy, thin) = (w / 2.0, h / 2.0, 0.6);
+    for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+        let at = |r: f32, side: f32| [cx + sx * r - sy * side, cy + sy * r + sx * side];
+        let corners = [at(3.5, thin), at(7.5, thin), at(7.5, -thin), at(3.5, -thin)];
+        draw.quad(corners, alpha << 24 | rgb);
+    }
+}

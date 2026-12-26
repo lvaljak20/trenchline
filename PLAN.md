@@ -64,12 +64,13 @@ trenchline/
 ├── Cargo.toml            pinned Horizon build
 ├── src/
 │   ├── lib.rs            connects the mod to the game
-│   ├── server/           hits, ammo, reloads, crafting
-│   ├── client/           aiming, recoil, gun drawing, station screen
-│   └── net.rs            messages between client and server
-├── engine/               gun rules with no game code, so they are easy to test
-├── weapons/              one data file per gun: damage, fire rate, recoil, recipe
-├── tools/                generates models, item files and names from weapons/
+│   ├── engine/           gun rules with no game code, so they are easy to test
+│   ├── server.rs         hits, ammo, reloads
+│   ├── client/           aiming, recoil, gun drawing
+│   ├── net.rs            messages between client and server
+│   └── weapons.rs, models.rs   written by tools/generate.py
+├── weapons/              one data file per gun: damage, fire rate, recoil
+├── tools/                generates models, textures, sounds and item files
 ├── assets/  data/        textures, models, sounds, tags
 └── .github/workflows/    tests and mod checks on every push
 ```

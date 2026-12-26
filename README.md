@@ -4,6 +4,18 @@ A WW1 and WW2 weapons mod for [Horizon](https://playhorizon.dev), the Rust rewri
 
 **Status:** early setup. The mod loads and greets players. There are no weapons yet.
 
+## What works now
+
+One gun, the **Lee-Enfield SMLE** (Britain, 1907), with its rifle rounds. Both are in the Trenchline creative tab; recipes come with the Weapon Station.
+
+| Control | Action |
+|---|---|
+| Attack (left mouse) | Fire. The bolt then works by itself. |
+| Use, held (right mouse) | Aim down the sights |
+| R | Reload. Clips of five go in while they fit, then single rounds. Fire to stop early. |
+
+The rifle holds 10 rounds. Two body shots or one head shot kill an unarmoured player.
+
 ## Planned
 
 - Pistols, rifles and automatic weapons from Britain, Germany, Russia/USSR, the USA, France, Italy and Japan
@@ -34,6 +46,13 @@ The first command that needs it downloads the pinned Horizon SDK into `.horizon/
 On Windows, keep the project in a short path such as `C:\dev\trenchline`. In a deeply nested folder the build fails with `LNK1104: cannot open file`.
 
 To try it, copy that file into the game folder's `horizon-mods/` and add the line `mod.trenchline:true` to `horizon-mods.txt`.
+
+Item files, models, textures, sounds, `src/weapons.rs` and `src/models.rs` are written by a script. After changing a file in `weapons/` or `tools/`, run:
+
+```text
+pip install pillow numpy scipy imageio-ffmpeg
+python tools/generate.py
+```
 
 ## Licence
 

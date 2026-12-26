@@ -1,0 +1,8 @@
+{
+  "title": "itemGroup.trenchline.trenchline",
+  "icon": "trenchline:lee_enfield",
+  "items": [
+    "trenchline:lee_enfield",
+    "trenchline:rifle_round"
+  ]
+}
