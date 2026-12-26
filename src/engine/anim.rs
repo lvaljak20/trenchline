@@ -11,7 +11,7 @@ const TRAVEL: f64 = 3.0;
 const LIFT: f64 = 62.0;
 const KNOB: [f64; 3] = [1.3, -0.75, 6.55];
 const GRIP: [f64; 3] = [0.15, -1.5, 8.6];
-const FORE_END: [f64; 3] = [0.0, -1.5, -5.5];
+const FORE_END: [f64; 3] = [-0.1, -1.35, -4.2];
 
 /// What the gun is doing now.
 #[derive(Debug, Clone, Copy, PartialEq)]

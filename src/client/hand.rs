@@ -18,7 +18,7 @@ const FLASH_SECONDS: f64 = 0.05;
 const MUZZLE: [f64; 3] = [0.0, 0.0, -17.2];
 /// The arms are drawn smaller than vanilla's, to fit the gun, and longer, so their ends stay out of
 /// view.
-const ARM_SCALE: [f32; 3] = [0.38, 0.75, 0.38];
+const ARM_SCALE: [f32; 3] = [0.30, 0.75, 0.30];
 
 struct Kept {
     gun: KeptModel,
@@ -165,10 +165,12 @@ fn draw(
         let width = if slim { 0.5 } else { 1.0 };
         // The shoulders are behind and below the eye.
         let trigger_from = [0.42 * side, -0.62, 0.10];
-        let fore_from = [-0.34 * side, -0.66, -0.12];
+        let fore_from = [-0.20 * side, -0.72, -0.30];
+        let mut fore_hand = moving.left_hand;
+        fore_hand[0] *= side;
         for (arm, hand, from) in [
             (trigger, moving.right_hand, trigger_from),
-            (fore, moving.left_hand, fore_from),
+            (fore, fore_hand, fore_from),
         ] {
             let palm = if arm == 0 { -width } else { width };
             draw_arm(draw, arms[arm], skin, pose.place(hand), from, palm);
@@ -190,17 +192,16 @@ fn draw_arm(
     let d: [f64; 3] = std::array::from_fn(|i| hand[i] - shoulder[i]);
     let len = d.iter().map(|v| v * v).sum::<f64>().sqrt().max(1e-6);
     let d = d.map(|v| v / len);
-    // Turns +y onto the arm's direction, about the line square to both.
-    let axis = [d[2] as f32, 0.0, -d[0] as f32];
-    let degrees = d[1].clamp(-1.0, 1.0).acos().to_degrees() as f32;
+    // Turns +y onto the arm's direction while its flat sides stay square to the gun: turned the
+    // shortest way, a corner of the arm would point at the eye and cut through the stock.
+    let sideways = (-d[0]).clamp(-1.0, 1.0).asin().to_degrees() as f32;
+    let forward = d[2].atan2(d[1]).to_degrees() as f32;
     draw.push();
     draw.translate(hand.map(|v| v as f32));
-    let size = (axis[0] * axis[0] + axis[2] * axis[2]).sqrt();
-    if size > 1e-6 {
-        draw.rotate_about([axis[0] / size, 0.0, axis[2] / size], degrees, [0.0; 3]);
-    }
+    draw.rotate_about([1.0, 0.0, 0.0], forward, [0.0; 3]);
+    draw.rotate_about([0.0, 0.0, 1.0], sideways, [0.0; 3]);
     draw.scale(ARM_SCALE);
-    draw.translate([-palm / 16.0, -9.0 / 16.0, 0.0]);
+    draw.translate([-palm / 16.0, -10.0 / 16.0, 0.0]);
     let still = [PartOverride::new(0, PartPose::ZERO, true)];
     draw.kept_model(arm, &still, skin, 0xFFFFFF);
     draw.pop();

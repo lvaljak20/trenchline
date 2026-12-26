@@ -11,7 +11,7 @@ pub struct GunSpec {
     /// Half hearts to the body, before armour.
     pub damage: f64,
     pub headshot_multiplier: f64,
-    /// Blocks a bullet is followed.
+    /// Blocks a bullet is followed. The ranges come from the gun's category.
     pub range: f64,
     /// Damage is whole up to here, then falls evenly to `falloff_end_multiplier` at `range`.
     pub falloff_start: f64,
@@ -56,4 +56,19 @@ pub struct RecoilSpec {
     pub aim_multiplier: f64,
     /// The part of the kick that settles back by itself, 0 to 1.
     pub recovery: f64,
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::weapons::GUNS;
+
+    #[test]
+    fn every_gun_weakens_with_distance_before_its_bullet_ends() {
+        for gun in GUNS {
+            let id = gun.id;
+            assert!(0.0 < gun.falloff_start, "{id}");
+            assert!(gun.falloff_start < gun.range, "{id}");
+            assert!((0.0..=1.0).contains(&gun.falloff_end_multiplier), "{id}");
+        }
+    }
 }

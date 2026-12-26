@@ -1,6 +1,9 @@
 {
   "itemGroup.trenchline.trenchline": "Trenchline",
   "item.trenchline.rifle_round": "Rifle Round",
+  "tooltip.trenchline.damage": "Damage: %s",
+  "tooltip.trenchline.range": "Range: %s blocks (maximum %s)",
+  "tooltip.trenchline.magazine": "Magazine: %s rounds",
   "key.trenchline.reload": "Reload",
   "key.categories.trenchline": "Trenchline",
   "death.attack.trenchline.bullet": "%1$s was shot",
@@ -8,6 +11,7 @@
   "death.attack.trenchline.bullet.item": "%1$s was shot by %2$s using %3$s",
   "subtitles.trenchline.gun.dry_fire": "Gun clicks",
   "item.trenchline.lee_enfield": "Lee-Enfield SMLE",
+  "tooltip.trenchline.bolt_action_rifle": "Bolt-Action Rifle",
   "subtitles.trenchline.gun.lee_enfield.fire": "Lee-Enfield fires",
   "subtitles.trenchline.gun.lee_enfield.bolt": "Lee-Enfield bolt works",
   "subtitles.trenchline.gun.lee_enfield.bolt_open": "Lee-Enfield bolt opens",

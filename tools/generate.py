@@ -252,6 +252,20 @@ def rust_models(models):
 # ---------------------------------------------------------------- weapons
 
 
+def read_guns():
+    """The guns, each with what its category gives it. A gun's own file may set any of it instead."""
+    folder = ROOT / "weapons"
+    categories = json.loads((folder / "categories.json").read_text("utf-8"))
+    guns = []
+    for path in sorted(folder.glob("*.json")):
+        if path.name != "categories.json":
+            gun = json.loads(path.read_text("utf-8"))
+            category = dict(categories[gun["category"]])
+            gun["category_name"] = category.pop("name")
+            guns.append(category | gun)
+    return guns
+
+
 def rust_weapons(guns):
     out = [
         "//! The guns' numbers, from weapons/*.json.",
@@ -270,8 +284,8 @@ def rust_weapons(guns):
     damage: {f(g['damage'])},
     headshot_multiplier: {f(g['headshot_multiplier'])},
     range: {f(g['range'])},
-    falloff_start: {f(g['falloff_start'])},
-    falloff_end_multiplier: {f(g['falloff_end_multiplier'])},
+    falloff_start: {f(g['effective_range'])},
+    falloff_end_multiplier: {f(g['damage_at_range'])},
     bolt_ticks: {g['bolt_ticks']},
     draw_ticks: {g['draw_ticks']},
     reload: ReloadSpec {{
@@ -318,6 +332,22 @@ def rifle_round():
     return Image.fromarray(outline(img))
 
 
+def tooltip(gun):
+    """The lines under the gun's name: its category, then its numbers."""
+    line = lambda key, colour, *values: {
+        "translate": f"tooltip.{MOD}.{key}",
+        "with": [f"{v:g}" for v in values],
+        "color": colour,
+        "italic": False,
+    }
+    return [
+        line(gun["category"], "gold"),
+        line("damage", "gray", gun["damage"]),
+        line("range", "gray", gun["effective_range"], gun["range"]),
+        line("magazine", "gray", gun["magazine"]),
+    ]
+
+
 def content(guns, models, displays):
     item = ASSETS / "textures" / "item"
     entity = ASSETS / "textures" / "entity"
@@ -332,6 +362,9 @@ def content(guns, models, displays):
     lang = {
         f"itemGroup.{MOD}.{MOD}": "Trenchline",
         f"item.{MOD}.rifle_round": "Rifle Round",
+        f"tooltip.{MOD}.damage": "Damage: %s",
+        f"tooltip.{MOD}.range": "Range: %s blocks (maximum %s)",
+        f"tooltip.{MOD}.magazine": "Magazine: %s rounds",
         f"key.{MOD}.reload": "Reload",
         f"key.categories.{MOD}": "Trenchline",
         f"death.attack.{MOD}.bullet": "%1$s was shot",
@@ -348,9 +381,15 @@ def content(guns, models, displays):
     for g in guns:
         gid = g["id"]
         lang[f"item.{MOD}.{gid}"] = g["name"]
+        lang[f"tooltip.{MOD}.{g['category']}"] = g["category_name"]
         write_json(
             DATA / f"horizon/item/{gid}.json",
-            {"template": "minecraft:stick", "max_stack_size": 1, "arm_pose": "crossbow_hold"},
+            {
+                "template": "minecraft:stick",
+                "max_stack_size": 1,
+                "arm_pose": "crossbow_hold",
+                "components": {"minecraft:lore": tooltip(g)},
+            },
         )
         held = {k: v for k, v in models[gid].items() if k in ("body", "bolt")}
         write_json(ASSETS / f"models/item/{gid}.json", item_model(held, displays[gid]))
@@ -383,7 +422,9 @@ def content(guns, models, displays):
         DATA / "damage_type/bullet.json",
         {"message_id": f"{MOD}.bullet", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"},
     )
-    write_json(ROOT / "data/minecraft/tags/damage_type/is_projectile.json", {"values": [f"{MOD}:bullet"]})
+    # The game checks this tag before it knows the bullet. Were the bullet required, the whole tag
+    # would be dropped, and arrows would no longer be projectiles.
+    write_json(ROOT / "data/minecraft/tags/damage_type/is_projectile.json", {"values": [{"id": f"{MOD}:bullet", "required": False}]})
 
     events = {
         "gun.dry_fire": (["gun/dry_fire"], f"subtitles.{MOD}.gun.dry_fire"),
@@ -412,7 +453,7 @@ def main():
     args = argparse.ArgumentParser()
     args.add_argument("--no-sound", action="store_true")
     args = args.parse_args()
-    guns = [json.loads(p.read_text("utf-8")) for p in sorted((ROOT / "weapons").glob("*.json"))]
+    guns = read_guns()
     modules = {g["id"]: importlib.import_module(f"models.{g['id']}") for g in guns}
     models = {k: m.PARTS for k, m in modules.items()}
     displays = {k: m.DISPLAY for k, m in modules.items()}

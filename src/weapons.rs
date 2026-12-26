@@ -9,9 +9,9 @@ pub static LEE_ENFIELD: GunSpec = GunSpec {
     magazine: 10,
     damage: 13.0,
     headshot_multiplier: 2.0,
-    range: 160.0,
-    falloff_start: 64.0,
-    falloff_end_multiplier: 0.6,
+    range: 224.0,
+    falloff_start: 96.0,
+    falloff_end_multiplier: 0.7,
     bolt_ticks: 20,
     draw_ticks: 10,
     reload: ReloadSpec {

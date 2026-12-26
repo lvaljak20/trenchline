@@ -1,5 +1,8 @@
 {
   "values": [
-    "trenchline:bullet"
+    {
+      "id": "trenchline:bullet",
+      "required": false
+    }
   ]
 }

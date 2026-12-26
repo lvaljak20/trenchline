@@ -37,6 +37,20 @@ A WW1 and WW2 weapons mod for Horizon (Minecraft 26.4.1). Simple, chunky guns in
 
 **Bold** = the six guns in the first release.
 
+### Categories
+
+A gun's category sets its range. Damage is full up to the effective range, then falls evenly until the bullet disappears at the maximum range. One gun can differ from its category in its own file. The numbers are in `weapons/categories.json`.
+
+| Category | Effective range | Maximum range | Damage left at maximum | Examples |
+|---|---|---|---|---|
+| Shotgun | 10 blocks | 32 blocks | 20% | M1897 |
+| Pistol | 16 blocks | 64 blocks | 40% | Webley, Luger, M1911 |
+| Submachine Gun | 28 blocks | 80 blocks | 40% | MP 18, Sten, Thompson |
+| Assault Rifle | 48 blocks | 128 blocks | 50% | StG 44 |
+| Semi-Automatic Rifle | 64 blocks | 160 blocks | 60% | M1 Garand, SVT-40 |
+| Machine Gun | 80 blocks | 192 blocks | 60% | Lewis, Bren, MG 42 |
+| Bolt-Action Rifle | 96 blocks | 224 blocks | 70% | Lee-Enfield, Gewehr 98, Mosin-Nagant |
+
 ## Equipment
 
 - Helmets and uniforms by country (Brodie, Stahlhelm, Adrian, M1, Soviet SSh-40)
