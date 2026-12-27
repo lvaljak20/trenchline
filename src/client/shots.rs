@@ -40,6 +40,8 @@ fn state() -> MutexGuard<'static, State> {
 }
 
 pub fn on_streak(s: Streak) {
+    // The din of the gun at hand drowns the bullets that leave it.
+    let deaf = super::guns::rapid().is_some();
     let mut st = state();
     if s.glows && st.traces.len() < MOST {
         let from = [s.x, s.y, s.z];
@@ -56,7 +58,7 @@ pub fn on_streak(s: Streak) {
             }
         });
     }
-    if !s.mine && st.heard.len() < MOST {
+    if !s.mine && !deaf && st.heard.len() < MOST {
         st.heard.push(s);
     }
 }

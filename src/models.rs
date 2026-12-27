@@ -214,7 +214,7 @@ mod tests {
         assert!(ALL.iter().all(|m| faces(m) <= 8192));
         // The game itself draws what is only an item.
         let kept = || ALL.iter().filter(|m| !m.name.starts_with(GEAR));
-        assert!(kept().map(faces).sum::<usize>() < 60_000);
+        assert!(kept().map(faces).sum::<usize>() < 64_000);
         assert!(kept().count() < 250);
         for g in GRENADES {
             assert!(part(&format!("{GEAR}{}/all", g.id)).is_some(), "{}", g.id);

@@ -103,7 +103,7 @@ fn state() -> MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn random() -> f64 {
+pub fn random() -> f64 {
     RNG.lock().unwrap_or_else(|e| e.into_inner()).unit()
 }
 

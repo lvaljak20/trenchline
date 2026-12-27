@@ -29,6 +29,24 @@
       }
     ]
   },
+  "mounted.fire_belt": {
+    "subtitle": "subtitles.trenchline.mounted.fire",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_mg",
+        "pitch": 0.92
+      }
+    ]
+  },
+  "mounted.fire_flak": {
+    "subtitle": "subtitles.trenchline.mounted.fire",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_mg",
+        "pitch": 0.62
+      }
+    ]
+  },
   "artillery.load": {
     "subtitle": "subtitles.trenchline.artillery.load",
     "sounds": [

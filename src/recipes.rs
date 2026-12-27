@@ -2832,6 +2832,28 @@ pub static RECIPES: &[Recipe] = &[
         ],
     },
     Recipe {
+        result: "flak_shell_he",
+        count: 12,
+        tab: 0,
+        cost: &[
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:gunpowder"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
         result: "small_shell_he",
         count: 8,
         tab: 0,
@@ -4555,6 +4577,134 @@ pub static RECIPES: &[Recipe] = &[
                 items: &["minecraft:netherite_scrap"],
                 group: None,
                 count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "vickers",
+        count: 1,
+        tab: 4,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 8,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 8,
+            },
+            Cost {
+                items: &["minecraft:redstone"],
+                group: None,
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:green_dye"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "mg_08",
+        count: 1,
+        tab: 9,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 8,
+            },
+            Cost {
+                items: &["minecraft:redstone"],
+                group: None,
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:gray_dye"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "maxim_1910",
+        count: 1,
+        tab: 6,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 8,
+            },
+            Cost {
+                items: &["minecraft:redstone"],
+                group: None,
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:green_dye"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "flak_38",
+        count: 1,
+        tab: 9,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 8,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 10,
+            },
+            Cost {
+                items: &["minecraft:redstone"],
+                group: None,
+                count: 10,
+            },
+            Cost {
+                items: &["minecraft:gray_dye"],
+                group: None,
+                count: 2,
             },
         ],
     },

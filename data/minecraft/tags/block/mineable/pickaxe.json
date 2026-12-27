@@ -93,6 +93,22 @@
       "required": false
     },
     {
+      "id": "trenchline:vickers",
+      "required": false
+    },
+    {
+      "id": "trenchline:mg_08",
+      "required": false
+    },
+    {
+      "id": "trenchline:maxim_1910",
+      "required": false
+    },
+    {
+      "id": "trenchline:flak_38",
+      "required": false
+    },
+    {
       "id": "trenchline:radar",
       "required": false
     }

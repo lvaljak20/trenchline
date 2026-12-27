@@ -22,7 +22,7 @@ use crate::engine::ballistics::{self, V3};
 use crate::net::{self, Crew, Lay, WorkGun};
 use crate::pieces::{PIECES, SHELLS};
 use crate::server::put;
-use crate::{ID, client, items, spotting, thrown};
+use crate::{ID, client, items, mounted, spotting, thrown};
 
 /// How far from its middle a gunner can stand, in blocks.
 const REACH: f64 = 4.0;
@@ -57,6 +57,10 @@ pub struct Saved {
     pub laid: Option<V3>,
     /// It throws its shells high, where it can also throw them flat.
     pub steep: bool,
+    /// The rounds left in a belt, and how hot the gun was at its last shot, or too hot.
+    pub rounds: u32,
+    pub heat: f64,
+    pub hot: bool,
 }
 
 impl Saved {
@@ -86,6 +90,12 @@ impl Saved {
             aim: [float("yaw"), float("up")],
             laid: laid().filter(|_| on("laid")),
             steep: on("steep"),
+            rounds: match c.get(&"rounds".into()) {
+                Some(Tag::Int(n)) => u32::try_from(*n).unwrap_or(0),
+                _ => 0,
+            },
+            heat: float("heat").clamp(0.0, 1.0),
+            hot: on("hot"),
             shell,
             ready: long("ready"),
             fired: long("fired"),
@@ -101,6 +111,9 @@ impl Saved {
             ("laid_y".into(), double(y)),
             ("laid_z".into(), double(z)),
             ("steep".into(), Tag::Byte(self.steep.into())),
+            ("rounds".into(), Tag::Int(self.rounds as i32)),
+            ("heat".into(), Tag::Float((self.heat as f32).to_bits())),
+            ("hot".into(), Tag::Byte(self.hot.into())),
             ("yaw".into(), Tag::Float((self.aim[0] as f32).to_bits())),
             ("up".into(), Tag::Float((self.aim[1] as f32).to_bits())),
             ("shell".into(), Tag::String(self.shell.as_str().into())),
@@ -121,6 +134,8 @@ struct Gunner {
     follows: Option<(EntityRef, V3, V3)>,
     /// The land where the gun is laid is loaded, to see how high it is.
     survey: Option<ChunkRequestTicket>,
+    /// The trigger is held.
+    trigger: bool,
 }
 
 struct Flying {
@@ -187,7 +202,7 @@ pub fn standing(
     Some((PIECES.get(n)?, Saved::read(&data)))
 }
 
-fn save(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3], saved: &Saved) -> bool {
+pub fn save(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3], saved: &Saved) -> bool {
     let Some(entity) = host.block_entity(level, pos) else {
         return false;
     };
@@ -217,8 +232,22 @@ pub fn pivot(pos: [i32; 3], piece: &Piece) -> V3 {
     [x, f64::from(pos[1]) + piece.height, z]
 }
 
-fn sound(host: &mut dyn ServerHost, level: LevelRef, name: &str, at: V3, volume: f32, pitch: f32) {
+pub fn sound(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    name: &str,
+    at: V3,
+    volume: f32,
+    pitch: f32,
+) {
     level.play_sound(host, name, at, SoundSource::Players, volume, pitch);
+}
+
+pub fn smoke(host: &mut dyn ServerHost, level: LevelRef, at: V3, much: i32) {
+    if let Some(k) = KEYS.get() {
+        let kind = if much > 1 { k.puff } else { k.smoke };
+        mounted::puff(host, level, kind, at, much);
+    }
 }
 
 // ---------------------------------------------------------------- the block
@@ -245,7 +274,7 @@ impl BlockPart for Gun {
     ) -> Option<InteractionResult> {
         let click = event.click;
         let stack = click.stack?;
-        let shell = shell_of(stack)?;
+        let shell = shell_of(stack).filter(|_| self.0.rapid.is_none())?;
         let player = host.player(click.player)?;
         let level = player.level(host)?;
         if !insert(host, player, level, click.pos, shell) {
@@ -292,6 +321,10 @@ impl BlockEntityPart for Holds {
         event: &mut PreRemoveSideEffectsEvent<'_>,
     ) {
         let saved = Saved::read(&event.entity.nbt);
+        if saved.rounds > 0 {
+            event.drops.extend(mounted::left(&saved));
+            return;
+        }
         let n = SHELLS.iter().position(|s| s.id == saved.shell);
         if let Some(item) = n.and_then(|n| KEYS.get()?.shells.get(n)) {
             event.drops.push(ItemStack::of(*item));
@@ -353,6 +386,7 @@ fn man(host: &mut dyn ServerHost, player: PlayerRef, pos: [i32; 3]) {
                 pos,
                 follows: None,
                 survey: None,
+                trigger: false,
             };
             st.gunners.insert(player.uuid(), gunner);
         }
@@ -585,6 +619,18 @@ fn tick_gunners(host: &mut dyn ServerHost, now: i64) {
         let from = pivot(pos, piece);
         let old = saved.clone();
         let look = [f64::from(yaw), -f64::from(pitch)];
+        if let Some(rapid) = &piece.rapid {
+            let wanted = mounted::aim(host, level, player, pos, piece, rapid, look);
+            saved.aim = rules::follow(piece, saved.aim, wanted);
+            let trigger = state().gunners.get(&id).is_some_and(|g| g.trigger);
+            if trigger {
+                mounted::shoot(host, level, player, pos, piece, &mut saved);
+            }
+            if saved != old {
+                save(host, level, pos, &saved);
+            }
+            continue;
+        }
         let target = match saved.laid {
             Some(at) => {
                 let at = laid_on(host, id, level, piece, from, at, now);
@@ -604,6 +650,13 @@ fn tick_gunners(host: &mut dyn ServerHost, now: i64) {
     }
 }
 
+/// Whether someone else is at the gun, so that the player loads for them.
+fn helped(player: PlayerRef, level: LevelRef, pos: [i32; 3]) -> bool {
+    let st = state();
+    let mut others = st.gunners.iter().filter(|(id, _)| **id != player.uuid());
+    others.any(|(_, g)| g.pos == pos && g.level == level)
+}
+
 /// Puts a shell in. Says why when it does not go in.
 fn insert(
     host: &mut dyn ServerHost,
@@ -615,7 +668,7 @@ fn insert(
     let Some((piece, mut saved)) = standing(host, level, pos) else {
         return false;
     };
-    if shell.class != piece.class {
+    if shell.class != piece.class || piece.rapid.is_some() {
         let line = message("gun_wrong", vec![class_name(piece.class)]);
         tell(host, player, line);
         return false;
@@ -624,11 +677,7 @@ fn insert(
         tell(host, player, message("gun_full", Vec::new()));
         return false;
     }
-    let helped = {
-        let st = state();
-        let mut others = st.gunners.iter().filter(|(id, _)| **id != player.uuid());
-        others.any(|(_, g)| g.pos == pos && g.level == level)
-    };
+    let helped = helped(player, level, pos);
     let now = level.game_time(host).unwrap_or(0);
     saved.shell = shell.id.to_owned();
     saved.ready = now + rules::reload(piece, helped);
@@ -645,6 +694,19 @@ pub fn work(host: &mut dyn ServerHost, player: PlayerRef, m: &WorkGun) {
     let Some((level, pos)) = manned(player).filter(|(l, p)| stays(host, player, *l, *p)) else {
         return;
     };
+    let rapid = standing(host, level, pos).filter(|(p, _)| p.rapid.is_some());
+    if let Some((_, saved)) = rapid {
+        let hold = m.what == net::GUN_HOLD;
+        if let Some(g) = state().gunners.get_mut(&player.uuid()) {
+            g.trigger = hold || g.trigger && m.what == net::GUN_LOAD;
+        }
+        // To fire an empty gun is to load it.
+        if m.what == net::GUN_LOAD || hold && saved.rounds == 0 {
+            let helped = helped(player, level, pos);
+            mounted::load(host, player, level, pos, m.kind, helped);
+        }
+        return;
+    }
     match m.what {
         net::GUN_FIRE => fire(host, player, level, pos, m.kind),
         net::GUN_LOAD => load(host, player, level, pos, m.kind),
@@ -777,6 +839,7 @@ fn blaze(host: &mut dyn ServerHost, level: LevelRef, piece: &Piece, muzzle: V3, 
         Class::Field => (3, 10.0),
         Class::Mortar => (2, 6.0),
         Class::Heavy => (7, 16.0),
+        Class::Belt | Class::Flak => (1, 6.0),
     };
     let name = format!("{ID}:artillery.fire_{}", piece.class.name());
     sound(host, level, &name, muzzle, volume, 1.0);
@@ -1033,6 +1096,9 @@ mod tests {
             fired: 77,
             laid: Some([-300.5, 71.25, 1200.0]),
             steep: true,
+            rounds: 120,
+            heat: 0.5,
+            hot: true,
         };
         assert_eq!(Saved::read(&saved.write()), saved);
         assert!(saved.load().is_some());

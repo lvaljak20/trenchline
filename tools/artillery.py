@@ -2,14 +2,17 @@
 
 import json
 
+STACKS = {"flak": 64}  # how many shells of a class lie on each other, if not 16
 MOD = "trenchline"
-CLASSES = {"small": "37 mm shells", "field": "field shells", "mortar": "mortar bombs", "heavy": "heavy shells"}
+CLASSES = {"small": "37 mm shells", "field": "field shells", "mortar": "mortar bombs", "heavy": "heavy shells", "belt": "rifle rounds", "flak": "2 cm shells"}
 # Boxes, in blocks, that one walks into and points at. The model is larger.
 SHAPES = {
     "field": [[0.1, 0, 0.1, 0.9, 1.1, 0.9]],
     "small": [[0.2, 0, 0.2, 0.8, 0.8, 0.8]],
     "mortar": [[0.1, 0, 0.1, 0.9, 0.7, 0.9]],
     "heavy": [[0, 0, 0, 1, 1.5, 1]],
+    "belt": [[0.2, 0, 0.2, 0.8, 0.8, 0.8]],
+    "flak": [[0.1, 0, 0.1, 0.9, 1.3, 0.9]],
     "radar": [[0.1, 0, 0.1, 0.9, 1.5, 0.9]],
 }
 MESSAGES = {
@@ -24,6 +27,7 @@ HUD = {
     "gun_ready": "Ready", "gun_empty": "Not loaded", "no_shells": "No shells", "too_far": "Too far", "too_near": "Too near", "laid": "Laid on",
     "splash": "Splash", "wheel": "Wheel", "gun_fire": "Fire", "gun_load": "Load", "gun_shell": "Next shell", "gun_map": "Map and coordinates",
     "gun_high": "High arc", "gun_flat": "Flat arc", "gun_leave": "Leave", "gun_by_eye": "Aim by eye", "mark": "Mark target",
+    "gun_zoom": "Zoom", "gun_reload": "Reload", "gun_rounds": "Next rounds",
 }
 SCREEN = {
     "lay": "Lay the gun", "by_eye": "Aim by eye", "arc_high": "High arc", "arc_flat": "Flat arc", "targets": "Targets",
@@ -52,7 +56,7 @@ def gear(shells):
             "smoke": "Makes a wall of smoke where it lands.",
             "gas": "Lets out gas where it lands. Mind the wind.",
         }[s["fill"]].replace(" Mind the wind.", "")
-        out[name] = {"name": s["name"], "note": f"For {CLASSES[s['class']].split(' ')[0] if s['class'] == 'small' else s['class']} guns. {note}".replace("mortar guns", "mortars").replace("heavy guns", "siege howitzers"), "tab": "ammunition", "stack": 16, "count": s["count"], "recipe": s["recipe"]}
+        out[name] = {"name": s["name"], "note": f"For {CLASSES[s['class']].split(' ')[0] if s['class'] == 'small' else s['class']} guns. {note}".replace("mortar guns", "mortars").replace("heavy guns", "siege howitzers"), "tab": "ammunition", "stack": STACKS.get(s["class"], 16), "count": s["count"], "recipe": s["recipe"]}
     return out
 
 
@@ -63,7 +67,7 @@ def rust(pieces, shells, shapes):
         "//! Guns that stand on the ground and their shells, from weapons/artillery.json.",
         "//! Written by tools/generate.py: do not edit.",
         "",
-        "use crate::engine::artillery::{Class, Load, Piece, Shell};",
+        "use crate::engine::artillery::{Class, Load, Piece, Rapid, Shell};",
         "use crate::engine::cloud::Kind;",
         "",
         "pub static PIECES: &[Piece] = &[",
@@ -73,9 +77,14 @@ def rust(pieces, shells, shapes):
             continue
         height, muzzle = shapes[name][1:]
         low, high = p["elevation"]
+        rapid = "None"
+        if "belt" in p:
+            assert {"every", "damage", "range", "spread", "heat_shots", "sight"} <= set(p), name
+            up, back = p["sight"]
+            rapid = f'Some(Rapid {{ belt: {p["belt"]}, every: {p["every"]}, damage: {f(p["damage"])}, range: {f(p["range"])}, spread: {f(p["spread"])}, heat: {f(round(1 / p["heat_shots"], 6))}, sight: [{f(up)}, {f(back)}] }})'
         out.append(
             f'    Piece {{ id: "{name}", class: Class::{kind(p["class"])}, low: {f(low)}, high: {f(high)}, turn: {f(p["turn"])}, '
-            f'speed: {f(p["speed"])}, reload: {p["reload"]}, height: {f(height / 10)}, muzzle: {f(muzzle / 10)} }},'
+            f'speed: {f(p.get("speed", 10))}, reload: {p["reload"]}, height: {f(height / 10)}, muzzle: {f(muzzle / 10)}, rapid: {rapid} }},'
         )
     out += ["];", "", "pub static SHELLS: &[Shell] = &["]
     for name, s in shells.items():

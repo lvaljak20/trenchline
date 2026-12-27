@@ -10,6 +10,10 @@ pub enum Class {
     Field,
     Mortar,
     Heavy,
+    /// Fires rifle rounds from a belt.
+    Belt,
+    /// Fires small shells at what flies.
+    Flak,
 }
 
 impl Class {
@@ -19,6 +23,8 @@ impl Class {
             Class::Field => "field",
             Class::Mortar => "mortar",
             Class::Heavy => "heavy",
+            Class::Belt => "belt",
+            Class::Flak => "flak",
         }
     }
 }
@@ -60,6 +66,32 @@ pub struct Piece {
     /// What the barrel tilts about is so high, in blocks, and the muzzle so far from there.
     pub height: f64,
     pub muzzle: f64,
+    /// For guns that fire as long as the trigger is held.
+    pub rapid: Option<Rapid>,
+}
+
+/// What such a gun has besides. Its bullets fly straight.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rapid {
+    /// The rounds of a full belt.
+    pub belt: u32,
+    /// Ticks from one shot to the next.
+    pub every: i64,
+    pub damage: f64,
+    pub range: f64,
+    /// Degrees a shot strays at most.
+    pub spread: f64,
+    /// The part of the heat it can take that one shot brings.
+    pub heat: f64,
+    /// How far over the pivot and behind it the gunner's eye is, in blocks.
+    pub sight: [f64; 2],
+}
+
+/// How to point at a place that is hit in a straight line. None for one right at the pivot.
+pub fn straight(from: V3, to: V3) -> Option<[f64; 2]> {
+    let [yaw, far] = bearing(from, to);
+    let rise = to[1] - from[1];
+    (far.hypot(rise) > 1.5).then(|| [yaw, rise.atan2(far).to_degrees()])
 }
 
 /// Blocks a tick a shell's fall grows by each tick.
@@ -288,9 +320,24 @@ mod tests {
     }
 
     #[test]
+    fn a_straight_shot_points_at_its_target() {
+        let (from, to) = ([1.0, 70.0, 2.0], [31.0, 90.0, -18.0]);
+        let way = way(straight(from, to).unwrap());
+        let far = (0..3)
+            .map(|i| f64::powi(to[i] - from[i], 2))
+            .sum::<f64>()
+            .sqrt();
+        for i in 0..3 {
+            assert!((from[i] + way[i] * far - to[i]).abs() < 1e-6);
+        }
+        assert_eq!(straight(from, from), None);
+    }
+
+    #[test]
     fn every_piece_has_a_shell_and_sane_numbers() {
         for p in PIECES {
-            assert!(SHELLS.iter().any(|s| s.class == p.class), "{}", p.id);
+            let shells = SHELLS.iter().any(|s| s.class == p.class);
+            assert!(shells || p.class == Class::Belt, "{}", p.id);
             assert!(p.low < p.high && p.high < 90.0 && p.turn > 0.0 && p.reload > 0);
             assert!(reload(p, true) < reload(p, false));
         }
@@ -303,7 +350,7 @@ mod tests {
             let steps = (0..=100).map(|i| p.low + (p.high - p.low) * f64::from(i) / 100.0);
             steps.map(|up| range(p, up)).fold(0.0, f64::max)
         };
-        for p in PIECES {
+        for p in PIECES.iter().filter(|p| p.rapid.is_none()) {
             let far = most(p.id);
             assert!((80.0..320.0).contains(&far), "{} {far}", p.id);
         }

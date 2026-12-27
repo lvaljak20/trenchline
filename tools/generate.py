@@ -11,6 +11,7 @@ import argparse
 import functools
 import importlib
 import json
+import io
 import struct
 import subprocess
 import sys
@@ -66,7 +67,19 @@ def write_bytes(path, data):
             time.sleep(wait)
 
 
-# ---------------------------------------------------------------- textures
+write_image = Image.Image.save
+
+
+def save(image, to, *kind, **more):
+    """Pictures are written like the other files."""
+    if not isinstance(to, Path):
+        return write_image(image, to, *kind, **more)
+    data = io.BytesIO()
+    write_image(image, data, *(kind or ("PNG",)), **more)
+    write_bytes(to, data.getvalue())
+
+
+Image.Image.save = save
 
 
 def muzzle_flash():
@@ -114,10 +127,12 @@ def bake_all(name):
 
 def aimed(name, parts):
     """A piece's meshes as they stand, with a mortar's barrel up."""
-    up = np.radians({"mortar": 60, "heavy": 45}.get(PIECES[name]["class"], 5))
+    up = np.radians({"mortar": 60, "heavy": 45, "flak": 40}.get(PIECES[name]["class"], 5))
     tilt = lambda a: np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
     out = []
     for part, (pts, uv) in parts.items():
+        if part == "flash":
+            continue
         if part in ("barrel", "cradle"):
             pts = pts @ tilt(up).T
         if part == "bipod":
@@ -1172,9 +1187,12 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
     write_json(ROOT / "data/minecraft/tags/damage_type/is_projectile.json", {"values": [{"id": f"{MOD}:{k}", "required": False} for k in ("bullet", "piercing_bullet")]})
 
     lang[f"subtitles.{MOD}.artillery.fire"] = "Artillery fires"
+    lang[f"subtitles.{MOD}.mounted.fire"] = "Machine gun fires"
     lang[f"subtitles.{MOD}.artillery.load"] = "Shell is loaded"
     events = {
         **{f"artillery.fire_{k}": ([(sounds.files(f)[0], p)], f"subtitles.{MOD}.artillery.fire") for k, f, p in (("small", "fire_cannon", 1.5), ("field", "fire_cannon", 1.0), ("mortar", "fire_mortar", 1.0), ("heavy", "fire_cannon", 0.7))},
+        "mounted.fire_belt": ([(f, 0.92) for f in sounds.files("fire_mg")], f"subtitles.{MOD}.mounted.fire"),
+        "mounted.fire_flak": ([(f, 0.62) for f in sounds.files("fire_mg")], f"subtitles.{MOD}.mounted.fire"),
         "artillery.load": ([(f, 0.7) for f in sounds.files("bolt_bolt_close")], f"subtitles.{MOD}.artillery.load"),
         "radio.morse": ([("radio/morse", 1.0)], f"subtitles.{MOD}.morse"),
         "radio.ring": ([("radio/ring", 1.0)], f"subtitles.{MOD}.ring"),
@@ -1315,7 +1333,7 @@ def main():
     names += [f"spent_{k}" for k in spent.PIECES]
     names += [f"worn_{k}" for k in raised()]
     names += [f"gear_{k}" for k in SHELLS] + [f"placed_{k}" for k in PIECES]
-    with ProcessPoolExecutor(4) as pool:
+    with ProcessPoolExecutor(6) as pool:
         models = dict(zip(names, pool.map(bake_all, names)))
         shown = ("body", "bolt", "magazine", "front", "link", "belt")
         icons = dict(zip(modules, pool.map(gun_icons, [[m for k, m in models[g].items() if k in shown] for g in modules])))

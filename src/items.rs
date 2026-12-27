@@ -152,7 +152,16 @@ pub fn register(r: &mut dyn Registrar) {
 /// The item of ours with this path, if a line under its name explains it.
 pub fn path(id: &str) -> Option<ItemKey> {
     let noted = &catalog()?.noted;
-    noted.iter().find(|(_, i)| *i == id).map(|(item, _)| *item)
+    let noted = noted.iter().find(|(_, i)| *i == id).map(|(item, _)| *item);
+    noted.or_else(|| rounds_called(id))
+}
+
+/// The item of these rounds: `rifle_round_tracer`.
+fn rounds_called(id: &str) -> Option<ItemKey> {
+    let guns = catalog()?.guns.iter();
+    let mut loads = guns.flat_map(|g| Load::ALL.map(|l| (g.base.ammo, l, g.rounds_of(l))));
+    let called = |ammo: &str, l: Load| id.strip_prefix(ammo) == Some(l.suffix());
+    loads.find_map(|(ammo, l, item)| item.filter(|_| called(ammo, l)))
 }
 
 pub fn gun(stack: &ItemStack) -> Option<&'static Gun> {

@@ -2,8 +2,9 @@
 
 A unit is a tenth of a block. The origin is what the barrel tilts about, HEIGHT units above the
 ground; the muzzle points to -z. The parts are `carriage`, which only turns; `barrel`, which also
-tilts and recoils; `cradle`, which tilts but does not recoil; and a mortar's `bipod`, whose origin
-is the collar that holds it to the barrel.
+tilts and recoils; `cradle`, which tilts but does not recoil; `flash`, which is seen
+for a moment when the gun fires; and a mortar's `bipod`, whose origin is the collar that holds it to
+the barrel.
 """
 
 from .parts import *
@@ -23,8 +24,10 @@ def wheel(x, y, r, half=0.45, paint="wood", spokes=6, n=12):
             a, b = 2 * np.pi * i / n, 2 * np.pi * (i + 1) / n
             mean = (a + b) / 2
             way = np.array([0, np.sin(mean), np.cos(mean)])
-            out.append(face(m, [at(a, outer, x - h), at(b, outer, x - h), at(b, outer, x + h), at(a, outer, x + h)], way))
-            out.append(face(m, [at(a, inner, x - h), at(b, inner, x - h), at(b, inner, x + h), at(a, inner, x + h)], -way))
+            if m == "blued":  # where the tyre and the wood meet, nothing is seen
+                out.append(face(m, [at(a, outer, x - h), at(b, outer, x - h), at(b, outer, x + h), at(a, outer, x + h)], way))
+            else:
+                out.append(face(m, [at(a, inner, x - h), at(b, inner, x - h), at(b, inner, x + h), at(a, inner, x + h)], -way))
             for s in (-1, 1):
                 out.append(face(m, [at(a, outer, x + s * h), at(b, outer, x + s * h), at(b, inner, x + s * h), at(a, inner, x + s * h)], (s, 0, 0)))
     long = r - 1.0
@@ -223,6 +226,132 @@ def radar():
     return {"carriage": base, "barrel": dish}
 
 
+def flash(muzzle, r=2.2):
+    """The fire before the muzzle, seen for a moment."""
+    star = lathe("fire", [(-muzzle - 2.6 * r, 0.04), (-muzzle - 1.3 * r, 0.5 * r), (-muzzle - 0.1, 0.16)], sides=6)
+    return star + [f for a in (0, 60, 120) for f in turned(block("fire", (-1.15 * r, -0.12, -muzzle - 0.9 * r), (1.15 * r, 0.12, -muzzle - 0.5 * r)), "z", a)]
+
+
+def belt_gun(paint, jacket, back, ribbed=0, muzzle_cone=True):
+    """What the water-cooled guns share: a jacket full of water, the box behind it and two handles."""
+    long, r = jacket
+    end = long + (1.5 if muzzle_cone else 0.8)
+    if ribbed:
+        steps = np.linspace(-long, -1.7, ribbed * 2 + 1)
+        profile = [p for i in range(ribbed * 2) for p in ((steps[i], r if i % 2 else r * 0.86), (steps[i + 1] - 1e-3, r if i % 2 else r * 0.86))]
+    else:
+        profile = [(-long, r * 0.92), (-long + 0.25, r), (-1.7, r)]
+    gun = lathe(paint, profile, cap=(True, True))
+    if muzzle_cone:
+        gun += lathe("blued", [(-end, 0.78), (-long - 0.7, 0.5), (-long, 0.5)], cap=(True, False))
+    else:
+        gun += lathe("blued", [(-end, 0.42), (-long, 0.42)], cap=(True, False))
+    gun += tube("bore", 0.24, -end - 0.02, -end + 0.1)
+    gun += tube("brass", 0.32, -long + 0.7, -long + 1.3, y=r + 0.1) + block("steel", (-0.18, -r - 0.5, -long + 0.8), (0.18, -r * 0.8, -long + 1.2))
+    # The box with the lock, its lid and the feed
+    gun += block(paint, (-0.8, -1.35, -1.7), (0.8, 0.85, back)) + block("blued", (-0.72, 0.85, -1.4), (0.72, 1.1, back - 0.6))
+    gun += block("steel", (-1.05, -0.05, -0.5), (1.05, 0.6, 0.9)) + block("blued", (0.8, -0.7, 1.4), (1.0, 0.3, 3.0))
+    gun += sweep("steel", [(0.95, -0.2, 2.6), (1.35, 0.3, 1.9), (1.35, 1.0, 1.7)], 0.16)
+    # Sights: a post in front and a leaf behind
+    gun += block("blued", (-0.1, 1.1, -1.2), (0.1, 1.75, -1.0)) + block("blued", (-0.45, 1.1, back - 1.6), (0.45, 1.3, back - 0.9))
+    gun += [f for q in (-0.36, 0.22) for f in block("blued", (q, 1.3, back - 1.3), (q + 0.14, 1.9, back - 1.15))]
+    # Two upright handles, and the trigger between them
+    gun += block("steel", (-1.0, 0.35, back), (1.0, 0.65, back + 0.9)) + block("steel", (-1.0, -1.25, back), (1.0, -0.95, back + 0.9))
+    gun += [f for q in (-1, 1) for f in block("wood_dark", (q * 0.85 - 0.22, -0.95, back + 0.45), (q * 0.85 + 0.22, 0.35, back + 0.9))]
+    gun += block("brass", (-0.25, -0.35, back), (0.25, 0.15, back + 0.35))
+    return gun, end
+
+
+def belt(box_y, side_=1, box_z=-0.9):
+    """The cloth belt from the gun down into its box."""
+    x = side_
+    hang = [(x * 0.9, 0.3), (x * 1.7, 0.35), (x * 2.3, -0.3), (x * 2.5, box_y + 1.4)]
+    out = []
+    for (x0, y0), (x1, y1) in zip(hang, hang[1:]):
+        n = max(1, int(np.hypot(x1 - x0, y1 - y0) / 0.42))
+        for i in range(n):
+            t = (i + 0.5) / n
+            cx, cy = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            out += block("brass", (cx - 0.13, cy - 0.13, -0.55), (cx + 0.13, cy + 0.13, 0.35)) + block("copper", (cx - 0.09, cy - 0.09, -0.95), (cx + 0.09, cy + 0.09, -0.55))
+            out += block("canvas", (cx - 0.2, cy - 0.17, -0.3), (cx + 0.2, cy + 0.17, 0.2))
+    box = block("wood_dark", (min(x * 1.7, x * 3.3), box_y - 1.3, box_z - 0.9), (max(x * 1.7, x * 3.3), box_y + 1.1, box_z + 2.7))
+    for z in (box_z - 0.95, box_z + 2.5):
+        box += block("steel", (min(x * 1.65, x * 3.35), box_y - 0.2, z), (max(x * 1.65, x * 3.35), box_y + 0.2, z + 0.25))
+    return out + box
+
+
+def feet(material, spots, g, half=0.55):
+    return [f for x, z in spots for f in block(material, (x - half, g, z - half), (x + half, g + 0.3, z + half))]
+
+
+def vickers():
+    """The British gun: a ribbed jacket on a tripod, and a can that catches the steam."""
+    g, p = -7.0, "gun_khaki"
+    gun, end = belt_gun(p, (9.0, 1.05), 4.6, ribbed=9)
+    spots = [(-4.6, -5.0), (4.6, -5.0), (0, 8.4)]
+    legs = [f for x, z in spots for f in sweep(p, [(x * 0.1, -2.7, z * 0.06), (x, g + 0.3, z)], 0.36)] + feet("steel", spots, g)
+    legs += upright("steel", 0.8, -3.6, -1.5, 0, 0) + side(p, 0.95, -2.0, 0.3, -0.5, 0.5, 0.14) + handwheel("steel", -1.6, -2.6, 2.4, 0.6)
+    legs += sweep("steel", [(0, -2.9, 0.6), (0, -1.5, 3.2)], 0.2)
+    can = block(p, (-3.6, g, -8.6), (-1.6, g + 2.6, -7.2)) + tube("steel", 0.3, -8.2, -7.6, y=g + 2.8, x=-2.6)
+    hose = sweep("black", [(-0.2, -1.2, -8.0), (-1.2, -4.2, -8.2), (-2.6, g + 2.7, -7.9)], 0.2)
+    return {"carriage": legs + can + hose, "cradle": belt(-1.9), "barrel": gun, "flash": flash(end)}
+
+
+def mg_08():
+    """The German gun on its sledge, which four men carried like a stretcher."""
+    g, p = -6.0, "gun_grey"
+    gun, end = belt_gun(p, (8.8, 1.2), 4.4, muzzle_cone=True)
+    gun += [f for z in (-8.0, -2.6) for f in lathe("steel", [(z, 1.28), (z + 0.35, 1.28)])]
+    runner = [(-6.6, g + 1.9), (-7.2, g + 1.5), (-5.6, g), (6.8, g), (7.2, g + 0.7), (-5.0, g + 0.7)]
+    sled = [f for s in (-1, 1) for f in plate(p, runner, 0.28, x=s * 2.7)]
+    sled += [f for z in (-4.6, 0.6, 6.2) for f in block(p, (-2.6, g + 0.3, z), (2.6, g + 0.75, z + 0.5))]
+    sled += [f for s in (-1, 1) for a, b in (((s * 2.6, g + 0.6, -4.4), (s * 0.9, -1.7, -0.4)), ((s * 2.6, g + 0.6, 6.2), (s * 0.9, -1.7, 0.6))) for f in sweep(p, [a, b], 0.3)]
+    sled += block(p, (-1.3, -2.1, -1.0), (1.3, -1.6, 1.4)) + side(p, 1.05, -1.8, 0.3, -0.5, 0.5, 0.14) + handwheel("steel", 1.7, -2.6, 2.6, 0.7)
+    sled += block("canvas", (-1.6, g + 0.75, 4.6), (1.6, g + 1.2, 6.4)) + sweep("steel", [(0, g + 0.8, 3.4), (0, -1.5, 3.0)], 0.22)
+    return {"carriage": sled, "cradle": belt(-1.7), "barrel": gun, "flash": flash(end)}
+
+
+def maxim_1910():
+    """The Russian gun on its small wheeled carriage, behind a shield."""
+    g, p = -5.8, "helmet_green"
+    gun, end = belt_gun(p, (8.6, 1.15), 4.4, ribbed=7, muzzle_cone=False)
+    cart = wheels(3.7, g + 2.1, 2.1, half=0.35, paint=p, spokes=4, n=12)
+    cart += block(p, (-1.5, g + 1.6, -1.8), (1.5, g + 2.5, 2.0)) + upright(p, 1.4, g + 2.4, -1.9, 0, 0) + side(p, 1.05, -2.0, 0.3, -0.5, 0.5, 0.14)
+    # The handle it is pulled by is its tail
+    cart += [f for s in (-1, 1) for f in sweep(p, [(s * 1.2, g + 2.0, 1.4), (s * 1.0, g + 0.6, 8.4), (s * 1.0, g + 0.3, 10.2)], 0.28)] + across("wood_dark", 0.32, -1.3, 1.3, g + 0.35, 10.2)
+    cart += block("steel", (-0.6, g, 8.6), (0.6, g + 0.8, 9.2))
+    cart += side(p, 2.35, -2.9, 2.6, -2.9, -2.65, 1.15) + block(p, (-1.25, -2.9, -2.9), (1.25, -1.5, -2.65)) + block(p, (-1.25, 1.9, -2.9), (-0.45, 2.6, -2.65)) + block(p, (0.45, 1.9, -2.9), (1.25, 2.6, -2.65))
+    cart += [f for x in (-3.2, -1.6, 1.4, 3.0) for y in (-2.5, 2.1) for f in block("steel", (x - 0.12, y, -3.0), (x + 0.12, y + 0.24, -2.9))]
+    return {"carriage": cart, "cradle": belt(-1.6), "barrel": gun, "flash": flash(end)}
+
+
+def flak_38():
+    """The German 2 cm gun against aircraft: a long thin barrel that points nearly straight up."""
+    g, p, h = -10.5, "gun_grey", 10.5
+    long = 21.0
+    gun = lathe("blued", [(-long, 0.62), (-long + 2.4, 0.62), (-long + 2.5, 0.4), (-8.0, 0.52), (-7.8, 0.8), (-3.0, 0.8)], cap=(True, True))
+    gun += tube("bore", 0.32, -long - 0.02, -long + 0.1) + [f for z in (-long + 0.5, -long + 1.3) for f in block("bore", (-0.66, -0.2, z), (0.66, 0.2, z + 0.4))]
+    gun += block(p, (-1.0, -1.2, -3.2), (1.0, 1.1, 6.6)) + block("steel", (-0.7, 1.1, -2.0), (0.7, 1.4, 5.6)) + block("blued", (-0.6, -0.7, 6.6), (0.6, 0.6, 7.6))
+    # The curved box of twenty shells goes in from the left
+    gun += block("blued", (-4.2, -0.5, 0.2), (-1.0, 0.5, 2.3)) + block("steel", (-4.4, -0.6, 0.1), (-4.1, 0.6, 2.4))
+    gun += block(p, (1.0, -0.9, -1.2), (2.0, 0.6, 3.0))
+    ring = lambda z, r: [f for q in (r, r * 0.5) for f in sweep("steel", [(q * np.cos(a), 2.7 + q * np.sin(a), z) for a in np.linspace(0, 2 * np.pi, 13)], 0.07)]
+    gun += ring(-3.0, 1.1) + block("steel", (-0.05, 1.6, -3.05), (0.05, 3.8, -2.95)) + block("steel", (-1.1, 2.65, -3.05), (1.1, 2.75, -2.95)) + block("steel", (-0.1, 1.4, 4.0), (0.1, 2.75, 4.2))
+    cradle = across("steel", 0.8, -2.6, 2.6, 0, 0) + side(p, 1.35, -2.2, -1.2, -2.6, 4.6, 0.25)
+    cradle += [f for s in (-1, 1) for f in plate(p, [(3.4 * np.cos(a), 3.4 * np.sin(a)) for a in np.linspace(np.pi, 2 * np.pi, 9)], 0.2, x=s * 1.8)]
+    # Three feet, the turning ring, two cheeks and the gunner's seat
+    spots = [(0, -11.0), (-9.4, 6.4), (9.4, 6.4)]
+    base = [f for x, z in spots for f in sweep(p, [(0, g + 1.5, 0), (x, g + 0.7, z)], 0.75)] + feet("steel", spots, g, 1.2)
+    base += [f for x, z in spots for f in upright("steel", 0.3, g + 0.3, g + 2.4, x, z)]
+    base += upright(p, 4.0, g + 1.2, g + 2.2, 0, 0) + upright("steel", 3.0, g + 2.2, g + 2.7, 0, 0) + block(p, (-3.4, g + 2.7, -2.6), (3.4, g + 3.5, 4.0))
+    base += [f for s in (-1, 1) for f in plate(p, [(-2.4, g + 3.5), (3.0, g + 3.5), (1.1, 1.1), (-1.1, 1.1)], 0.28, x=s * 2.5)]
+    base += block(p, (-0.5, g + 3.0, 4.0), (0.5, g + 3.6, 10.0)) + upright("steel", 0.35, g + 3.5, g + 5.0, 0, 9.2) + block("wood_dark", (-1.7, g + 5.0, 8.0), (1.7, g + 5.4, 10.6)) + block("wood_dark", (-1.6, g + 5.4, 10.3), (1.6, g + 8.0, 10.6))
+    base += handwheel("steel", -3.6, -2.6, 4.4, 1.0) + handwheel("steel", 3.6, -2.6, 4.4, 1.0) + side("steel", 1.6, g + 2.6, g + 2.9, 5.6, 7.6, 0.5)
+    base += side(p, 4.6, -4.8, 4.4, -4.0, -3.7, 2.7) + block(p, (-1.95, -4.8, -4.0), (1.95, -2.6, -3.7))
+    base += [f for x in (-6.8, -2.4, 2.4, 6.8) for y in (-4.4, 3.9) for f in block("steel", (x - 0.15, y, -4.1), (x + 0.15, y + 0.3, -4.0))]
+    return {"carriage": base, "cradle": cradle, "barrel": gun, "flash": flash(long, 2.8)}
+
+
 # Each piece's shapes, how high its pivot is, and how far its muzzle is from there.
 PIECES = {
     "french_75": (french_75, 9.4, 19.5),
@@ -234,6 +363,10 @@ PIECES = {
     "stokes_mortar": (stokes, 0.9, 13.5),
     "minenwerfer": (minenwerfer, 4.6, 8.6),
     "big_bertha": (big_bertha, 14.0, 24.0),
+    "vickers": (vickers, 7.0, 10.5),
+    "mg_08": (mg_08, 6.0, 10.3),
+    "maxim_1910": (maxim_1910, 5.8, 9.4),
+    "flak_38": (flak_38, 10.5, 21.0),
     "radar": (radar, 17.0, 0.0),
 }
 
@@ -252,6 +385,8 @@ def shell(kind, fill):
     # Along -z, the tip at the low end; `stand` puts the tip up.
     if kind == "small":
         return stand(lathe("brass", [(0.2, 0.85), (3.4, 0.85), (3.6, 1.0), (4.0, 1.0)]) + lathe(body, [(-3.0, 0.25), (-1.6, 0.65), (0.2, 0.78)]))
+    if kind == "flak":
+        return stand(lathe("brass", [(-0.6, 0.75), (4.4, 0.85), (4.5, 0.98), (4.9, 0.98)]) + lathe("copper", [(-1.1, 0.72), (-0.6, 0.72)]) + lathe(band, [(-2.0, 0.7), (-1.6, 0.7)]) + lathe(body, [(-4.4, 0.2), (-2.8, 0.6), (-1.1, 0.68)]))
     if kind == "field":
         return stand(lathe("brass", [(-0.4, 1.15), (4.6, 1.2), (4.7, 1.4), (5.1, 1.4)]) + lathe("copper", [(-0.9, 1.15), (-0.4, 1.15)]) + lathe(band, [(-1.9, 1.08), (-1.5, 1.08)]) + lathe(body, [(-4.6, 0.55), (-3.0, 0.95), (-0.9, 1.05)]) + lathe("brass", [(-5.4, 0.2), (-4.6, 0.5)]))
     if kind == "mortar":

@@ -8,6 +8,7 @@ pub mod hand;
 pub mod hud;
 pub mod keep;
 pub mod kit;
+pub mod mounted;
 pub mod plot;
 pub mod prone;
 pub mod radio;
@@ -582,7 +583,7 @@ pub fn current_zoom() -> f64 {
     let st = state();
     let gun = if st.aim == 0.0 { 1.0 } else { zoom(&st) };
     drop(st);
-    gun * kit::zoom()
+    gun * kit::zoom() * mounted::zoom()
 }
 
 pub fn hides_crosshair() -> bool {

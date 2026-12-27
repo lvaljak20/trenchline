@@ -116,6 +116,7 @@ MATERIALS = {
     "camo_patches": ((160, 138, 90), ((86, 108, 62), (126, 78, 48))),
     "smooth_wood": ((112, 72, 44), "smooth"),
     "smooth_leather": ((112, 70, 42), "smooth"),
+    "fire": ((255, 214, 110), "plain"),
 }
 ORDER = list(MATERIALS)
 

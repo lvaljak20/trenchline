@@ -11,9 +11,9 @@ use mod_api::{
 };
 
 use super::guns::{self, Manned, Path};
-use crate::engine::artillery::{self as rules, Reach};
+use crate::engine::artillery::{self as rules, Class, Reach};
 use crate::engine::ballistics::V3;
-use crate::net::{self, Blip, Known, Lay, MarkIt, Watch};
+use crate::net::{self, Blip, Known, Lay, Mark, MarkIt, Watch};
 use crate::{ID, artillery, spotting};
 
 const TEXTURE: &str = "trenchline:plot";
@@ -926,7 +926,19 @@ fn row(
 
 /// The marked targets, seen in the world through everything.
 pub fn draw_marks(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
-    let marks = state().known.marks.clone();
+    let mut marks = state().known.marks.clone();
+    // At an anti-aircraft gun, what the radar sees fly is marked by itself.
+    if guns::rapid().is_some_and(|g| g.piece.class == Class::Flak) {
+        let seen = state().known.blips.clone();
+        let flyers = seen.into_iter().filter(|b| b.kind == spotting::FLYER);
+        marks.extend(flyers.map(|b| Mark {
+            who: b.who,
+            x: b.x,
+            y: b.y,
+            z: b.z,
+            by: String::new(),
+        }));
+    }
     if marks.is_empty() || host.current_screen().is_some() {
         return;
     }

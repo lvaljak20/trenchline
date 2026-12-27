@@ -15,6 +15,7 @@ mod grenades;
 mod items;
 mod kit;
 mod models;
+mod mounted;
 mod net;
 mod pieces;
 mod pigeon;
@@ -116,6 +117,9 @@ impl Hooks for Mod {
     }
 
     fn camera_pose(&self, host: &dyn ClientHost, event: &mut CameraPoseEvent<'_>) {
+        if client::mounted::look(host, event) {
+            return;
+        }
         client::kit::raise(host, event);
     }
 
@@ -278,7 +282,9 @@ impl Hooks for Mod {
                 InteractionKey::Use => false,
                 _ => return Flow::Continue,
             };
-            if event.attempt == InteractionAttempt::Press {
+            // The trigger of a quick gun is held (`client::mounted`).
+            let quick = client::guns::rapid().is_some();
+            if event.attempt == InteractionAttempt::Press && !quick {
                 client::guns::press(fire);
             }
             event.swing_hand = false;
@@ -485,7 +491,7 @@ impl Hooks for Mod {
             client::ski::draw_own(host, &mut *event.draw);
             client::kit::draw_own(host, &mut *event.draw);
         }
-        if client::kit::looks() {
+        if client::kit::looks() || client::guns::rapid().is_some() {
             event.cancelled = true;
             return Flow::Cancel;
         }

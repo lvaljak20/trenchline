@@ -144,6 +144,9 @@ pub const GUN_LOAD: u8 = 1;
 pub const GUN_ARC: u8 = 2;
 /// Aim where the gunner looks again.
 pub const GUN_BY_EYE: u8 = 3;
+/// The trigger of a gun that goes on firing is held, or let go.
+pub const GUN_HOLD: u8 = 4;
+pub const GUN_REST: u8 = 5;
 
 /// Lay the gun on a place, or on something that the radar sees.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -322,7 +325,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("9");
+    let mut v = payloads.registrar("10");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });

@@ -39,6 +39,9 @@ pub static KEPT: Shapes<Parts> = Shapes::new();
 struct Shown {
     aim: [f64; 2],
     at: f64,
+    /// The last shot that is known, and when word of it came.
+    fired: i64,
+    heard: f64,
 }
 
 /// The gun that the player has hold of, as it was at the last tick.
@@ -47,7 +50,7 @@ pub struct Manned {
     pub pos: [i32; 3],
     pub piece: &'static Piece,
     pub saved: Saved,
-    level: LevelRef,
+    pub level: LevelRef,
     /// Ticks until it can fire, and how many there were at first.
     wait: i64,
     whole: i64,
@@ -142,6 +145,8 @@ pub fn on_crew(m: &Crew) {
     st.gun = None;
     st.acts.clear();
     st.splash = None;
+    drop(st);
+    super::mounted::begin();
 }
 
 pub fn manned() -> bool {
@@ -168,6 +173,11 @@ pub fn ask(act: u8) {
 /// The wheel takes the next kind of shell.
 pub fn turn(by: i32) {
     state().turns += by;
+}
+
+/// The gun at hand, if it is one that fires as long as the trigger is held.
+pub fn rapid() -> Option<Manned> {
+    state().gun.clone().filter(|g| g.piece.rapid.is_some())
 }
 
 /// The kinds of shell for this gun, by their places in `SHELLS`.
@@ -203,6 +213,22 @@ pub fn tick(host: &mut dyn ClientHost) {
         state().gun = None;
         return;
     };
+    if piece.rapid.is_some() {
+        let (by, acts) = {
+            let mut st = state();
+            st.gun = Some(Manned {
+                pos,
+                piece,
+                saved,
+                level,
+                wait: 0,
+                whole: 0,
+            });
+            let acts = std::mem::take(&mut st.acts);
+            (std::mem::take(&mut st.turns), acts)
+        };
+        return super::mounted::tick(host, by, &acts);
+    }
     if std::mem::take(&mut pressed[0]) {
         super::plot::ask_open(false);
     }
@@ -342,7 +368,8 @@ fn ring(lines: &mut Vec<WorldLine>, at: V3, wide: f64, colour: u32, width: f32) 
 pub fn draw_path(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
     let Some((gun, kind)) = ({
         let st = state();
-        st.gun.clone().map(|g| (g, st.kind))
+        let gun = st.gun.clone().filter(|g| g.piece.rapid.is_none());
+        gun.map(|g| (g, st.kind))
     }) else {
         return;
     };
@@ -456,8 +483,28 @@ fn to_left(draw: &mut dyn DrawContext, text: &str, at: [f32; 2], colour: u32, sc
     wide
 }
 
+/// The keys that work a gun, in the corner over what is at `y`: each with a word's key.
+pub fn hints(
+    host: &dyn ClientHost,
+    draw: &mut dyn DrawContext,
+    [right, mut y]: [f32; 2],
+    all: Vec<(String, &str)>,
+) {
+    let small = super::hud::crisp(host, 0.5).max(0.5);
+    for (key, what) in all.into_iter().rev() {
+        y -= 12.0 * small + 1.0;
+        let what = format!("hud.{ID}.{what}");
+        let what = host.translate(&what).unwrap_or(what);
+        let wide = to_left(draw, &what, [right, y], FAINT, small);
+        to_left(draw, &key, [right - wide - 4.0, y], NAME, small);
+    }
+}
+
 /// The gun at hand: what is in it, where it hits, and the keys that work it.
 pub fn hud(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
+    if let Some(gun) = rapid() {
+        return super::mounted::hud(host, draw, &gun);
+    }
     let (gun, path, kind, count, splash) = {
         let st = state();
         let Some(gun) = st.gun.clone() else { return };
@@ -567,12 +614,7 @@ pub fn hud(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
         };
         hints.insert(4, (ours(ARC_KEY, "B"), to));
     }
-    y -= 8.0;
-    for (key, what) in hints.into_iter().rev() {
-        y -= 12.0 * small + 1.0;
-        let wide = to_left(draw, &words(what), [right, y], FAINT, small);
-        to_left(draw, &key, [right - wide - 4.0, y], NAME, small);
-    }
+    self::hints(host, draw, [right, y - 8.0], hints);
     let full = if gun.whole > 0 {
         1.0 - gun.wait as f32 / gun.whole as f32
     } else if loaded.is_some() {
@@ -612,16 +654,30 @@ pub fn draw_radar(draw: &mut dyn BlockEntityDrawContext) {
     draw.set_shade(true);
 }
 
+/// How many ticks the fire at a muzzle is seen.
+const FLASH: f64 = 1.0;
+
 /// How high the radar's dish turns, as in tools/models/artillery.py, in blocks.
 const RADAR_HIGH: f32 = 1.7;
 
 /// Where the barrel is seen to point: it glides to where the server last said.
-fn glide(pos: [i32; 3], aim: [f64; 2], now: f64) -> [f64; 2] {
+/// Also how long ago, in ticks, word came of its last shot.
+fn glide(pos: [i32; 3], saved: &Saved, now: f64) -> ([f64; 2], f64) {
+    let aim = saved.aim;
     let mut st = state();
     if st.shown.len() > 256 {
         st.shown.retain(|_, s| (now - s.at).abs() < 200.0);
     }
-    let s = st.shown.entry(pos).or_insert(Shown { aim, at: now });
+    let s = st.shown.entry(pos).or_insert(Shown {
+        aim,
+        at: now,
+        fired: saved.fired,
+        heard: f64::NEG_INFINITY,
+    });
+    if s.fired != saved.fired {
+        s.fired = saved.fired;
+        s.heard = now;
+    }
     let dt = now - s.at;
     // Not seen for a while, or the clock began anew
     if !(0.0..40.0).contains(&dt) {
@@ -632,14 +688,14 @@ fn glide(pos: [i32; 3], aim: [f64; 2], now: f64) -> [f64; 2] {
         s.aim[1] += (aim[1] - s.aim[1]) * part;
     }
     s.at = now;
-    s.aim
+    (s.aim, now - s.heard)
 }
 
 pub fn draw(draw: &mut dyn BlockEntityDrawContext, piece: &Piece, pos: [i32; 3], saved: &Saved) {
     let Some(parts) = KEPT.get(piece.id) else {
         return;
     };
-    let [yaw, up] = glide(pos, saved.aim, draw.animation_time());
+    let ([yaw, up], heard) = glide(pos, saved, draw.animation_time());
     let age = (draw.game_time() - saved.fired) as f64 + f64::from(draw.partial());
     let back = if saved.fired == 0 {
         0.0
@@ -652,15 +708,29 @@ pub fn draw(draw: &mut dyn BlockEntityDrawContext, piece: &Piece, pos: [i32; 3],
     } else {
         back * 0.15
     };
+    // A quick gun only shakes, and its fire is seen for a moment after each shot.
+    let flashes = piece.rapid.is_some() && (0.0..FLASH).contains(&heard);
+    let back = if piece.rapid.is_some() {
+        if flashes {
+            0.05 * (1.0 - heard / FLASH)
+        } else {
+            0.0
+        }
+    } else {
+        back
+    };
     draw.set_shade(false); // the light is in the texture
     draw.push();
     draw.translate([0.5, piece.height as f32, 0.5]);
     // The models point north, which is a yaw of 180.
     draw.rotate_about([0.0, 1.0, 0.0], (180.0 - yaw) as f32, [0.0; 3]);
     for (name, model) in parts {
+        if *name == "flash" && !flashes {
+            continue;
+        }
         draw.push();
         match *name {
-            "barrel" => {
+            "barrel" | "flash" => {
                 draw.rotate_about([1.0, 0.0, 0.0], up as f32, [0.0; 3]);
                 draw.translate([0.0, 0.0, back as f32]);
             }
@@ -750,8 +820,15 @@ mod tests {
     #[test]
     fn a_barrel_glides_the_short_way_round() {
         let pos = [1, 2, 3];
-        assert_eq!(glide(pos, [179.0, 0.0], 10.0), [179.0, 0.0]);
-        let [yaw, up] = glide(pos, [-179.0, 10.0], 11.0);
+        let gun = |aim, fired| Saved {
+            aim,
+            fired,
+            ..Default::default()
+        };
+        let (aim, heard) = glide(pos, &gun([179.0, 0.0], 5), 10.0);
+        assert!(aim == [179.0, 0.0] && heard > 1e9);
+        let ([yaw, up], heard) = glide(pos, &gun([-179.0, 10.0], 9), 11.0);
+        assert_eq!(heard, 0.0);
         assert!(yaw > 179.0 || yaw < -179.0);
         assert!(up > 3.0 && up < 10.0);
     }

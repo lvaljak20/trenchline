@@ -135,14 +135,80 @@ pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     if seen.aim < 0.5 && seen.reload.is_none() {
         crosshair(draw, &seen, middle, size[1]);
     }
-    panel(host, draw, &seen, place(size));
+    let label = label(host, &seen);
+    panel(host, draw, &seen, label, place(size));
     if let Some((age, hit)) = seen.hit.as_ref().filter(|(age, _)| *age < MARK_SECONDS) {
         mark(draw, size, *age, hit);
     }
 }
 
+/// A belt in a gun that stands on the ground.
+pub struct Belt {
+    pub rounds: u32,
+    pub full: u32,
+    /// None in creative.
+    pub reserve: Option<u32>,
+    pub reload: Option<f64>,
+    pub heat: f64,
+    pub stopped: bool,
+    /// The gun's name, or that of its special rounds.
+    pub name: String,
+    pub reload_key: String,
+}
+
+/// Shows it as that of a gun in the hands. Returns its upper right corner.
+pub fn belt(host: &dyn ClientHost, draw: &mut dyn DrawContext, b: Belt) -> [f32; 2] {
+    let words = |key: &str| {
+        let key = format!("hud.{}.{key}", crate::ID);
+        host.translate(&key).unwrap_or(key)
+    };
+    let (text, shade) = if b.reload.is_some() {
+        (words("reloading"), EDGE)
+    } else if b.stopped {
+        (words("too_hot"), EMPTY)
+    } else if b.rounds > 0 {
+        (b.name, FAINT)
+    } else if b.reserve == Some(0) {
+        (words("no_ammo"), EMPTY)
+    } else {
+        (format!("[{}] {}", b.reload_key, words("reload")), WHITE)
+    };
+    let hit = {
+        let st = state();
+        st.hit.as_ref().map(|(at, h)| (st.now - at, h.clone()))
+    };
+    let seen = Seen {
+        rounds: b.rounds,
+        magazine: b.full,
+        pellets: 1,
+        reserve: b.reserve,
+        aim: 1.0,
+        strays: 0.0,
+        since_shot: 1.0,
+        reload: b.reload,
+        scope: false,
+        heat: b.heat,
+        stopped: b.stopped,
+        special: false,
+        hit,
+    };
+    let size = draw.size();
+    let at = place(size);
+    panel(host, draw, &seen, (text.to_uppercase(), shade), at);
+    if let Some((age, hit)) = seen.hit.as_ref().filter(|(age, _)| *age < MARK_SECONDS) {
+        mark(draw, size, *age, hit);
+    }
+    [at[0] + PANEL[0], at[1]]
+}
+
 /// The gun's rounds, large, then those carried, and a thin line that empties below them.
-fn panel(host: &dyn ClientHost, draw: &mut dyn DrawContext, seen: &Seen, [x, y]: [f32; 2]) {
+fn panel(
+    host: &dyn ClientHost,
+    draw: &mut dyn DrawContext,
+    seen: &Seen,
+    (text, shade): (String, u32),
+    [x, y]: [f32; 2],
+) {
     let [w, h] = PANEL;
     let colour = match seen.rounds {
         _ if seen.reload.is_some() => NAME,
@@ -152,7 +218,6 @@ fn panel(host: &dyn ClientHost, draw: &mut dyn DrawContext, seen: &Seen, [x, y]:
     };
 
     let small = crisp(host, 0.5);
-    let (text, shade) = label(host, seen);
     let wide = draw.text_width(&text) * small;
     draw.text_scaled(&text, [x + w - wide, y], shade, true, small);
 

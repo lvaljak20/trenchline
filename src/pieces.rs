@@ -1,7 +1,7 @@
 //! Guns that stand on the ground and their shells, from weapons/artillery.json.
 //! Written by tools/generate.py: do not edit.
 
-use crate::engine::artillery::{Class, Load, Piece, Shell};
+use crate::engine::artillery::{Class, Load, Piece, Rapid, Shell};
 use crate::engine::cloud::Kind;
 
 pub static PIECES: &[Piece] = &[
@@ -15,6 +15,7 @@ pub static PIECES: &[Piece] = &[
         reload: 24,
         height: 0.9400000000000001,
         muzzle: 1.95,
+        rapid: None,
     },
     Piece {
         id: "qf_18_pounder",
@@ -26,6 +27,7 @@ pub static PIECES: &[Piece] = &[
         reload: 34,
         height: 0.96,
         muzzle: 1.85,
+        rapid: None,
     },
     Piece {
         id: "putilov_1902",
@@ -37,6 +39,7 @@ pub static PIECES: &[Piece] = &[
         reload: 42,
         height: 0.96,
         muzzle: 2.1,
+        rapid: None,
     },
     Piece {
         id: "fk_96",
@@ -48,6 +51,7 @@ pub static PIECES: &[Piece] = &[
         reload: 32,
         height: 0.9199999999999999,
         muzzle: 1.45,
+        rapid: None,
     },
     Piece {
         id: "skoda_m15",
@@ -59,6 +63,7 @@ pub static PIECES: &[Piece] = &[
         reload: 38,
         height: 0.74,
         muzzle: 1.0,
+        rapid: None,
     },
     Piece {
         id: "infantry_37",
@@ -70,6 +75,7 @@ pub static PIECES: &[Piece] = &[
         reload: 14,
         height: 0.5599999999999999,
         muzzle: 1.15,
+        rapid: None,
     },
     Piece {
         id: "stokes_mortar",
@@ -81,6 +87,7 @@ pub static PIECES: &[Piece] = &[
         reload: 12,
         height: 0.09,
         muzzle: 1.35,
+        rapid: None,
     },
     Piece {
         id: "minenwerfer",
@@ -92,6 +99,7 @@ pub static PIECES: &[Piece] = &[
         reload: 30,
         height: 0.45999999999999996,
         muzzle: 0.86,
+        rapid: None,
     },
     Piece {
         id: "big_bertha",
@@ -103,10 +111,99 @@ pub static PIECES: &[Piece] = &[
         reload: 160,
         height: 1.4,
         muzzle: 2.4,
+        rapid: None,
+    },
+    Piece {
+        id: "vickers",
+        class: Class::Belt,
+        low: -30.0,
+        high: 40.0,
+        turn: 11.0,
+        speed: 10.0,
+        reload: 50,
+        height: 0.7,
+        muzzle: 1.05,
+        rapid: Some(Rapid {
+            belt: 250,
+            every: 2,
+            damage: 7.0,
+            range: 240.0,
+            spread: 0.35,
+            heat: 0.005,
+            sight: [0.22, 0.95],
+        }),
+    },
+    Piece {
+        id: "mg_08",
+        class: Class::Belt,
+        low: -25.0,
+        high: 35.0,
+        turn: 8.0,
+        speed: 10.0,
+        reload: 55,
+        height: 0.6,
+        muzzle: 1.03,
+        rapid: Some(Rapid {
+            belt: 250,
+            every: 2,
+            damage: 7.8,
+            range: 256.0,
+            spread: 0.25,
+            heat: 0.006667,
+            sight: [0.22, 0.95],
+        }),
+    },
+    Piece {
+        id: "maxim_1910",
+        class: Class::Belt,
+        low: -20.0,
+        high: 30.0,
+        turn: 9.0,
+        speed: 10.0,
+        reload: 50,
+        height: 0.58,
+        muzzle: 0.9400000000000001,
+        rapid: Some(Rapid {
+            belt: 250,
+            every: 2,
+            damage: 7.0,
+            range: 230.0,
+            spread: 0.4,
+            heat: 0.005882,
+            sight: [0.22, 0.95],
+        }),
+    },
+    Piece {
+        id: "flak_38",
+        class: Class::Flak,
+        low: -10.0,
+        high: 88.0,
+        turn: 9.0,
+        speed: 10.0,
+        reload: 28,
+        height: 1.05,
+        muzzle: 2.1,
+        rapid: Some(Rapid {
+            belt: 20,
+            every: 3,
+            damage: 10.0,
+            range: 220.0,
+            spread: 0.3,
+            heat: 0.008333,
+            sight: [0.28, 1.35],
+        }),
     },
 ];
 
 pub static SHELLS: &[Shell] = &[
+    Shell {
+        id: "flak_shell_he",
+        class: Class::Flak,
+        load: Load::Blast {
+            damage: 9.0,
+            radius: 3.0,
+        },
+    },
     Shell {
         id: "small_shell_he",
         class: Class::Small,

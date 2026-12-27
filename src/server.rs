@@ -222,6 +222,19 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
             play_near(host, player, "minecraft:block.fire.extinguish", None);
         }
     }
+    bullets(host, level, player, spec, eye, dirs, true);
+}
+
+/// Bullets fly from here and hurt what they meet. `held`: from the gun in the player's hands.
+pub fn bullets(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    player: PlayerRef,
+    spec: &GunSpec,
+    eye: V3,
+    dirs: Vec<V3>,
+    held: bool,
+) {
     // All of a shot's pellets that meet one body hurt it once, together.
     let mut hurt: Vec<(EntityRef, f64, bool)> = Vec::new();
     let chips = if dirs.len() > 1 { 3 } else { 10 };
@@ -278,7 +291,7 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
         }
         ends.push(last);
     }
-    streaks(host, level, player, spec, eye, &ends);
+    streaks(host, level, player, spec, eye, &ends, held);
     for end in ends {
         pigeon::shot(host, level, eye, end);
         traps::shot(host, level, end, player.uuid());
@@ -296,13 +309,14 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
 }
 
 /// Tells those a bullet passes of it, and those who can see its trace.
-fn streaks(
+pub fn streaks(
     host: &mut dyn ServerHost,
     level: LevelRef,
     shooter: PlayerRef,
     spec: &GunSpec,
     eye: V3,
     ends: &[V3],
+    held: bool,
 ) {
     // A shotgun's pellets fly together.
     let (Some(end), Some(ch)) = (ends.first(), net::channels()) else {
@@ -332,7 +346,7 @@ fn streaks(
             dz: dir[2] as f32,
             far: far as f32,
             glows,
-            mine,
+            mine: mine && held,
         };
         let _ = ch.streak.send(host, other, &streak);
     }
@@ -682,7 +696,7 @@ fn carried(host: &dyn ServerHost, player: PlayerRef, gun: &Gun, spec: &GunSpec) 
 }
 
 /// How many of these the player carries. In creative they never run out.
-fn ammo(host: &dyn ServerHost, player: PlayerRef, item: ItemKey) -> u32 {
+pub fn ammo(host: &dyn ServerHost, player: PlayerRef, item: ItemKey) -> u32 {
     if player.is_creative(host) == Some(true) {
         return u32::MAX;
     }
@@ -691,7 +705,7 @@ fn ammo(host: &dyn ServerHost, player: PlayerRef, item: ItemKey) -> u32 {
     ours.map(|(_, s)| s.count()).sum()
 }
 
-fn take_ammo(host: &mut dyn ServerHost, player: PlayerRef, item: ItemKey, mut count: u32) {
+pub fn take_ammo(host: &mut dyn ServerHost, player: PlayerRef, item: ItemKey, mut count: u32) {
     if player.is_creative(host) == Some(true) {
         return;
     }

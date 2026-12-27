@@ -6,6 +6,16 @@ const COOLS: f64 = 0.14;
 /// A gun that got too hot fires again below this.
 const READY: f64 = 0.6;
 
+/// What is left of a gun's heat so many seconds after its last shot.
+pub fn cooled(level: f64, since: f64) -> f64 {
+    (level - (since - RESTS).max(0.0) * COOLS).max(0.0)
+}
+
+/// Whether a gun that got too hot has to cool further.
+pub fn waits(level: f64) -> bool {
+    level > READY
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Heat {
     gun: &'static str,
@@ -20,12 +30,12 @@ impl Heat {
         if gun != self.gun {
             return 0.0;
         }
-        (self.level - (now - self.at - RESTS).max(0.0) * COOLS).max(0.0)
+        cooled(self.level, now - self.at)
     }
 
     /// Whether the gun has to cool down first.
     pub fn stopped(&self, gun: &str, now: f64) -> bool {
-        self.stopped && self.level(gun, now) > READY
+        self.stopped && waits(self.level(gun, now))
     }
 
     /// A shot. `by` is its part of the heat a gun can take. Whether that was one too many.
