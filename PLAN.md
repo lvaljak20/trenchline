@@ -67,7 +67,7 @@ Each one ends with something playable.
 14. **Racks and base blocks (built, tested by script in the game, not yet by a player).** Weapon racks, uniform stand, ammo shelf, refilling ammo crate, camouflage net, field bed, map table, lantern, searchlight, siren, gas bell, firestep, bunker slit, tank traps, more wire and shooting targets.
 15. **Radio (built, tested by script in the game, not yet by a player).** Backpack radio, field telephone, calls for artillery, smoke and supplies, and a music set.
 16. **Better guns (built, tested by script in the game, not yet by a player).** Inspecting, new attachments, special rounds, finishes, near misses, hit marker, prone and overheating.
-17. **Heavy weapons.** Mounted machine guns, launchers, flamethrower and an anti-aircraft gun.
+17. **Heavy weapons (built, tested by script in the game, not yet by a player).** Vickers, MG 08 and Maxim on their mounts, the Flak 38, the Bazooka, PIAT and Panzerfaust, and a flamethrower with a tank on the back. Artillery now shows where its shells land, and is aimed by map, coordinates, radar or marked targets.
 18. **The rest of the Full list,** faction by faction, then submission to the Horizon registry.
 
 ### Ideas for later (agreed 27 December 2026, not started)

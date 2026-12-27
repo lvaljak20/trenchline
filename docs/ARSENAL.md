@@ -11,7 +11,7 @@ The full list of what Trenchline will have. The Core guns of both wars are built
 | Which war first? | **WW1** |
 | Do explosions break blocks? | A **server setting**, off by default |
 | How strong is gas? | **Deadly** if you stay in it; a mask stops it |
-| Mounted machine guns, flamethrower? | **Last** |
+| Mounted machine guns, flamethrower? | **Last** (now built) |
 
 ## Guns
 
@@ -155,7 +155,7 @@ A gas grenade makes a cloud that spreads, sinks into trenches and fades. A gas m
 | Tools | Binoculars, trench periscope, entrenching tool, wire cutters, whistle, parachute |
 | Melee | Trench club, trench knife, Fairbairn-Sykes knife, officer's sword, sharpened spade |
 | Blocks | Sandbags, barbed wire, duckboards, ammo crate, Weapon Station, **Attachment Bench** |
-| Last | Mounted Vickers, MG 08 and Maxim; mortar; flamethrower |
+| Heavy weapons (built) | Mounted Vickers, MG 08 and Maxim; Flak 38; Bazooka, PIAT and Panzerfaust; M2 flamethrower with a Fuel Tank; artillery and mortars; Field Radar |
 
 No Nazi symbols on anything.
 

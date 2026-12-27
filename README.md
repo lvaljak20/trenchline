@@ -2,7 +2,7 @@
 
 A WW1 and WW2 weapons mod for [Horizon](https://playhorizon.dev), the Rust rewrite of Minecraft: Java Edition 26.4.1.
 
-**Status:** playable and still growing. 32 guns, attachments, grenades, gas, mines, artillery, uniforms and trench blocks work. The [latest release](https://github.com/lvaljak20/trenchline/releases/latest) can be older than what is described here.
+**Status:** playable and still growing. 36 guns, attachments, grenades, gas, mines, artillery, mounted guns, rocket launchers, uniforms and trench blocks work. The [latest release](https://github.com/lvaljak20/trenchline/releases/latest) can be older than what is described here.
 
 ![The guns of the First World War](docs/guns.png)
 
@@ -30,10 +30,10 @@ Thirty-two guns of both world wars, all made from vanilla materials:
 
 | Country | First World War | Second World War |
 |---|---|---|
-| Britain | Lee-Enfield, Webley Mk VI, Lewis | Lee-Enfield No. 4, Sten Mk II, Bren |
-| Germany | Gewehr 98, Luger P08, MP 18 | Karabiner 98k, Walther P38, MP 40, StG 44, MG 42 |
+| Britain | Lee-Enfield, Webley Mk VI, Lewis | Lee-Enfield No. 4, Sten Mk II, Bren, PIAT |
+| Germany | Gewehr 98, Luger P08, MP 18 | Karabiner 98k, Walther P38, MP 40, StG 44, MG 42, Panzerfaust |
 | Russia / USSR | Mosin-Nagant M1891, Nagant M1895 | Mosin-Nagant M91/30, Tokarev TT-33, PPSh-41, SVT-40, DP-27 |
-| United States | M1903 Springfield, M1911, M1897 trench gun | M1 Garand, M1 Carbine, M1A1 Thompson |
+| United States | M1903 Springfield, M1911, M1897 trench gun | M1 Garand, M1 Carbine, M1A1 Thompson, M1A1 Bazooka, M2 Flamethrower |
 | France | Lebel M1886 | |
 | Italy | Carcano M1891 | |
 | Austria-Hungary | Mannlicher M1895 | |
@@ -68,10 +68,15 @@ Thirty-two guns of both world wars, all made from vanilla materials:
 - **Horse armor** for each country, and a gas mask for horses.
 - **Skis:** put them down on snow with the use button and use them again to get on. Forward pushes, looking or left and right steer, back brakes and sneak gets off. A ski pole in each hand makes you faster, downhill is faster still, and you can shoot from them. Hit them to pick them up.
 - **Artillery:** nine guns and mortars that stand on the ground, from the French 75 and the Stokes mortar to Big Bertha. They fire high explosive, shrapnel, smoke and gas shells.
-  - Place a gun and use it with an empty hand to take hold of it. The barrel follows your look.
-  - Attack fires, use loads a shell you carry, and sneaking lets go.
-  - The line above the hotbar shows the barrel's angle and how far it will shoot.
-  - A second player who loads for you makes it faster.
+  - Place a gun and use it with an empty hand to take hold of it. Use loads a shell you carry, attack fires, and sneaking lets go. The keys are shown on the screen.
+  - **You see where it lands:** a glowing line shows the shell's path, with a ring as wide as the blast.
+  - **Aim by map or coordinates:** press M at the gun, then click the map or type X and Z, and the gun lays itself. B changes between a high and a flat arc, and J goes back to aiming by eye.
+  - **Field Radar:** finds enemies under the open sky up to 160 blocks away. Guns within 64 blocks list them as targets. Use the radar to see its screen.
+  - **Mark targets:** look through binoculars and press attack to mark what you see for the guns.
+- **Mounted machine guns:** the Vickers, MG 08 and Maxim stand on the ground and fire rifle rounds. They get hot, so let them cool.
+- **Flak 38:** an anti-aircraft gun with shells that burst beside what flies.
+- **Rocket launchers:** the Bazooka, the PIAT and the Panzerfaust, which is thrown away after its one shot. Raise one to your eye to see where the rocket will burst. Keep clear of the back of a Bazooka or Panzerfaust, because fire comes out there too.
+- **Flamethrower:** needs a Fuel Tank on your back, in the backpack's place (H). It sets enemies on fire but not the blocks.
 - **Ghillie suits:** woodland, desert, snow, autumn and jungle. Mobs notice the wearer from less far away.
 
 ![Grenades, flares and headgear](docs/gear.png)
@@ -79,6 +84,8 @@ Thirty-two guns of both world wars, all made from vanilla materials:
 ![Uniforms and ghillie suits, front and back](docs/uniforms.png)
 
 ![Artillery](docs/artillery.png)
+
+![Aiming a gun: the path of its shell, and the map](docs/aiming.png)
 
 ![Trench blocks, flags, pigeons and horse armor](docs/field.png)
 
@@ -97,12 +104,15 @@ Grenades do not break blocks. To change that, set `explosions_break_blocks = tru
 | I | Look the gun over |
 | Z | Lie down or get up. Jumping gets you up too. |
 | H | Open your gear and backpack |
+| M, at an artillery gun | Map and coordinates |
+| B, at an artillery gun | High or flat arc |
+| J, at an artillery gun | Aim by eye again |
 | Attack, with a grenade | Hold to cook it, let go to throw. Use instead of attack throws it a short way. |
 | Attack, with the flare pistol | Fire a flare, from the other hand first |
 
 ## Planned
 
-Heavy weapons, and 39 more guns. See [PLAN.md](PLAN.md) and the full list in [docs/ARSENAL.md](docs/ARSENAL.md).
+The rest of the guns, then enemy soldiers and battlefields. See [PLAN.md](PLAN.md) and the full list in [docs/ARSENAL.md](docs/ARSENAL.md).
 
 ## Compatibility
 
