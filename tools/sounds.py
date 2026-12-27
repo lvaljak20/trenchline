@@ -54,6 +54,8 @@ SOUNDS = {
     "fire_smg": (0.80, SHOT, {"speed": 1.28, "fade": 0.06, "low": 160}),
     "fire_mg": (0.90, SHOT, {"speed": 1.08, "fade": 0.09, "low": 90}),
     "fire_shotgun": (0.98, SHOT, {"speed": 0.78, "fade": 0.30, "low": 40}),
+    "fire_cannon": (1.0, SHOT, {"speed": 0.46, "fade": 0.55, "low": 28, "high": 5000}),
+    "fire_mortar": (0.9, SHOT, {"speed": 0.62, "fade": 0.14, "low": 45, "high": 1600}),
     "fire_quiet": (0.55, SHOT, {"speed": 1.5, "fade": 0.05, "low": 250, "high": 1800}),
     "bolt_bolt_open": (0.6, MOSIN_OPEN),
     "bolt_bolt_close": (0.6, MOSIN_CLOSE),

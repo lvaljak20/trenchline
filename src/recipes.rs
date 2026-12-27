@@ -1431,6 +1431,241 @@ pub static RECIPES: &[Recipe] = &[
         ],
     },
     Recipe {
+        result: "small_shell_he",
+        count: 8,
+        tab: 0,
+        cost: &[
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:gunpowder"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "field_shell_he",
+        count: 4,
+        tab: 0,
+        cost: &[
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:gunpowder"],
+                group: None,
+                count: 5,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 3,
+            },
+        ],
+    },
+    Recipe {
+        result: "field_shell_shrapnel",
+        count: 4,
+        tab: 0,
+        cost: &[
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:gunpowder"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:iron_nugget"],
+                group: None,
+                count: 12,
+            },
+        ],
+    },
+    Recipe {
+        result: "field_shell_smoke",
+        count: 4,
+        tab: 0,
+        cost: &[
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:gunpowder"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:charcoal"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "field_shell_gas",
+        count: 2,
+        tab: 0,
+        cost: &[
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:gunpowder"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:poisonous_potato"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "mortar_bomb_he",
+        count: 4,
+        tab: 0,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:gunpowder"],
+                group: None,
+                count: 5,
+            },
+        ],
+    },
+    Recipe {
+        result: "mortar_bomb_smoke",
+        count: 4,
+        tab: 0,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:gunpowder"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:charcoal"],
+                group: None,
+                count: 4,
+            },
+        ],
+    },
+    Recipe {
+        result: "mortar_bomb_gas",
+        count: 2,
+        tab: 0,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:gunpowder"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:spider_eye"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "heavy_shell_he",
+        count: 1,
+        tab: 0,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:gunpowder"],
+                group: None,
+                count: 16,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 4,
+            },
+        ],
+    },
+    Recipe {
+        result: "heavy_shell_gas",
+        count: 1,
+        tab: 0,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:gunpowder"],
+                group: None,
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &["minecraft:fermented_spider_eye"],
+                group: None,
+                count: 3,
+            },
+        ],
+    },
+    Recipe {
         result: "webley_mk6",
         count: 1,
         tab: 4,
@@ -1947,6 +2182,330 @@ pub static RECIPES: &[Recipe] = &[
                 items: &["minecraft:copper_ingot"],
                 group: None,
                 count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "french_75",
+        count: 1,
+        tab: 5,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &[
+                    "minecraft:oak_planks",
+                    "minecraft:spruce_planks",
+                    "minecraft:birch_planks",
+                    "minecraft:jungle_planks",
+                    "minecraft:acacia_planks",
+                    "minecraft:dark_oak_planks",
+                    "minecraft:mangrove_planks",
+                    "minecraft:cherry_planks",
+                    "minecraft:pale_oak_planks",
+                    "minecraft:bamboo_planks",
+                    "minecraft:crimson_planks",
+                    "minecraft:warped_planks",
+                ],
+                group: Some("planks"),
+                count: 10,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:light_blue_dye"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "qf_18_pounder",
+        count: 1,
+        tab: 4,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &[
+                    "minecraft:oak_planks",
+                    "minecraft:spruce_planks",
+                    "minecraft:birch_planks",
+                    "minecraft:jungle_planks",
+                    "minecraft:acacia_planks",
+                    "minecraft:dark_oak_planks",
+                    "minecraft:mangrove_planks",
+                    "minecraft:cherry_planks",
+                    "minecraft:pale_oak_planks",
+                    "minecraft:bamboo_planks",
+                    "minecraft:crimson_planks",
+                    "minecraft:warped_planks",
+                ],
+                group: Some("planks"),
+                count: 10,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:green_dye"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "putilov_1902",
+        count: 1,
+        tab: 6,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 5,
+            },
+            Cost {
+                items: &[
+                    "minecraft:oak_planks",
+                    "minecraft:spruce_planks",
+                    "minecraft:birch_planks",
+                    "minecraft:jungle_planks",
+                    "minecraft:acacia_planks",
+                    "minecraft:dark_oak_planks",
+                    "minecraft:mangrove_planks",
+                    "minecraft:cherry_planks",
+                    "minecraft:pale_oak_planks",
+                    "minecraft:bamboo_planks",
+                    "minecraft:crimson_planks",
+                    "minecraft:warped_planks",
+                ],
+                group: Some("planks"),
+                count: 8,
+            },
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:green_dye"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "fk_96",
+        count: 1,
+        tab: 9,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &[
+                    "minecraft:oak_planks",
+                    "minecraft:spruce_planks",
+                    "minecraft:birch_planks",
+                    "minecraft:jungle_planks",
+                    "minecraft:acacia_planks",
+                    "minecraft:dark_oak_planks",
+                    "minecraft:mangrove_planks",
+                    "minecraft:cherry_planks",
+                    "minecraft:pale_oak_planks",
+                    "minecraft:bamboo_planks",
+                    "minecraft:crimson_planks",
+                    "minecraft:warped_planks",
+                ],
+                group: Some("planks"),
+                count: 8,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &["minecraft:gray_dye"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "skoda_m15",
+        count: 1,
+        tab: 10,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &[
+                    "minecraft:oak_planks",
+                    "minecraft:spruce_planks",
+                    "minecraft:birch_planks",
+                    "minecraft:jungle_planks",
+                    "minecraft:acacia_planks",
+                    "minecraft:dark_oak_planks",
+                    "minecraft:mangrove_planks",
+                    "minecraft:cherry_planks",
+                    "minecraft:pale_oak_planks",
+                    "minecraft:bamboo_planks",
+                    "minecraft:crimson_planks",
+                    "minecraft:warped_planks",
+                ],
+                group: Some("planks"),
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &["minecraft:gray_dye"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "infantry_37",
+        count: 1,
+        tab: 5,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 5,
+            },
+            Cost {
+                items: &["minecraft:light_blue_dye"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "stokes_mortar",
+        count: 1,
+        tab: 4,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:green_dye"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "minenwerfer",
+        count: 1,
+        tab: 9,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &[
+                    "minecraft:oak_planks",
+                    "minecraft:spruce_planks",
+                    "minecraft:birch_planks",
+                    "minecraft:jungle_planks",
+                    "minecraft:acacia_planks",
+                    "minecraft:dark_oak_planks",
+                    "minecraft:mangrove_planks",
+                    "minecraft:cherry_planks",
+                    "minecraft:pale_oak_planks",
+                    "minecraft:bamboo_planks",
+                    "minecraft:crimson_planks",
+                    "minecraft:warped_planks",
+                ],
+                group: Some("planks"),
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:gray_dye"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "big_bertha",
+        count: 1,
+        tab: 9,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 16,
+            },
+            Cost {
+                items: &[
+                    "minecraft:oak_planks",
+                    "minecraft:spruce_planks",
+                    "minecraft:birch_planks",
+                    "minecraft:jungle_planks",
+                    "minecraft:acacia_planks",
+                    "minecraft:dark_oak_planks",
+                    "minecraft:mangrove_planks",
+                    "minecraft:cherry_planks",
+                    "minecraft:pale_oak_planks",
+                    "minecraft:bamboo_planks",
+                    "minecraft:crimson_planks",
+                    "minecraft:warped_planks",
+                ],
+                group: Some("planks"),
+                count: 24,
+            },
+            Cost {
+                items: &["minecraft:copper_block"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:netherite_scrap"],
+                group: None,
+                count: 1,
             },
         ],
     },

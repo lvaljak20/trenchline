@@ -1,4 +1,47 @@
 {
+  "artillery.fire_small": {
+    "subtitle": "subtitles.trenchline.artillery.fire",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_cannon",
+        "pitch": 1.5
+      }
+    ]
+  },
+  "artillery.fire_field": {
+    "subtitle": "subtitles.trenchline.artillery.fire",
+    "sounds": [
+      "trenchline:gun/fire_cannon"
+    ]
+  },
+  "artillery.fire_mortar": {
+    "subtitle": "subtitles.trenchline.artillery.fire",
+    "sounds": [
+      "trenchline:gun/fire_mortar"
+    ]
+  },
+  "artillery.fire_heavy": {
+    "subtitle": "subtitles.trenchline.artillery.fire",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_cannon",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "artillery.load": {
+    "subtitle": "subtitles.trenchline.artillery.load",
+    "sounds": [
+      {
+        "name": "trenchline:gun/bolt_bolt_close1",
+        "pitch": 0.7
+      },
+      {
+        "name": "trenchline:gun/bolt_bolt_close2",
+        "pitch": 0.7
+      }
+    ]
+  },
   "gun.dry_fire": {
     "subtitle": "subtitles.trenchline.gun.dry_fire",
     "sounds": [

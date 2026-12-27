@@ -22,7 +22,7 @@ use crate::net::{Fire, Prime, Throw};
 use crate::server::{put, wound};
 use crate::{ID, config};
 
-const BLAST_DAMAGE: &str = "trenchline:grenade";
+pub const BLAST_DAMAGE: &str = "trenchline:grenade";
 const GAS_DAMAGE: &str = "trenchline:gas";
 /// The game never lets an item with this delay be picked up or joined to another.
 const NEVER: u32 = 32767;
@@ -327,7 +327,7 @@ fn go_off(host: &mut dyn ServerHost, level: LevelRef, grenade: &Grenade, at: V3,
     }
 }
 
-fn blast(
+pub fn blast(
     host: &mut dyn ServerHost,
     level: LevelRef,
     at: V3,
@@ -389,7 +389,7 @@ fn blast(
 }
 
 /// Hurts someone in the thrower's name, if the thrower is still here.
-fn harm(host: &mut dyn ServerHost, entity: EntityRef, kind: &str, amount: f64, thrower: u128) {
+pub fn harm(host: &mut dyn ServerHost, entity: EntityRef, kind: &str, amount: f64, thrower: u128) {
     match host.player(thrower) {
         Some(p) if p.entity() != entity => wound(host, p, entity, kind, amount, false),
         by => {
@@ -409,7 +409,7 @@ fn middle(c: Cell) -> V3 {
     c.map(|v| f64::from(v) + 0.5)
 }
 
-fn let_out(host: &mut dyn ServerHost, level: LevelRef, kind: Kind, at: V3, thrower: u128) {
+pub fn let_out(host: &mut dyn ServerHost, level: LevelRef, kind: Kind, at: V3, thrower: u128) {
     let open = |a: Cell, b: Cell| {
         let clip = level.clip(
             host,

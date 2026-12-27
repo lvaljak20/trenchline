@@ -1,0 +1,114 @@
+"""The guns that stand on the ground: their blocks and items, and src/pieces.rs."""
+
+import json
+
+MOD = "trenchline"
+CLASSES = {"small": "37 mm shells", "field": "field shells", "mortar": "mortar bombs", "heavy": "heavy shells"}
+# Boxes, in blocks, that one walks into and points at. The model is larger.
+SHAPES = {
+    "field": [[0.1, 0, 0.1, 0.9, 1.1, 0.9]],
+    "small": [[0.2, 0, 0.2, 0.8, 0.8, 0.8]],
+    "mortar": [[0.1, 0, 0.1, 0.9, 0.7, 0.9]],
+    "heavy": [[0, 0, 0, 1, 1.5, 1]],
+}
+MESSAGES = {
+    "gun_crewed": "Attack: fire. Use: load. Sneak: leave the gun.",
+    "gun_taken": "Someone is already at this gun.",
+    "gun_aim": "%s° up, about %s blocks. %s",
+    "gun_empty": "Not loaded",
+    "gun_loading": "Loading",
+    "gun_ready": "Loaded: %s",
+    "gun_wrong": "This gun fires %s.",
+    "gun_full": "It is loaded already.",
+    "gun_none": "You carry no %s.",
+}
+
+
+def lang():
+    out = {f"message.{MOD}.{k}": v for k, v in MESSAGES.items()}
+    return out | {f"class.{MOD}.{k}": v for k, v in CLASSES.items()} | {f"itemGroup.{MOD}.artillery": "Trenchline: Artillery"}
+
+
+def gear(shells):
+    """The shells as gear.json has its things."""
+    out = {}
+    for name, s in shells.items():
+        assert set(s) == {"name", "class", "fill", "count", "recipe"} | (set(s) & {"blast", "shrapnel", "cloud"}), name
+        note = {
+            "he": "Explodes where it lands.",
+            "shrapnel": "Bursts in the air and throws steel balls down and forward.",
+            "smoke": "Makes a wall of smoke where it lands.",
+            "gas": "Lets out gas where it lands. Mind the wind.",
+        }[s["fill"]].replace(" Mind the wind.", "")
+        out[name] = {"name": s["name"], "note": f"For {CLASSES[s['class']].split(' ')[0] if s['class'] == 'small' else s['class']} guns. {note}".replace("mortar guns", "mortars").replace("heavy guns", "siege howitzers"), "tab": "ammunition", "stack": 16, "count": s["count"], "recipe": s["recipe"]}
+    return out
+
+
+def rust(pieces, shells, shapes):
+    f = lambda v: repr(float(v))
+    kind = lambda k: k.title()
+    out = [
+        "//! Guns that stand on the ground and their shells, from weapons/artillery.json.",
+        "//! Written by tools/generate.py: do not edit.",
+        "",
+        "use crate::engine::artillery::{Class, Load, Piece, Shell};",
+        "use crate::engine::cloud::Kind;",
+        "",
+        "pub static PIECES: &[Piece] = &[",
+    ]
+    for name, p in pieces.items():
+        height, muzzle = shapes[name][1:]
+        low, high = p["elevation"]
+        out.append(
+            f'    Piece {{ id: "{name}", class: Class::{kind(p["class"])}, low: {f(low)}, high: {f(high)}, turn: {f(p["turn"])}, '
+            f'speed: {f(p["speed"])}, reload: {p["reload"]}, height: {f(height / 10)}, muzzle: {f(muzzle / 10)} }},'
+        )
+    out += ["];", "", "pub static SHELLS: &[Shell] = &["]
+    for name, s in shells.items():
+        if "blast" in s:
+            load = f"Load::Blast {{ damage: {f(s['blast'][0])}, radius: {f(s['blast'][1])} }}"
+        elif "shrapnel" in s:
+            load = f"Load::Shrapnel {{ damage: {f(s['shrapnel'][0])}, reach: {f(s['shrapnel'][1])} }}"
+        else:
+            load = f"Load::Cloud(Kind::{kind(s['cloud'])})"
+        out.append(f'    Shell {{ id: "{name}", class: Class::{kind(s["class"])}, load: {load} }},')
+    return "\n".join([*out, "];", ""])
+
+
+SHOWN = {
+    "firstperson_righthand": {"rotation": [5, 35, 0], "translation": [2, 3, -1], "scale": [0.3] * 3},
+    "firstperson_lefthand": {"rotation": [5, 35, 0], "translation": [2, 3, -1], "scale": [0.3] * 3},
+    "thirdperson_righthand": {"rotation": [60, 30, 0], "translation": [0, 3, 1], "scale": [0.3] * 3},
+    "thirdperson_lefthand": {"rotation": [60, 30, 0], "translation": [0, 3, 1], "scale": [0.3] * 3},
+    "ground": {"translation": [0, 4, 0], "scale": [0.3] * 3},
+}
+
+
+def write(root, write_json, pieces, shells, item_model, words):
+    """The blocks, their items' models and the creative tab. The icons are the caller's."""
+    assets, data = root / "assets" / MOD, root / "data" / MOD
+    words |= lang()
+    for name, p in pieces.items():
+        words[f"block.{MOD}.{name}"] = p["name"]
+        words[f"tooltip.{MOD}.{name}"] = p["note"]
+        heavy = p["class"] == "heavy"
+        block = {
+            "template": "minecraft:iron_block",
+            "properties": {"hardness": 5.0 if heavy else 3.0, "explosion_resistance": 1200.0 if heavy else 9.0, "sounds": "minecraft:iron_block", "requires_tool": False, "occludes": False},
+            "shapes": {"default": SHAPES[p["class"]]},
+        }
+        write_json(data / f"horizon/block/{name}.json", block)
+        # The block itself draws nothing: src/client/guns.rs does.
+        write_json(assets / f"models/block/{name}.json", {"textures": {"particle": "minecraft:block/iron_block"}, "elements": []})
+        write_json(assets / f"blockstates/{name}.json", {"variants": {"": {"model": f"{MOD}:block/{name}"}}})
+        write_json(assets / f"models/item/{name}.json", item_model([f"placed_{name}/{k}" for k in ("carriage", "cradle", "barrel")], SHOWN))
+        write_json(assets / f"models/item/{name}_icon.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{name}_icon"}})
+        plain = lambda m: {"type": "minecraft:model", "model": f"{MOD}:item/{m}"}
+        cases = [{"when": ["gui", "fixed", "on_shelf"], "model": plain(f"{name}_icon")}]
+        write_json(assets / f"items/{name}.json", {"model": {"type": "minecraft:select", "property": "minecraft:display_context", "cases": cases, "fallback": plain(name)}})
+        pool = {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:{name}"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}
+        write_json(data / f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [pool]})
+    write_json(data / "horizon/creative_tab/artillery.json", {"title": f"itemGroup.{MOD}.artillery", "icon": f"{MOD}:french_75", "items": [f"{MOD}:{n}" for n in [*pieces, *shells]]})
+    path = root / "data/minecraft/tags/block/mineable/pickaxe.json"
+    values = json.loads(path.read_text("utf-8"))["values"]
+    write_json(path, {"values": values + [{"id": f"{MOD}:{n}", "required": False} for n in pieces]})

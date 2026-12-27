@@ -8,7 +8,7 @@ one block. The light is painted in here because the game's own would leave the s
 import numpy as np
 from PIL import Image
 
-COLUMNS, ROWS = 4, 56
+COLUMNS, ROWS = 4, 60
 WIDE, TALL = 128, 32
 SIZE = (COLUMNS * WIDE, ROWS * TALL)
 # Pixels to a model unit, and what is at a tile's upper left corner.
@@ -18,6 +18,8 @@ CORNER = (-22.0, 4.8)
 WORN = {"density": 1.5, "corner": (-22.0, 11.0)}
 # On a uniform. The game lights it with the cloth beneath it, so only the corners are darkened here.
 UNIFORM = {"density": 1.5, "corner": (-22.0, 5.0), "lit": False}
+# On artillery, which is drawn larger: its pixels are about as big as a block's.
+PLACED = {"density": 1.4, "corner": (-34.0, 10.5)}
 # How bright the shades are, from a face in shadow to one lit from above.
 SHADES = (0.62, 0.80, 1.0, 1.22)
 
@@ -78,6 +80,9 @@ MATERIALS = {
     "ski_wood": ((178, 128, 72), "plain"),
     "pigeon": ((132, 140, 156), "plain"),
     "pigeon_dark": ((78, 84, 100), "plain"),
+    "gun_blue": ((104, 122, 136), "metal"),
+    "gun_khaki": ((104, 106, 72), "metal"),
+    "gun_grey": ((94, 104, 98), "metal"),
 }
 ORDER = list(MATERIALS)
 

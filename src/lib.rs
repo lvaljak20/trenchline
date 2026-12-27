@@ -3,6 +3,7 @@
 //! This file connects the mod to the game. The rules are in `engine`, which knows nothing of the
 //! game; `server` decides what happens and `client` shows it.
 
+mod artillery;
 mod attachments;
 mod bench;
 mod client;
@@ -13,6 +14,7 @@ mod grenades;
 mod items;
 mod models;
 mod net;
+mod pieces;
 mod pigeon;
 mod recipes;
 mod server;
@@ -45,6 +47,7 @@ impl Hooks for Mod {
         thrown::register(r);
         field::register(r);
         pigeon::register(r);
+        artillery::register(r);
         bench::register(r);
         client::register(r);
         net::register(r);
@@ -55,17 +58,20 @@ impl Hooks for Mod {
             server::tick(host);
             thrown::tick(host);
             pigeon::tick(host);
+            artillery::tick(host);
         }
     }
 
     fn player_logged_out(&self, _: &mut dyn ServerHost, event: &mut PlayerLoggedOutEvent<'_>) {
         server::logged_out(event.player);
         thrown::logged_out(event.player);
+        artillery::logged_out(event.player);
     }
 
     fn server_stopping(&self, _: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
         thrown::stop();
         pigeon::stop();
+        artillery::stop();
     }
 
     fn level_tick_post(&self, host: HostSide, event: &mut LevelTickPostEvent) {
@@ -132,6 +138,20 @@ impl Hooks for Mod {
         host: &mut dyn ClientHost,
         event: &mut InteractionKeyMappingTriggeredEvent,
     ) -> Flow {
+        // At a gun on the ground, attack fires it and use loads it, whatever is in hand.
+        if client::guns::manned() {
+            let fire = match event.key {
+                InteractionKey::Attack => true,
+                InteractionKey::Use => false,
+                _ => return Flow::Continue,
+            };
+            if event.attempt == InteractionAttempt::Press {
+                client::guns::press(fire);
+            }
+            event.swing_hand = false;
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
         if client::throw::holds() {
             let soft = match event.key {
                 InteractionKey::Attack => false,

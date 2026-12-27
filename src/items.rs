@@ -136,6 +136,12 @@ pub fn register(r: &mut dyn Registrar) {
     });
 }
 
+/// The item of ours with this path, if a line under its name explains it.
+pub fn path(id: &str) -> Option<ItemKey> {
+    let noted = &catalog()?.noted;
+    noted.iter().find(|(_, i)| *i == id).map(|(item, _)| *item)
+}
+
 pub fn gun(stack: &ItemStack) -> Option<&'static Gun> {
     let item = stack.item();
     catalog()?.guns.iter().find(|g| g.item == item)

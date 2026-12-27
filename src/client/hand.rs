@@ -85,7 +85,7 @@ fn keep(host: &mut dyn ClientHost) -> Option<Kept> {
     Some(Kept { models: kept, arms })
 }
 
-fn bake(parts: &[Part]) -> ModelPart {
+pub fn bake(parts: &[Part]) -> ModelPart {
     let children = parts
         .iter()
         .map(|part| {

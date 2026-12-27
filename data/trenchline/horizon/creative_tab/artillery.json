@@ -1,0 +1,25 @@
+{
+  "title": "itemGroup.trenchline.artillery",
+  "icon": "trenchline:french_75",
+  "items": [
+    "trenchline:french_75",
+    "trenchline:qf_18_pounder",
+    "trenchline:putilov_1902",
+    "trenchline:fk_96",
+    "trenchline:skoda_m15",
+    "trenchline:infantry_37",
+    "trenchline:stokes_mortar",
+    "trenchline:minenwerfer",
+    "trenchline:big_bertha",
+    "trenchline:small_shell_he",
+    "trenchline:field_shell_he",
+    "trenchline:field_shell_shrapnel",
+    "trenchline:field_shell_smoke",
+    "trenchline:field_shell_gas",
+    "trenchline:mortar_bomb_he",
+    "trenchline:mortar_bomb_smoke",
+    "trenchline:mortar_bomb_gas",
+    "trenchline:heavy_shell_he",
+    "trenchline:heavy_shell_gas"
+  ]
+}

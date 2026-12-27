@@ -28,11 +28,14 @@ pub struct Model {
 pub const GEAR: &str = "gear_";
 /// The same for the raised parts of uniforms.
 pub const WORN: &str = "worn_";
+/// And for guns that stand on the ground.
+pub const PLACED: &str = "placed_";
 
 impl Model {
     /// Whether it is neither a gun nor a part of one.
     pub fn is_gear(&self) -> bool {
-        self.name.starts_with(GEAR) || self.name.starts_with(WORN)
+        let kinds = [GEAR, WORN, PLACED];
+        kinds.iter().any(|k| self.name.starts_with(k))
     }
 }
 

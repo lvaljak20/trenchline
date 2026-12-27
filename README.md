@@ -31,11 +31,18 @@ Fourteen guns of the First World War, all made from vanilla materials:
 - **Messenger pigeons:** use a pigeon on a Pigeon Loft to give it a home. Let it go with a letter or map in your other hand and it flies there. It can be shot down.
 - **Horse armor** for each country, and a gas mask for horses.
 - **Mountain troops:** a white uniform, skis and a ski pole. Walk to push, look to steer, sneak to brake.
+- **Artillery:** nine guns and mortars that stand on the ground, from the French 75 and the Stokes mortar to Big Bertha. They fire high explosive, shrapnel, smoke and gas shells.
+  - Place a gun and use it with an empty hand to take hold of it. The barrel follows your look.
+  - Attack fires, use loads a shell you carry, and sneaking lets go.
+  - The line above the hotbar shows the barrel's angle and how far it will shoot.
+  - A second player who loads for you makes it faster.
 - **Ghillie suits:** woodland, desert, snow, autumn and jungle. Mobs notice the wearer from less far away.
 
 ![Grenades, flares and headgear](docs/gear.png)
 
 ![Uniforms and ghillie suits, front and back](docs/uniforms.png)
+
+![Artillery](docs/artillery.png)
 
 ![Trench blocks, flags, pigeons, horse armor and skis](docs/field.png)
 

@@ -2,6 +2,7 @@
 //! and asks the server for it; the rounds in the item, which the server writes, are the truth.
 
 pub mod bench;
+pub mod guns;
 pub mod hand;
 pub mod ski;
 pub mod throw;
@@ -163,6 +164,7 @@ pub fn tick(host: &mut dyn ClientHost) {
     bench::tick(host);
     throw::tick(host);
     worn::tick(host);
+    guns::tick(host);
     let Some(InHand {
         player,
         slot,

@@ -86,7 +86,7 @@ pub fn pointed_at(host: &dyn ClientHost) -> bool {
         return false;
     };
     let block = state.block();
-    block == c.station || block == c.bench
+    block == c.station || block == c.bench || crate::artillery::is_piece(block)
 }
 
 pub fn ask_open(m: &Open) {

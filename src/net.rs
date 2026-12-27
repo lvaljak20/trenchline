@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 
 use mod_api::{IPayloadContext, PayloadCodec, PayloadId, Registrar, ToClient, ToServer};
 
-use crate::{bench, client, server, thrown};
+use crate::{artillery, bench, client, server, thrown};
 
 /// The gun in `slot` was taken in hand, so its draw time starts.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -105,6 +105,18 @@ pub struct Open {
     pub bench: bool,
 }
 
+/// The gunner loads the gun or fires it.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct WorkGun {
+    pub load: bool,
+}
+
+/// This player took hold of a gun that stands on the ground, or let go of it.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Crew {
+    pub on: bool,
+}
+
 /// This player's shot hit something living.
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct Hit {
@@ -137,6 +149,8 @@ pub struct Channels {
     pub flare: ToServer<Fire>,
     pub craft: ToServer<Craft>,
     pub fit: ToServer<Fit>,
+    pub work_gun: ToServer<WorkGun>,
+    pub crew: ToClient<Crew>,
     pub open: ToClient<Open>,
     pub hit: ToClient<Hit>,
     pub reload_phase: ToClient<ReloadPhase>,
@@ -161,7 +175,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID).into());
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("3");
+    let mut v = payloads.registrar("4");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -189,6 +203,16 @@ pub fn register(r: &mut dyn Registrar) {
     let fit = v.play_to_server_typed::<Fit>(id("fit"), |m, cx| {
         on_server(cx, |host, player| bench::fit(host, player, &m))
     });
+    let work_gun = v.play_to_server_typed::<WorkGun>(id("work_gun"), |m, cx| {
+        on_server(cx, |host, player| match m.load {
+            true => artillery::load(host, player),
+            false => artillery::fire(host, player),
+        })
+    });
+    let crew = v.play_to_client_typed::<Crew>(id("crew"), |m, _| {
+        client::guns::on_crew(m.on);
+        Ok(())
+    });
     let open = v.play_to_client_typed::<Open>(id("open"), |m, _| {
         client::bench::ask_open(&m);
         Ok(())
@@ -211,6 +235,8 @@ pub fn register(r: &mut dyn Registrar) {
         flare,
         craft,
         fit,
+        work_gun,
+        crew,
         open,
         hit,
         reload_phase,

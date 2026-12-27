@@ -7,7 +7,7 @@ use mod_api::{Config, ConfigFile, ConfigKind};
 const FILE: &str = "trenchline-server.toml";
 const BREAK_BLOCKS: &str = "explosions_break_blocks";
 const DEFAULT: &str = "\
-# Whether grenades break blocks. true or false.
+# Whether grenades and shells break blocks. true or false.
 explosions_break_blocks = false
 ";
 

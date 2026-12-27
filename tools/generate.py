@@ -23,7 +23,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import bake  # noqa: E402
 import cloth  # noqa: E402
 import sounds  # noqa: E402
+from models import artillery as placed
 from models import gear as shapes, uniform  # noqa: E402
+import artillery
 import trench  # noqa: E402
 from models.attachments import HEIGHTS, MODELS as ATTACHMENT_MODELS  # noqa: E402
 
@@ -66,8 +68,12 @@ def bake_all(name):
         return {"all": bake.bake(ATTACHMENT_MODELS[name.removeprefix("fitted_")])}
     if name.startswith("worn_"):
         return {k: bake.bake(v, **bake.UNIFORM) for k, v in raised()[name.removeprefix("worn_")].items()}
+    if name.startswith("placed_"):
+        return {k: bake.bake(v, **bake.PLACED) for k, v in placed.PIECES[name.removeprefix("placed_")][0]().items()}
     if name.startswith("gear_"):
         name = name.removeprefix("gear_")
+        if name in SHELLS:
+            return {"all": bake.bake(placed.shell(SHELLS[name]["class"], SHELLS[name]["fill"]))}
         if name in shapes.GRENADES:
             return {"all": bake.bake(shapes.GRENADES[name])}
         if name == "flare_pistol":
@@ -76,6 +82,21 @@ def bake_all(name):
     parts = importlib.import_module(f"models.{name}").PARTS
     # The bolt lies in the shadow of the receiver; the rest is seen away from the gun.
     return {k: bake.bake(v, parts["body"] if k == "bolt" else ()) for k, v in parts.items()}
+
+
+def aimed(name, parts):
+    """A piece's meshes as they stand, with a mortar's barrel up."""
+    up = np.radians({"mortar": 60, "heavy": 45}.get(PIECES[name]["class"], 5))
+    tilt = lambda a: np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+    out = []
+    for part, (pts, uv) in parts.items():
+        if part in ("barrel", "cradle"):
+            pts = pts @ tilt(up).T
+        if part == "bipod":
+            collar = tilt(up) @ [0, 0, -placed.COLLAR]
+            pts = pts @ tilt(np.arccos(min(1, (collar[1] + 0.9) / placed.LEG))).T + collar
+        out.append((pts, uv))
+    return out
 
 
 def item_model(names, display, at=(0, 0, 0)):
@@ -232,7 +253,7 @@ def read_guns():
     categories = json.loads((folder / "categories.json").read_text("utf-8"))
     guns = []
     for path in sorted(folder.glob("*.json")):
-        if path.name not in ("categories.json", "attachments.json", "ammo.json", "grenades.json", "gear.json", "uniforms.json", "ghillie.json"):
+        if path.name not in ("categories.json", "attachments.json", "ammo.json", "grenades.json", "gear.json", "uniforms.json", "ghillie.json", "artillery.json"):
             gun = json.loads(path.read_text("utf-8"))
             category = dict(categories[gun["category"]])
             gun["category_name"] = category.pop("name")
@@ -240,6 +261,8 @@ def read_guns():
     order = list(COUNTRIES)
     return sorted(guns, key=lambda g: (order.index(g["country"]), list(categories).index(g["category"]), g["name"]))
 
+
+PIECES, SHELLS = json.loads((ROOT / "weapons/artillery.json").read_text("utf-8")).values()
 
 COUNTRIES = {
     "britain": "Britain",
@@ -332,7 +355,7 @@ def rust_grenades(grenades, gear):
         impact = str(g.get("impact", False)).lower()
         out.append(f'    Grenade {{ id: "{name}", effect: {effect}, fuse: {g["fuse"]}, impact: {impact}, speed: {f(g["speed"])} }},')
     clothes = json.dumps(list(raised()))
-    noted = json.dumps([*grenades, *gear])
+    noted = json.dumps([*grenades, *gear, *PIECES])
     out += ["];", "", "/// The items that a line under their name explains.", f"pub static NOTED: &[&str] = &{noted};", ""]
     out += ["/// What is worn on the body and legs, and has raised parts.", f"pub static CLOTHES: &[&str] = &{clothes};", ""]
     return "\n".join(out)
@@ -373,6 +396,8 @@ def rust_recipes(guns, attachments, ammo, grenades, gear):
         add(name, g.get("count", 1), g["tab"], g["recipe"])
     for g in guns:
         add(g["id"], 1, g["country"], g["recipe"])
+    for name, p in PIECES.items():
+        add(name, 1, p["land"], p["recipe"])
     for name, u in uniforms().items():
         add(name, 1, u["land"] if u["land"] in COUNTRIES else "equipment", uniform_recipe(u))
     return "\n".join(out + ["];", ""])
@@ -784,6 +809,9 @@ def content(guns, models, displays, geometry, attachments, ammo, grenades, gear)
         flat(name, 16)
     blocks(trench.write(ROOT, write_json, lang))
     outfit(models, grenades, gear, lang)
+    artillery.write(ROOT, write_json, PIECES, SHELLS, item_model, lang)
+    for name in PIECES:
+        icon(aimed(name, models[f"placed_{name}"]), 32, (62, 24, 0)).save(item / f"{name}_icon.png")
     for g in guns:
         gid = g["id"]
         lang[f"item.{MOD}.{gid}"] = g["name"]
@@ -840,7 +868,7 @@ def content(guns, models, displays, geometry, attachments, ammo, grenades, gear)
         {
             "title": f"itemGroup.{MOD}.{MOD}",
             "icon": f"{MOD}:{guns[0]['id']}",
-            "items": [f"{MOD}:{n}" for n in ["weapon_station", "attachment_bench", *(g["id"] for g in guns), *ammo, *attachments, *grenades, *(k for k, g in gear.items() if "wear" not in g and "land" not in g and k not in FIELD)]],
+            "items": [f"{MOD}:{n}" for n in ["weapon_station", "attachment_bench", *(g["id"] for g in guns), *ammo, *attachments, *grenades, *(k for k, g in gear.items() if "wear" not in g and "land" not in g and k not in FIELD and k not in SHELLS)]],
         },
     )
     write_json(
@@ -851,7 +879,11 @@ def content(guns, models, displays, geometry, attachments, ammo, grenades, gear)
     # would be dropped, and arrows would no longer be projectiles.
     write_json(ROOT / "data/minecraft/tags/damage_type/is_projectile.json", {"values": [{"id": f"{MOD}:bullet", "required": False}]})
 
+    lang[f"subtitles.{MOD}.artillery.fire"] = "Artillery fires"
+    lang[f"subtitles.{MOD}.artillery.load"] = "Shell is loaded"
     events = {
+        **{f"artillery.fire_{k}": ([(sounds.files(f)[0], p)], f"subtitles.{MOD}.artillery.fire") for k, f, p in (("small", "fire_cannon", 1.5), ("field", "fire_cannon", 1.0), ("mortar", "fire_mortar", 1.0), ("heavy", "fire_cannon", 0.7))},
+        "artillery.load": ([(f, 0.7) for f in sounds.files("bolt_bolt_close")], f"subtitles.{MOD}.artillery.load"),
         "gun.dry_fire": ([("gun/dry_fire", 1.0)], f"subtitles.{MOD}.gun.dry_fire"),
     }
     for g in guns:
@@ -951,10 +983,11 @@ def main():
     displays = {k: m.DISPLAY for k, m in modules.items()}
     geometry = {k: m.GEOMETRY for k, m in modules.items()}
     attachments, ammo, grenades, gear = (read(f"{n}.json") for n in ("attachments", "ammo", "grenades", "gear"))
-    gear |= ghillies() | horses()
+    gear |= ghillies() | horses() | artillery.gear(SHELLS)
     names = [*modules, *(f"fitted_{k}" for k in ATTACHMENT_MODELS)]
     names += [f"gear_{k}" for k in (*shapes.GRENADES, "flare_pistol", *headgear())]
     names += [f"worn_{k}" for k in raised()]
+    names += [f"gear_{k}" for k in SHELLS] + [f"placed_{k}" for k in PIECES]
     with ProcessPoolExecutor(4) as pool:
         models = dict(zip(names, pool.map(bake_all, names)))
     write_text(ROOT / "src/weapons.rs", rust_weapons(guns, geometry))
@@ -962,7 +995,8 @@ def main():
     write_text(ROOT / "src/attachments.rs", rust_attachments(guns, attachments))
     write_text(ROOT / "src/recipes.rs", rust_recipes(guns, attachments, ammo, grenades, gear))
     write_text(ROOT / "src/grenades.rs", rust_grenades(grenades, gear))
-    written = [ROOT / f"src/{n}.rs" for n in ("weapons", "attachments", "recipes", "grenades")]
+    write_text(ROOT / "src/pieces.rs", artillery.rust(PIECES, SHELLS, placed.PIECES))
+    written = [ROOT / f"src/{n}.rs" for n in ("pieces", "weapons", "attachments", "recipes", "grenades")]
     subprocess.run(["rustfmt", "--edition", "2024", *written], check=True)
     content(guns, models, displays, geometry, attachments, ammo, grenades, gear)
     if not args.no_sound:

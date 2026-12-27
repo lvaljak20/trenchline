@@ -1,0 +1,25 @@
+{
+  "pieces": {
+    "french_75": {"name": "French 75", "land": "france", "class": "field", "note": "Field gun. The fastest of them all.", "elevation": [-6, 18], "turn": 2.6, "speed": 4.4, "reload": 24, "recipe": {"iron_block": 4, "planks": 10, "copper_ingot": 6, "light_blue_dye": 2}},
+    "qf_18_pounder": {"name": "18-pounder", "land": "britain", "class": "field", "note": "Field gun. Good at everything.", "elevation": [-5, 16], "turn": 2.4, "speed": 4.6, "reload": 34, "recipe": {"iron_block": 4, "planks": 10, "string": 6, "green_dye": 2}},
+    "putilov_1902": {"name": "Putilov 76 mm", "land": "russia", "class": "field", "note": "Field gun. The flattest and longest shot.", "elevation": [-6, 17], "turn": 2.0, "speed": 4.9, "reload": 42, "recipe": {"iron_block": 5, "planks": 8, "leather": 2, "green_dye": 2}},
+    "fk_96": {"name": "7.7 cm FK 96", "land": "germany", "class": "field", "note": "Field gun. Short and quick to turn.", "elevation": [-12, 15], "turn": 3.4, "speed": 4.3, "reload": 32, "recipe": {"iron_block": 4, "planks": 8, "copper_ingot": 4, "gray_dye": 2}},
+    "skoda_m15": {"name": "Skoda Mountain Gun", "land": "austria_hungary", "class": "field", "note": "Mountain gun. Shoots over hills, but not as hard.", "elevation": [-9, 45], "turn": 3.6, "speed": 3.0, "reload": 38, "recipe": {"iron_block": 3, "planks": 6, "leather": 4, "gray_dye": 1}},
+    "infantry_37": {"name": "37 mm Infantry Gun", "land": "france", "class": "small", "note": "Tiny and precise, with small shells of its own.", "elevation": [-10, 16], "turn": 5.0, "speed": 4.4, "reload": 14, "recipe": {"iron_block": 2, "iron_ingot": 5, "light_blue_dye": 1}},
+    "stokes_mortar": {"name": "Stokes Mortar", "land": "britain", "class": "mortar", "note": "Trench mortar. Rains bombs over walls, very fast.", "elevation": [45, 82], "turn": 4.0, "speed": 2.1, "reload": 12, "recipe": {"iron_block": 1, "iron_ingot": 6, "green_dye": 1}},
+    "minenwerfer": {"name": "7.58 cm Minenwerfer", "land": "germany", "class": "mortar", "note": "Trench mortar. Reaches further than the Stokes, but is slower.", "elevation": [45, 78], "turn": 3.0, "speed": 2.5, "reload": 30, "recipe": {"iron_block": 2, "iron_ingot": 4, "planks": 6, "gray_dye": 1}},
+    "big_bertha": {"name": "Big Bertha", "land": "germany", "class": "heavy", "note": "Siege howitzer. One shell levels a trench. Slow to load and to turn.", "elevation": [40, 70], "turn": 0.6, "speed": 3.3, "reload": 160, "recipe": {"iron_block": 16, "planks": 24, "copper_block": 2, "netherite_scrap": 1}}
+  },
+  "shells": {
+    "small_shell_he": {"name": "37 mm Shell", "class": "small", "fill": "he", "blast": [22, 3.5], "count": 8, "recipe": {"copper_ingot": 2, "gunpowder": 3, "iron_ingot": 1}},
+    "field_shell_he": {"name": "Field Shell: High Explosive", "class": "field", "fill": "he", "blast": [40, 7], "count": 4, "recipe": {"copper_ingot": 3, "gunpowder": 5, "iron_ingot": 3}},
+    "field_shell_shrapnel": {"name": "Field Shell: Shrapnel", "class": "field", "fill": "shrapnel", "shrapnel": [20, 16], "count": 4, "recipe": {"copper_ingot": 3, "gunpowder": 3, "iron_ingot": 2, "iron_nugget": 12}},
+    "field_shell_smoke": {"name": "Field Shell: Smoke", "class": "field", "fill": "smoke", "cloud": "smoke", "count": 4, "recipe": {"copper_ingot": 3, "gunpowder": 2, "charcoal": 4, "iron_ingot": 2}},
+    "field_shell_gas": {"name": "Field Shell: Chlorine", "class": "field", "fill": "gas", "cloud": "chlorine", "count": 2, "recipe": {"copper_ingot": 3, "gunpowder": 2, "poisonous_potato": 1, "iron_ingot": 2}},
+    "mortar_bomb_he": {"name": "Mortar Bomb: High Explosive", "class": "mortar", "fill": "he", "blast": [32, 6], "count": 4, "recipe": {"iron_ingot": 3, "gunpowder": 5}},
+    "mortar_bomb_smoke": {"name": "Mortar Bomb: Smoke", "class": "mortar", "fill": "smoke", "cloud": "smoke", "count": 4, "recipe": {"iron_ingot": 3, "gunpowder": 2, "charcoal": 4}},
+    "mortar_bomb_gas": {"name": "Mortar Bomb: Phosgene", "class": "mortar", "fill": "gas", "cloud": "phosgene", "count": 2, "recipe": {"iron_ingot": 3, "gunpowder": 2, "spider_eye": 2}},
+    "heavy_shell_he": {"name": "Heavy Shell: High Explosive", "class": "heavy", "fill": "he", "blast": [110, 14], "count": 1, "recipe": {"iron_block": 1, "gunpowder": 16, "copper_ingot": 4}},
+    "heavy_shell_gas": {"name": "Heavy Shell: Mustard Gas", "class": "heavy", "fill": "gas", "cloud": "mustard", "count": 1, "recipe": {"iron_block": 1, "gunpowder": 6, "copper_ingot": 4, "fermented_spider_eye": 3}}
+  }
+}

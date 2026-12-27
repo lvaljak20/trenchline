@@ -15,6 +15,42 @@
     {
       "id": "trenchline:wire_fence",
       "required": false
+    },
+    {
+      "id": "trenchline:french_75",
+      "required": false
+    },
+    {
+      "id": "trenchline:qf_18_pounder",
+      "required": false
+    },
+    {
+      "id": "trenchline:putilov_1902",
+      "required": false
+    },
+    {
+      "id": "trenchline:fk_96",
+      "required": false
+    },
+    {
+      "id": "trenchline:skoda_m15",
+      "required": false
+    },
+    {
+      "id": "trenchline:infantry_37",
+      "required": false
+    },
+    {
+      "id": "trenchline:stokes_mortar",
+      "required": false
+    },
+    {
+      "id": "trenchline:minenwerfer",
+      "required": false
+    },
+    {
+      "id": "trenchline:big_bertha",
+      "required": false
     }
   ]
 }
