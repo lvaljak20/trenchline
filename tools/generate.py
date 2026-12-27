@@ -279,6 +279,7 @@ def rust_weapons(guns):
         r, s, k = g["reload"], g["spread"], g["recoil"]
         out.append(f"""pub static {g['id'].upper()}: GunSpec = GunSpec {{
     id: "{g['id']}",
+    category: "{g['category']}",
     ammo: "{g['ammo']}",
     magazine: {g['magazine']},
     damage: {f(g['damage'])},
@@ -332,22 +333,6 @@ def rifle_round():
     return Image.fromarray(outline(img))
 
 
-def tooltip(gun):
-    """The lines under the gun's name: its category, then its numbers."""
-    line = lambda key, colour, *values: {
-        "translate": f"tooltip.{MOD}.{key}",
-        "with": [f"{v:g}" for v in values],
-        "color": colour,
-        "italic": False,
-    }
-    return [
-        line(gun["category"], "gold"),
-        line("damage", "gray", gun["damage"]),
-        line("range", "gray", gun["effective_range"], gun["range"]),
-        line("magazine", "gray", gun["magazine"]),
-    ]
-
-
 def content(guns, models, displays):
     item = ASSETS / "textures" / "item"
     entity = ASSETS / "textures" / "entity"
@@ -388,7 +373,6 @@ def content(guns, models, displays):
                 "template": "minecraft:stick",
                 "max_stack_size": 1,
                 "arm_pose": "crossbow_hold",
-                "components": {"minecraft:lore": tooltip(g)},
             },
         )
         held = {k: v for k, v in models[gid].items() if k in ("body", "bolt")}

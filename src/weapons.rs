@@ -5,6 +5,7 @@ use crate::engine::spec::{GunSpec, RecoilSpec, ReloadSpec, SpreadSpec};
 
 pub static LEE_ENFIELD: GunSpec = GunSpec {
     id: "lee_enfield",
+    category: "bolt_action_rifle",
     ammo: "rifle_round",
     magazine: 10,
     damage: 13.0,

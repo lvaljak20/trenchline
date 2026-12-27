@@ -14,8 +14,9 @@ mod weapons;
 use mod_api::{
     self, CalculatePlayerTurnEvent, ClientHost, ClientTickPostEvent, ComputeFovEvent, Flow,
     GuiLayerPreEvent, GuiRenderPostEvent, Hooks, InteractionAttempt, InteractionKey,
-    InteractionKeyMappingTriggeredEvent, PlayerLoggedOutEvent, Registrar, RegistrationContext,
-    RenderFramePreEvent, RenderHandEvent, ServerHost, ServerTickEvent, ServerTickPhase,
+    InteractionKeyMappingTriggeredEvent, ItemTooltipEvent, PlayerLoggedOutEvent, Registrar,
+    RegistrationContext, RenderFramePreEvent, RenderHandEvent, ServerHost, ServerTickEvent,
+    ServerTickPhase,
 };
 
 pub const ID: &str = "trenchline";
@@ -93,6 +94,10 @@ impl Hooks for Mod {
         if !event.gui_hidden {
             client::hud(event.batch);
         }
+    }
+
+    fn item_tooltip(&self, _: &dyn ClientHost, event: &mut ItemTooltipEvent<'_>) {
+        client::tooltip(event.stack, event.lines);
     }
 
     fn render_hand(&self, host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {

@@ -5,6 +5,8 @@
 pub struct GunSpec {
     /// The item's path: `lee_enfield` for `trenchline:lee_enfield`.
     pub id: &'static str,
+    /// Its key in `weapons/categories.json`, which its name in the tooltip goes by.
+    pub category: &'static str,
     /// The path of the item it fires.
     pub ammo: &'static str,
     pub magazine: u32,

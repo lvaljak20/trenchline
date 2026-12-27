@@ -1,40 +1,5 @@
 {
   "template": "minecraft:stick",
   "max_stack_size": 1,
-  "arm_pose": "crossbow_hold",
-  "components": {
-    "minecraft:lore": [
-      {
-        "translate": "tooltip.trenchline.bolt_action_rifle",
-        "with": [],
-        "color": "gold",
-        "italic": false
-      },
-      {
-        "translate": "tooltip.trenchline.damage",
-        "with": [
-          "13"
-        ],
-        "color": "gray",
-        "italic": false
-      },
-      {
-        "translate": "tooltip.trenchline.range",
-        "with": [
-          "96",
-          "224"
-        ],
-        "color": "gray",
-        "italic": false
-      },
-      {
-        "translate": "tooltip.trenchline.magazine",
-        "with": [
-          "10"
-        ],
-        "color": "gray",
-        "italic": false
-      }
-    ]
-  }
+  "arm_pose": "crossbow_hold"
 }

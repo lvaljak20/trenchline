@@ -5,8 +5,10 @@ pub mod hand;
 
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
+use mod_api::item::item_stack::ItemStack;
 use mod_api::{
     ClientHost, DrawContext, Hand, KeyRegistration, LivingRef, PlayerRef, Registrar, SoundPlay,
+    Text,
 };
 
 use crate::engine::anim::{self, Doing, Sway};
@@ -21,6 +23,8 @@ const TICK: f64 = 0.05;
 const EAGER: f64 = 0.15;
 /// The item's rounds are trusted again this long after a shot.
 const RESYNC: f64 = 0.6;
+/// In a tooltip line: the text brings its own colour.
+const OWN_COLOUR: u32 = u32::MAX;
 const RELOAD_KEY: &str = "reload";
 
 struct Held {
@@ -400,6 +404,29 @@ fn view() -> Option<View> {
     })
 }
 
+/// The lines under a gun's name when it is pointed at: its category, then its numbers.
+pub fn tooltip(stack: &ItemStack, lines: &mut Vec<(Text, u32)>) {
+    let Some(gun) = items::gun(stack) else {
+        return;
+    };
+    let spec = gun.spec;
+    let line = |key: &str, colour: &str, values: &[f64]| {
+        let values = values.iter().map(|v| Text::literal(v.to_string()));
+        let key = format!("tooltip.{}.{key}", crate::ID);
+        let mut text = Text::translate(key, values.collect());
+        text.style.color = Some(colour.to_owned());
+        (text, OWN_COLOUR)
+    };
+    let ours = [
+        line(spec.category, "gold", &[]),
+        line("damage", "gray", &[spec.damage]),
+        line("range", "gray", &[spec.falloff_start, spec.range]),
+        line("magazine", "gray", &[f64::from(spec.magazine)]),
+    ];
+    let after_name = lines.len().min(1);
+    lines.splice(after_name..after_name, ours);
+}
+
 /// The rounds in the gun and carried, and a mark when a shot hits.
 pub fn hud(draw: &mut dyn DrawContext) {
     let (rounds, magazine, reserve, hit) = {
@@ -437,5 +464,21 @@ pub fn hud(draw: &mut dyn DrawContext) {
         let at = |r: f32, side: f32| [cx + sx * r - sy * side, cy + sy * r + sx * side];
         let corners = [at(3.5, thin), at(7.5, thin), at(7.5, -thin), at(3.5, -thin)];
         draw.quad(corners, alpha << 24 | rgb);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::weapons::GUNS;
+
+    /// The game shows a key it has no words for as it is.
+    #[test]
+    fn every_tooltip_line_has_words() {
+        let lang = include_str!("../../assets/trenchline/lang/en_us.json");
+        let categories = GUNS.iter().map(|g| g.category);
+        for key in categories.chain(["damage", "range", "magazine"]) {
+            let key = format!("\"tooltip.trenchline.{key}\"");
+            assert!(lang.contains(&key), "{key}");
+        }
     }
 }
