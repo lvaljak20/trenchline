@@ -20,7 +20,7 @@ use mod_api::{
 
 use crate::engine::ballistics::V3;
 use crate::tunes::TUNES;
-use crate::{ID, client, items, thrown};
+use crate::{ID, client, items, spotting, thrown};
 
 type Pos = [i32; 3];
 
@@ -183,7 +183,7 @@ fn sound(host: &mut dyn ServerHost, level: LevelRef, name: &str, pos: Pos, volum
 
 /// Whether a click on this block works it. A gun must not aim then.
 pub fn is_used(block: BlockKey) -> bool {
-    KEYS.get().is_some_and(|k| k.used.contains(&block))
+    KEYS.get().is_some_and(|k| k.used.contains(&block)) || spotting::is_radar(block)
 }
 
 /// A click on what a hand works. The player's own game would first use the item instead: it would
@@ -212,6 +212,9 @@ pub fn clicked(host: HostSide, event: &mut RightClickBlockEvent<'_>) -> Flow {
     if block.is_some_and(|b| is_used(b) && (is_switch(b) || !sneaks)) {
         if KEYS.get().map(|k| k.phone) == block {
             client::radio::ask_open(true);
+        }
+        if block.is_some_and(spotting::is_radar) {
+            client::plot::ask_open(true);
         }
         *event.cancellation_result = InteractionResult::Success;
         event.cancelled = true;

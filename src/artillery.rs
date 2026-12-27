@@ -10,18 +10,19 @@ use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock};
 use mod_api::item::item_stack::ItemStack;
 use mod_api::{
     BlockEntityPart, BlockEntityRenderBoundingBoxEvent, BlockEntitySubmitEvent,
-    BlockEntityUpdateTagEvent, BlockEntityViewDistanceEvent, BlockKey, BlockPart, ClientHost,
-    ClipBlock, ClipFluid, Compound, EntityRef, InteractionResult, LevelRandomHost, LevelRef,
-    LivingRef, ParticleKey, ParticleOptions, PlayerRef, PreRemoveSideEffectsEvent, Registrar,
-    ServerHost, SetPlacedByEvent, SoundSource, Tag, Text, UseItemOnEvent, UseWithoutItemEvent,
+    BlockEntityUpdateTagEvent, BlockEntityViewDistanceEvent, BlockKey, BlockPart,
+    ChunkRequestTicket, ClientHost, ClipBlock, ClipFluid, Compound, EntityRef, Host,
+    InteractionResult, LevelRandomHost, LevelRef, LivingRef, ParticleKey, ParticleOptions,
+    PlayerRef, PreRemoveSideEffectsEvent, Registrar, ServerHost, SetPlacedByEvent, SoundSource,
+    Tag, Text, TicketController, UseItemOnEvent, UseWithoutItemEvent,
 };
 
 use crate::engine::artillery::{self as rules, Class, Load, Piece, Shell};
 use crate::engine::ballistics::{self, V3};
-use crate::net::{self, Crew};
+use crate::net::{self, Crew, Lay, WorkGun};
 use crate::pieces::{PIECES, SHELLS};
 use crate::server::put;
-use crate::{ID, client, items, thrown};
+use crate::{ID, client, items, spotting, thrown};
 
 /// How far from its middle a gunner can stand, in blocks.
 const REACH: f64 = 4.0;
@@ -29,8 +30,16 @@ const REACH: f64 = 4.0;
 const SEEN: f64 = 3.6;
 /// Ticks in which the shell does not touch the gunner.
 const CLEAR: i64 = 6;
-/// Ticks the gunner is told the keys, before the aim.
-const TOLD: i64 = 70;
+/// How far a gunner sees what they aim at, in blocks, and the longest single look.
+const SIGHT: f64 = 400.0;
+const PIECE: f64 = 32.0;
+/// The most chunks that wait for one shell, and the ticks it waits for them.
+const MOST_HELD: usize = 40;
+const WAITS: i64 = 100;
+/// The gun is laid no farther off than this, in blocks.
+const FARTHEST: i32 = 1000;
+/// Ticks between two looks at how high the ground is where a gun is laid.
+const SURVEY: i64 = 20;
 /// The most shells in the air.
 const MOST: usize = 64;
 
@@ -44,6 +53,10 @@ pub struct Saved {
     /// The game time from which it can fire, and that of its last shot.
     pub ready: i64,
     pub fired: i64,
+    /// What it was laid on by its coordinates. It follows the gunner's eyes otherwise.
+    pub laid: Option<V3>,
+    /// It throws its shells high, where it can also throw them flat.
+    pub steep: bool,
 }
 
 impl Saved {
@@ -63,8 +76,16 @@ impl Saved {
             Some(Tag::String(s)) => s.to_string_lossy().to_string(),
             _ => String::new(),
         };
+        let double = |key: &str| match c.get(&key.into()) {
+            Some(Tag::Double(bits)) => Some(f64::from_bits(*bits)).filter(|v| v.is_finite()),
+            _ => None,
+        };
+        let on = |key: &str| matches!(c.get(&key.into()), Some(Tag::Byte(1)));
+        let laid = || Some([double("laid_x")?, double("laid_y")?, double("laid_z")?]);
         Self {
             aim: [float("yaw"), float("up")],
+            laid: laid().filter(|_| on("laid")),
+            steep: on("steep"),
             shell,
             ready: long("ready"),
             fired: long("fired"),
@@ -72,7 +93,14 @@ impl Saved {
     }
 
     fn write(&self) -> Compound {
+        let [x, y, z] = self.laid.unwrap_or_default();
+        let double = |v: f64| Tag::Double(v.to_bits());
         Compound::from([
+            ("laid".into(), Tag::Byte(self.laid.is_some().into())),
+            ("laid_x".into(), double(x)),
+            ("laid_y".into(), double(y)),
+            ("laid_z".into(), double(z)),
+            ("steep".into(), Tag::Byte(self.steep.into())),
             ("yaw".into(), Tag::Float((self.aim[0] as f32).to_bits())),
             ("up".into(), Tag::Float((self.aim[1] as f32).to_bits())),
             ("shell".into(), Tag::String(self.shell.as_str().into())),
@@ -81,7 +109,7 @@ impl Saved {
         ])
     }
 
-    fn load(&self) -> Option<&'static Shell> {
+    pub fn load(&self) -> Option<&'static Shell> {
         SHELLS.iter().find(|s| s.id == self.shell)
     }
 }
@@ -89,7 +117,10 @@ impl Saved {
 struct Gunner {
     level: LevelRef,
     pos: [i32; 3],
-    since: i64,
+    /// What the gun was laid on moves: what it is, where it was last, and how it moves in a tick.
+    follows: Option<(EntityRef, V3, V3)>,
+    /// The land where the gun is laid is loaded, to see how high it is.
+    survey: Option<ChunkRequestTicket>,
 }
 
 struct Flying {
@@ -102,6 +133,9 @@ struct Flying {
     /// What is seen of it, when it is slow enough.
     entity: Option<EntityRef>,
     whistled: bool,
+    /// The land on its way that was not loaded, and the ticks it waited for it.
+    held: Vec<ChunkRequestTicket>,
+    waited: i64,
 }
 
 #[derive(Default)]
@@ -126,6 +160,7 @@ struct Keys {
     puff: ParticleKey,
     smoke: ParticleKey,
     burst: ParticleKey,
+    land: TicketController,
 }
 
 static KEYS: OnceLock<Keys> = OnceLock::new();
@@ -134,15 +169,15 @@ pub fn is_piece(block: BlockKey) -> bool {
     KEYS.get().is_some_and(|k| k.pieces.contains(&block))
 }
 
-fn shell_of(stack: &ItemStack) -> Option<&'static Shell> {
+pub fn shell_of(stack: &ItemStack) -> Option<&'static Shell> {
     let item = stack.item();
     let n = KEYS.get()?.shells.iter().position(|i| *i == item)?;
     SHELLS.get(n)
 }
 
 /// The piece that stands there, and what it holds.
-fn standing(
-    host: &dyn mod_api::Host,
+pub fn standing(
+    host: &dyn Host,
     level: LevelRef,
     pos: [i32; 3],
 ) -> Option<(&'static Piece, Saved)> {
@@ -165,7 +200,7 @@ fn save(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3], saved: &Saved
     }
 }
 
-fn message(key: &str, with: Vec<Text>) -> Text {
+pub fn message(key: &str, with: Vec<Text>) -> Text {
     Text::translate(format!("message.{ID}.{key}"), with)
 }
 
@@ -177,7 +212,7 @@ fn middle(pos: [i32; 3]) -> V3 {
     pos.map(|v| f64::from(v) + 0.5)
 }
 
-fn pivot(pos: [i32; 3], piece: &Piece) -> V3 {
+pub fn pivot(pos: [i32; 3], piece: &Piece) -> V3 {
     let [x, _, z] = middle(pos);
     [x, f64::from(pos[1]) + piece.height, z]
 }
@@ -294,9 +329,9 @@ fn tell(host: &mut dyn ServerHost, player: PlayerRef, line: Text) {
     let _ = player.action_bar(host, line);
 }
 
-fn send(host: &mut dyn ServerHost, player: PlayerRef, on: bool) {
+fn send(host: &mut dyn ServerHost, player: PlayerRef, on: bool, pos: [i32; 3]) {
     if let Some(ch) = net::channels() {
-        let _ = ch.crew.send(host, player, &Crew { on });
+        let _ = ch.crew.send(host, player, &Crew { on, at: pos.into() });
     }
 }
 
@@ -313,21 +348,24 @@ fn man(host: &mut dyn ServerHost, player: PlayerRef, pos: [i32; 3]) {
         let mut others = st.gunners.iter().filter(|(id, _)| **id != player.uuid());
         let taken = others.any(|(_, g)| g.pos == pos && g.level == level);
         if !taken {
-            let since = st.now;
-            st.gunners
-                .insert(player.uuid(), Gunner { level, pos, since });
+            let gunner = Gunner {
+                level,
+                pos,
+                follows: None,
+                survey: None,
+            };
+            st.gunners.insert(player.uuid(), gunner);
         }
         taken
     };
     if taken {
         return tell(host, player, message("gun_taken", Vec::new()));
     }
-    send(host, player, true);
-    tell(host, player, message("gun_crewed", Vec::new()));
+    send(host, player, true, pos);
 }
 
 /// Where the gun is that a player has hold of.
-fn manned(player: PlayerRef) -> Option<(LevelRef, [i32; 3])> {
+pub fn manned(player: PlayerRef) -> Option<(LevelRef, [i32; 3])> {
     let st = state();
     st.gunners.get(&player.uuid()).map(|g| (g.level, g.pos))
 }
@@ -347,48 +385,221 @@ fn stays(host: &dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32; 3
         && entity.is_shift_key_down(host) != Some(true)
 }
 
+/// What one sees from `eye` in this direction, past the block at `but`: a point on the ground.
+pub fn looked_at(
+    host: &dyn Host,
+    level: LevelRef,
+    eye: V3,
+    dir: V3,
+    but: Option<[i32; 3]>,
+) -> Option<V3> {
+    let mut done = 0.0;
+    while done < SIGHT {
+        let from = ballistics::along(eye, dir, done);
+        let to = ballistics::along(eye, dir, (done + PIECE).min(SIGHT));
+        let clip = level.clip(host, from, to, ClipBlock::Collider, ClipFluid::None)?;
+        if clip.miss {
+            done += PIECE;
+        } else if Some(clip.block) == but {
+            let far = (0..3).map(|i| (clip.location[i] - eye[i]).powi(2));
+            done = far.sum::<f64>().sqrt() + 1.0;
+        } else {
+            return Some(clip.location);
+        }
+    }
+    None
+}
+
+/// Where a gun is to point to hit what is there, and whether it can.
+pub fn aim_at(piece: &Piece, from: V3, to: V3, steep: bool) -> Option<([f64; 2], rules::Reach)> {
+    let [yaw, far] = rules::bearing(from, to);
+    // Right over the gun there is no way to point.
+    if far < 1.5 {
+        return None;
+    }
+    let lay = rules::lay(piece, far, to[1] - from[1]);
+    let up = if steep {
+        lay.ups.last()
+    } else {
+        lay.ups.first()
+    };
+    Some(([yaw, *up?], lay.reach))
+}
+
+/// How high the ground is there. None while the land is not loaded.
+fn ground(host: &dyn ServerHost, level: LevelRef, x: f64, z: f64, near: f64) -> Option<f64> {
+    let open = level.can_see_sky(host, [x as i32, near as i32 + 2, z as i32]);
+    let top = if open == Some(false) && near < 128.0 && nether(host, level) {
+        near + 8.0
+    } else {
+        319.0
+    };
+    let (from, to) = ([x, top, z], [x, -64.0, z]);
+    let clip = level.clip(host, from, to, ClipBlock::Collider, ClipFluid::Any)?;
+    (!clip.miss).then_some(clip.location[1])
+}
+
+/// Whether there is a roof over the whole land.
+fn nether(host: &dyn ServerHost, level: LevelRef) -> bool {
+    level.dimension().id(host).as_deref() == Some("minecraft:the_nether")
+}
+
+fn chunk_of(x: f64, z: f64) -> [i32; 2] {
+    [x, z].map(|v| (v.floor() as i32).div_euclid(16))
+}
+
+/// Has the land at a place loaded, if it is not.
+fn ask_land(host: &mut dyn ServerHost, level: LevelRef, at: V3) -> Option<ChunkRequestTicket> {
+    let near = [at[0].floor() as i32, 64, at[2].floor() as i32];
+    if level.is_loaded(host, near) {
+        return None;
+    }
+    let land = KEYS.get()?.land;
+    level.request_chunk(host, chunk_of(at[0], at[2]), land, true)
+}
+
+/// The gunner lays the gun on a place, on what the radar sees, or on nothing.
+pub fn lay(host: &mut dyn ServerHost, player: PlayerRef, m: &Lay) {
+    let Some((level, pos)) = manned(player).filter(|(l, p)| stays(host, player, *l, *p)) else {
+        return;
+    };
+    let Some((piece, mut saved)) = standing(host, level, pos) else {
+        return;
+    };
+    let from = pivot(pos, piece);
+    let target = (m.who >= 0)
+        .then(|| host.entity(m.who as u32))
+        .flatten()
+        .filter(|e| spotting::seen(host, level, from, *e));
+    let at = target.and_then(|e| e.position(host));
+    let far = (m.x - pos[0]).abs().max((m.z - pos[2]).abs());
+    if at.is_none() && far > FARTHEST {
+        return;
+    }
+    let mut survey = None;
+    let at = at.unwrap_or_else(|| {
+        let (x, z) = (f64::from(m.x) + 0.5, f64::from(m.z) + 0.5);
+        survey = ask_land(host, level, [x, 0.0, z]);
+        let y = ground(host, level, x, z, from[1]);
+        [x, y.unwrap_or(f64::from(pos[1])), z]
+    });
+    let old = {
+        let mut st = state();
+        let Some(g) = st.gunners.get_mut(&player.uuid()) else {
+            return;
+        };
+        g.follows = target.map(|e| (e, at, [0.0; 3]));
+        std::mem::replace(&mut g.survey, survey)
+    };
+    if let Some(old) = old {
+        old.release(host);
+    }
+    saved.laid = Some(at);
+    save(host, level, pos, &saved);
+}
+
+/// The gun follows its gunner's eyes again.
+fn unlay(host: &mut dyn ServerHost, player: u128, level: LevelRef, pos: [i32; 3]) {
+    let old = {
+        let mut st = state();
+        let gunner = st.gunners.get_mut(&player);
+        gunner.and_then(|g| {
+            g.follows = None;
+            g.survey.take()
+        })
+    };
+    if let Some(old) = old {
+        old.release(host);
+    }
+    if let Some((_, mut saved)) = standing(host, level, pos).filter(|(_, s)| s.laid.is_some()) {
+        saved.laid = None;
+        save(host, level, pos, &saved);
+    }
+}
+
+fn let_go(host: &mut dyn ServerHost, id: u128, level: LevelRef, pos: [i32; 3]) {
+    unlay(host, id, level, pos);
+    state().gunners.remove(&id);
+}
+
+/// Where a gun must be laid now to hit what it was laid on, which may move.
+fn laid_on(
+    host: &mut dyn ServerHost,
+    id: u128,
+    level: LevelRef,
+    piece: &Piece,
+    from: V3,
+    laid: V3,
+    now: i64,
+) -> V3 {
+    let follows = state().gunners.get(&id).and_then(|g| g.follows);
+    let Some((entity, last, moves)) = follows else {
+        if now % SURVEY == 0
+            && let Some(y) = ground(host, level, laid[0], laid[2], from[1])
+        {
+            return [laid[0], y, laid[2]];
+        }
+        return laid;
+    };
+    let lost = now % SURVEY == 0 && !spotting::seen(host, level, from, entity);
+    let at = entity.position(host).filter(|_| !lost);
+    let mut st = state();
+    let Some(gunner) = st.gunners.get_mut(&id) else {
+        return laid;
+    };
+    // Out of the radar's sight it stays on the last place.
+    let Some(at) = at else {
+        gunner.follows = None;
+        return laid;
+    };
+    // Steps are not even: their mean says better where it goes.
+    let moves: V3 = std::array::from_fn(|i| moves[i] * 0.85 + (at[i] - last[i]) * 0.15);
+    gunner.follows = Some((entity, at, moves));
+    let [_, far] = rules::bearing(from, at);
+    let up = aim_at(piece, from, at, false).map_or(0.0, |([_, up], _)| up);
+    let ticks = far / (piece.speed * up.to_radians().cos()).max(0.1);
+    [at[0] + moves[0] * ticks, at[1], at[2] + moves[2] * ticks]
+}
+
 fn tick_gunners(host: &mut dyn ServerHost, now: i64) {
     let all: Vec<_> = {
         let st = state();
         let all = st.gunners.iter();
-        all.map(|(id, g)| (*id, g.level, g.pos, now - g.since))
-            .collect()
+        all.map(|(id, g)| (*id, g.level, g.pos)).collect()
     };
-    for (id, level, pos, since) in all {
+    for (id, level, pos) in all {
         let Some(player) = host.player(id) else {
-            state().gunners.remove(&id);
+            let_go(host, id, level, pos);
             continue;
         };
         let gun = standing(host, level, pos).filter(|_| stays(host, player, level, pos));
         let Some((piece, mut saved)) = gun else {
-            state().gunners.remove(&id);
-            send(host, player, false);
-            tell(host, player, Text::literal(""));
+            let_go(host, id, level, pos);
+            send(host, player, false, pos);
             continue;
         };
-        let Some([yaw, pitch]) = player.entity().rotation(host) else {
+        let e = player.entity();
+        let (Some([yaw, pitch]), Some(eye)) = (e.rotation(host), e.eye_position(host)) else {
             continue;
         };
+        let from = pivot(pos, piece);
+        let old = saved.clone();
         let look = [f64::from(yaw), -f64::from(pitch)];
-        let aim = rules::follow(piece, saved.aim, look);
-        if (0..2).any(|i| rules::wrap(aim[i] - saved.aim[i]).abs() > 0.02) {
+        let target = match saved.laid {
+            Some(at) => {
+                let at = laid_on(host, id, level, piece, from, at, now);
+                saved.laid = Some(at);
+                Some(at)
+            }
+            None => looked_at(host, level, eye, rules::way(look), Some(pos)),
+        };
+        let wanted = target.and_then(|to| aim_at(piece, from, to, saved.steep));
+        let aim = rules::follow(piece, saved.aim, wanted.map_or(look, |(aim, _)| aim));
+        if (0..2).any(|i| rules::wrap(aim[i] - saved.aim[i]).abs() > 0.01) {
             saved.aim = aim;
-            save(host, level, pos, &saved);
         }
-        if since >= TOLD && now % 5 == 0 {
-            let time = level.game_time(host).unwrap_or(0);
-            let holds = match saved.load() {
-                None => message("gun_empty", Vec::new()),
-                Some(_) if time < saved.ready => message("gun_loading", Vec::new()),
-                Some(s) => {
-                    let name = Text::translate(format!("item.{ID}.{}", s.id), Vec::new());
-                    message("gun_ready", vec![name])
-                }
-            };
-            let up = Text::literal(format!("{:.0}", saved.aim[1]));
-            let far = (rules::range(piece, saved.aim[1]) / 5.0).round() * 5.0;
-            let far = Text::literal(format!("{far:.0}"));
-            tell(host, player, message("gun_aim", vec![up, far, holds]));
+        if saved != old {
+            save(host, level, pos, &saved);
         }
     }
 }
@@ -429,17 +640,42 @@ fn insert(
     true
 }
 
-/// The gunner loads a shell carried: the one in hand first.
-pub fn load(host: &mut dyn ServerHost, player: PlayerRef) {
+/// What the gunner does with the gun.
+pub fn work(host: &mut dyn ServerHost, player: PlayerRef, m: &WorkGun) {
     let Some((level, pos)) = manned(player).filter(|(l, p)| stays(host, player, *l, *p)) else {
         return;
     };
+    match m.what {
+        net::GUN_FIRE => fire(host, player, level, pos, m.kind),
+        net::GUN_LOAD => load(host, player, level, pos, m.kind),
+        net::GUN_ARC => {
+            if let Some((_, mut saved)) = standing(host, level, pos) {
+                saved.steep = !saved.steep;
+                save(host, level, pos, &saved);
+            }
+        }
+        net::GUN_BY_EYE => unlay(host, player.uuid(), level, pos),
+        _ => {}
+    }
+}
+
+/// The gunner loads a shell carried: one of this kind first, by its place in `SHELLS`.
+fn load(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32; 3], kind: u8) {
     let Some((piece, _)) = standing(host, level, pos) else {
         return;
     };
-    let hand = player.selected_slot(host).map(|s| s as u32);
+    let wanted = SHELLS.get(usize::from(kind));
+    let wanted = wanted.filter(|s| s.class == piece.class);
+    // In creative the shells do not run out.
+    if player.is_creative(host) == Some(true) {
+        let first = SHELLS.iter().find(|s| s.class == piece.class);
+        if let Some(shell) = wanted.or(first) {
+            insert(host, player, level, pos, shell);
+        }
+        return;
+    }
     let mut slots = player.inventory_slots(host).unwrap_or_default();
-    slots.sort_by_key(|(slot, _)| Some(*slot) != hand);
+    slots.sort_by_key(|(_, s)| shell_of(s).map(|s| s.id) != wanted.map(|s| s.id));
     let found = slots
         .into_iter()
         .find_map(|(slot, s)| Some((slot, shell_of(&s).filter(|x| x.class == piece.class)?, s)));
@@ -447,22 +683,23 @@ pub fn load(host: &mut dyn ServerHost, player: PlayerRef) {
         let line = message("gun_none", vec![class_name(piece.class)]);
         return tell(host, player, line);
     };
-    if insert(host, player, level, pos, shell) && player.is_creative(host) != Some(true) {
+    if insert(host, player, level, pos, shell) {
         put(host, player, slot, stack.shrink(1));
     }
 }
 
 // ---------------------------------------------------------------- the shot
 
-pub fn fire(host: &mut dyn ServerHost, player: PlayerRef) {
-    let Some((level, pos)) = manned(player).filter(|(l, p)| stays(host, player, *l, *p)) else {
-        return;
-    };
+fn fire(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32; 3], kind: u8) {
     let Some((piece, mut saved)) = standing(host, level, pos) else {
         return;
     };
     let from = pivot(pos, piece);
     let now = level.game_time(host).unwrap_or(0);
+    // To fire an empty gun is to load it.
+    if saved.load().is_none() {
+        return load(host, player, level, pos, kind);
+    }
     let ready = now >= saved.ready && state().flying.len() < MOST;
     let Some(shell) = saved.load().filter(|_| ready) else {
         return sound(host, level, &format!("{ID}:gun.dry_fire"), from, 0.8, 0.7);
@@ -486,6 +723,8 @@ pub fn fire(host: &mut dyn ServerHost, player: PlayerRef) {
         born,
         entity: None,
         whistled: false,
+        held: Vec::new(),
+        waited: 0,
     };
     // A wall right before the gun, nearer than the muzzle. The gun's own block is not in the way.
     let clear = ballistics::along(from, dir, piece.muzzle.min(1.0));
@@ -497,7 +736,38 @@ pub fn fire(host: &mut dyn ServerHost, player: PlayerRef) {
         let stack = items::path(shell.id).map(ItemStack::of);
         flying.entity = stack.and_then(|s| thrown::launch(host, level, &s, muzzle, flying.motion));
     }
+    flying.held = path_land(host, level, muzzle, flying.motion);
     state().flying.push(flying);
+}
+
+/// Has the land on a shell's way loaded, as far as it is not.
+fn path_land(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    from: V3,
+    motion: V3,
+) -> Vec<ChunkRequestTicket> {
+    let way = rules::fly(from, motion, from[1] - 40.0, |_, _| None);
+    let mut seen = Vec::new();
+    let mut held = Vec::new();
+    for at in way.points {
+        let chunk = chunk_of(at[0], at[2]);
+        if !seen.contains(&chunk) && held.len() < MOST_HELD {
+            seen.push(chunk);
+            held.extend(ask_land(host, level, at));
+        }
+    }
+    held
+}
+
+/// A shell is no more.
+fn gone(host: &mut dyn ServerHost, f: &Flying) {
+    if let Some(e) = f.entity {
+        e.discard(host);
+    }
+    for land in &f.held {
+        land.release(host);
+    }
 }
 
 /// Fire, smoke and thunder.
@@ -531,11 +801,20 @@ fn tick_shells(host: &mut dyn ServerHost, now: i64) {
     for mut f in flying {
         let to: V3 = std::array::from_fn(|i| f.at[i] + f.motion[i]);
         let block = to.map(|v| v.floor() as i32);
-        // It is lost beyond the land that is loaded.
-        if now - f.born > rules::LOST || !f.level.is_loaded(host, block) {
-            if let Some(e) = f.entity {
-                e.discard(host);
+        if now - f.born > rules::LOST + f.waited || to[1] < -80.0 {
+            gone(host, &f);
+            continue;
+        }
+        // Over the sky's end there is no land to be loaded.
+        let high = block[1].clamp(-64, 319);
+        if !f.level.is_loaded(host, [block[0], high, block[2]]) {
+            if !f.held.is_empty() && f.waited < WAITS && block[1] < 320 {
+                f.waited += 1;
+            } else {
+                f.at = to;
+                f.motion = rules::fall(f.motion);
             }
+            still.push(f);
             continue;
         }
         let clip = |from: V3, to: V3| {
@@ -570,11 +849,9 @@ fn tick_shells(host: &mut dyn ServerHost, now: i64) {
             }
         }
         if let Some(at) = end {
-            if let Some(e) = f.entity {
-                e.discard(host);
-            }
             // A little back, or it would burst inside what it hit.
             burst(host, &f, ballistics::along(at, dir, -0.3), dir);
+            gone(host, &f);
             continue;
         }
         if let Some(k) = KEYS.get() {
@@ -625,6 +902,8 @@ pub fn rain(
         born,
         entity: None,
         whistled: true,
+        held: Vec::new(),
+        waited: 0,
     });
 }
 
@@ -670,6 +949,13 @@ fn burst(host: &mut dyn ServerHost, f: &Flying, at: V3, dir: V3) {
     }
 }
 
+/// The shells in the air there: where they are and how they move.
+pub fn in_the_air(level: LevelRef) -> Vec<(V3, V3)> {
+    let st = state();
+    let there = st.flying.iter().filter(|f| f.level == level);
+    there.map(|f| (f.at, f.motion)).collect()
+}
+
 /// Once a tick.
 pub fn tick(host: &mut dyn ServerHost) {
     let now = {
@@ -679,10 +965,6 @@ pub fn tick(host: &mut dyn ServerHost) {
     };
     tick_gunners(host, now);
     tick_shells(host, now);
-}
-
-pub fn logged_out(player: u128) {
-    state().gunners.remove(&player);
 }
 
 pub fn stop() {
@@ -713,6 +995,7 @@ pub fn register(r: &mut dyn Registrar) {
         puff: r.particle_key("minecraft:campfire_cosy_smoke"),
         smoke: r.particle_key("minecraft:smoke"),
         burst: r.particle_key("minecraft:explosion"),
+        land: r.register_ticket_controller("shells", false),
     });
 }
 
@@ -748,12 +1031,24 @@ mod tests {
             shell: "field_shell_he".into(),
             ready: 1 << 40,
             fired: 77,
+            laid: Some([-300.5, 71.25, 1200.0]),
+            steep: true,
         };
         assert_eq!(Saved::read(&saved.write()), saved);
         assert!(saved.load().is_some());
         // A block that was never aimed is empty and level.
         assert_eq!(Saved::read(&Compound::default()), Saved::default());
         assert!(Saved::default().load().is_none());
+    }
+
+    #[test]
+    fn a_gun_laid_on_a_place_points_at_it() {
+        for piece in PIECES {
+            let from = [10.5, 70.0, -4.5];
+            let ([yaw, up], _) = aim_at(piece, from, [10.5, 70.0, 95.5], false).unwrap();
+            assert!(yaw.abs() < 1e-6 && (piece.low..=piece.high).contains(&up));
+            assert!(aim_at(piece, from, [10.5, 10.0, -4.5], false).is_none());
+        }
     }
 
     #[test]

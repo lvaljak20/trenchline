@@ -103,6 +103,125 @@ pub fn way([yaw, up]: [f64; 2]) -> V3 {
     ballistics::look(yaw, -up)
 }
 
+/// How a target lies to a piece.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reach {
+    Good,
+    TooFar,
+    TooNear,
+}
+
+/// The elevations at which a shell meets a target, from the flattest shot to the steepest. Where it
+/// cannot, the one that comes nearest.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lay {
+    pub ups: Vec<f64>,
+    pub reach: Reach,
+}
+
+/// Degrees between two elevations that are looked at.
+const LOOK_STEP: f64 = 0.5;
+
+/// How high above the pivot a shell is where it is `far` away over the ground.
+fn height_at(piece: &Piece, up: f64, far: f64) -> f64 {
+    let (sin, cos) = up.to_radians().sin_cos();
+    let ticks = (far - piece.muzzle * cos) / (piece.speed * cos).max(1e-6);
+    if ticks <= 0.0 {
+        return far * up.to_radians().tan();
+    }
+    let at = |n: f64| (piece.muzzle + n * piece.speed) * sin - GRAVITY * n * (n - 1.0) / 2.0;
+    let whole = ticks.floor();
+    at(whole) + (at(whole + 1.0) - at(whole)) * (ticks - whole)
+}
+
+/// How to lay a piece on what is `far` away over the ground and `rise` above its pivot.
+pub fn lay(piece: &Piece, far: f64, rise: f64) -> Lay {
+    let over = |up: f64| height_at(piece, up, far) - rise;
+    let steps = ((piece.high - piece.low) / LOOK_STEP).ceil().max(1.0) as u32;
+    let up = |n: u32| piece.low + (piece.high - piece.low) * f64::from(n) / f64::from(steps);
+    let mut ups = Vec::new();
+    let mut last = over(up(0));
+    let (mut most, mut least) = ((last, up(0)), (last, up(0)));
+    for n in 1..=steps {
+        let now = over(up(n));
+        if (last <= 0.0) != (now <= 0.0) {
+            let (mut a, mut b) = (up(n - 1), up(n));
+            for _ in 0..24 {
+                let middle = (a + b) / 2.0;
+                if (over(middle) <= 0.0) == (last <= 0.0) {
+                    a = middle;
+                } else {
+                    b = middle;
+                }
+            }
+            ups.push((a + b) / 2.0);
+        }
+        if now > most.0 {
+            most = (now, up(n));
+        }
+        if now < least.0 {
+            least = (now, up(n));
+        }
+        last = now;
+    }
+    if !ups.is_empty() {
+        return Lay {
+            ups,
+            reach: Reach::Good,
+        };
+    }
+    let (nearest, reach) = if most.0 < 0.0 {
+        (most.1, Reach::TooFar)
+    } else {
+        (least.1, Reach::TooNear)
+    };
+    Lay {
+        ups: vec![nearest],
+        reach,
+    }
+}
+
+/// The yaw from one place to another, and how far that is over the ground.
+pub fn bearing(from: V3, to: V3) -> [f64; 2] {
+    let (x, z) = (to[0] - from[0], to[2] - from[2]);
+    [(-x).atan2(z).to_degrees(), x.hypot(z)]
+}
+
+/// A shell's way, tick by tick, and where it ends when `hit` stops it.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Flight {
+    pub points: Vec<V3>,
+    pub ends: bool,
+}
+
+/// `hit` is asked for each tick's part of the way. Below `floor` nobody looks any more.
+pub fn fly(
+    from: V3,
+    mut motion: V3,
+    floor: f64,
+    mut hit: impl FnMut(V3, V3) -> Option<V3>,
+) -> Flight {
+    let mut points = vec![from];
+    let mut at = from;
+    for _ in 0..LOST {
+        let to: V3 = std::array::from_fn(|i| at[i] + motion[i]);
+        if let Some(end) = hit(at, to) {
+            points.push(end);
+            return Flight { points, ends: true };
+        }
+        points.push(to);
+        if to[1] < floor && motion[1] < 0.0 {
+            break;
+        }
+        at = to;
+        motion = fall(motion);
+    }
+    Flight {
+        points,
+        ends: false,
+    }
+}
+
 /// A shell's motion after a tick.
 pub fn fall(motion: V3) -> V3 {
     [motion[0], motion[1] - GRAVITY, motion[2]]
@@ -193,6 +312,58 @@ mod tests {
         // A mortar aimed higher lands nearer.
         let m = piece("stokes_mortar");
         assert!(range(m, 80.0) < range(m, 60.0) && range(m, 60.0) < range(m, 45.0));
+    }
+
+    #[test]
+    fn a_shell_lands_where_the_piece_was_laid() {
+        for p in PIECES {
+            for (far, rise) in [(70.0, 0.0), (95.0, 12.0), (110.0, -15.0)] {
+                let lay = lay(p, far, rise);
+                if lay.reach != Reach::Good {
+                    continue;
+                }
+                for up in &lay.ups {
+                    assert!((p.low..=p.high).contains(up));
+                    let dir = way([-90.0, *up]);
+                    let from = dir.map(|v| v * p.muzzle);
+                    let mut near = f64::INFINITY;
+                    fly(from, dir.map(|v| v * p.speed), rise - 40.0, |a, b| {
+                        for k in 0..=20 {
+                            let t = f64::from(k) / 20.0;
+                            let at: V3 = std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t);
+                            near = near.min((at[0] - far).hypot(at[1] - rise));
+                        }
+                        None
+                    });
+                    assert!(near < 0.3, "{} at {up} misses {far} by {near}", p.id);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_target_out_of_reach_is_said_to_be() {
+        let mortar = piece("stokes_mortar");
+        assert_eq!(lay(mortar, 900.0, 0.0).reach, Reach::TooFar);
+        // As far as it can: at its flattest.
+        assert!(lay(mortar, 900.0, 0.0).ups[0] < 50.0);
+        assert_eq!(lay(mortar, 4.0, 0.0).reach, Reach::TooNear);
+        assert_eq!(lay(piece("french_75"), 5000.0, 0.0).reach, Reach::TooFar);
+        assert!(
+            PIECES
+                .iter()
+                .any(|p| lay(p, 120.0, 0.0).reach == Reach::Good)
+        );
+    }
+
+    #[test]
+    fn a_bearing_is_a_yaw() {
+        let [yaw, far] = bearing([0.0; 3], [0.0, 9.0, 10.0]);
+        assert!(yaw.abs() < 1e-9 && far == 10.0);
+        for yaw in [-130.0, -20.0, 45.0, 170.0] {
+            let d = way([yaw, 0.0]);
+            assert!((bearing([0.0; 3], d)[0] - yaw).abs() < 1e-6);
+        }
     }
 
     #[test]

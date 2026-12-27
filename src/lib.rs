@@ -22,6 +22,7 @@ mod radio;
 mod recipes;
 mod server;
 mod skis;
+mod spotting;
 mod thrown;
 mod traps;
 mod tunes;
@@ -57,6 +58,7 @@ impl Hooks for Mod {
         field::register(r);
         pigeon::register(r);
         artillery::register(r);
+        spotting::register(r);
         skis::register(r);
         traps::register(r);
         kit::register(r);
@@ -72,6 +74,7 @@ impl Hooks for Mod {
             server::tick(host);
             thrown::tick(host);
             pigeon::tick(host);
+            spotting::tick(host);
             artillery::tick(host);
             skis::tick(host);
             traps::tick(host);
@@ -84,7 +87,7 @@ impl Hooks for Mod {
     fn player_logged_out(&self, _: &mut dyn ServerHost, event: &mut PlayerLoggedOutEvent<'_>) {
         server::logged_out(event.player);
         thrown::logged_out(event.player);
-        artillery::logged_out(event.player);
+        spotting::logged_out(event.player);
         skis::logged_out(event.player);
         traps::logged_out(event.player);
         kit::logged_out(event.player);
@@ -95,6 +98,7 @@ impl Hooks for Mod {
         thrown::stop();
         pigeon::stop();
         artillery::stop();
+        spotting::stop();
         skis::stop();
         traps::stop();
         base::stop();
@@ -252,6 +256,8 @@ impl Hooks for Mod {
     fn render_level_stage(&self, host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
         if event.stage == RenderLevelStage::AfterLevel {
             client::shots::draw(host, event);
+            client::guns::draw_path(host, event);
+            client::plot::draw_marks(host, event);
         }
     }
 
@@ -279,7 +285,16 @@ impl Hooks for Mod {
             event.cancelled = true;
             return Flow::Cancel;
         }
-        if event.key == InteractionKey::Use && client::kit::holds_glass(host) {
+        if event.key == InteractionKey::Attack && client::kit::marks() {
+            if event.attempt == InteractionAttempt::Press {
+                client::kit::mark(host);
+            }
+            event.swing_hand = false;
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
+        let raises = client::kit::holds_glass(host) && !client::points_at_use(host);
+        if event.key == InteractionKey::Use && raises {
             event.swing_hand = false;
             event.cancelled = true;
             return Flow::Cancel;
@@ -354,7 +369,9 @@ impl Hooks for Mod {
 
     fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         if host.mod_screen() == Some(ID) {
-            if client::radio::is_open() {
+            if client::plot::is_open() {
+                client::plot::draw(host, event);
+            } else if client::radio::is_open() {
                 client::radio::draw(host, event);
             } else {
                 client::bench::draw(host, event);
@@ -388,7 +405,9 @@ impl Hooks for Mod {
             }
             return Flow::Continue;
         }
-        if client::radio::is_open() {
+        if client::plot::is_open() {
+            client::plot::click(event.screen.mouse, event.button);
+        } else if client::radio::is_open() {
             client::radio::click(event.screen.mouse, event.button);
         } else {
             client::bench::click(event.screen.mouse, event.button, event.modifiers);
@@ -405,7 +424,11 @@ impl Hooks for Mod {
         if host.mod_screen() != Some(ID) {
             return Flow::Continue;
         }
-        client::bench::scroll(event.scroll[1]);
+        if client::plot::is_open() {
+            client::plot::scroll(event.scroll[1]);
+        } else {
+            client::bench::scroll(event.scroll[1]);
+        }
         event.cancelled = true;
         Flow::Cancel
     }
@@ -416,13 +439,45 @@ impl Hooks for Mod {
         host: &dyn ClientHost,
         event: &mut ScreenKeyPressedPreEvent<'_>,
     ) -> Flow {
+        if host.mod_screen() == Some(ID) && client::plot::key(host, event.key) {
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
         if host.mod_screen() == Some(ID) && client::bench::closes(host, event.key) {
+            client::plot::ask_close();
             client::bench::ask_close();
             client::radio::ask_close();
             event.cancelled = true;
             return Flow::Cancel;
         }
         Flow::Continue
+    }
+
+    fn screen_char_typed_pre(
+        &self,
+        host: &dyn ClientHost,
+        event: &mut mod_api::ScreenCharTypedPreEvent<'_>,
+    ) -> Flow {
+        if host.mod_screen() != Some(ID) || !client::plot::is_open() {
+            return Flow::Continue;
+        }
+        client::plot::typed(event.c);
+        event.cancelled = true;
+        Flow::Cancel
+    }
+
+    /// At a gun on the ground, the wheel takes the next kind of shell.
+    fn mouse_scrolling(
+        &self,
+        _: &mut dyn ClientHost,
+        event: &mut mod_api::MouseScrollingEvent,
+    ) -> Flow {
+        if !client::guns::manned() {
+            return Flow::Continue;
+        }
+        client::guns::turn(-event.accumulated[1].signum());
+        event.cancelled = true;
+        Flow::Cancel
     }
 
     fn render_hand(&self, host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {

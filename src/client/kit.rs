@@ -8,12 +8,12 @@ use mod_api::{
     BlockEntityDrawContext, CameraPoseEvent, ClientHost, ClipBlock, ClipFluid, DrawContext, Hand,
     Holder, KeyRegistration, LivingRef, MenuScreenClickEvent, MenuScreenDrawEvent,
     MenuScreenTooltipEvent, PartOverride, PartPose, Registrar, Screen, ScreenRenderPostEvent,
-    ScreenView, ScreenWidget, ScreenWidgetsEvent, Text,
+    ScreenView, ScreenWidget, ScreenWidgetsEvent, SoundPlay, Text,
 };
 
 use super::worn;
 use crate::kit::{self, SLOTS};
-use crate::net::{Chute, GearClick, OpenGear};
+use crate::net::{Chute, GearClick, MarkIt, OpenGear};
 use crate::{ID, net};
 
 const GEAR_KEY: &str = "gear";
@@ -118,7 +118,7 @@ fn glass(host: &dyn ClientHost) -> Option<Glass> {
     let me = LivingRef::new(host.local_player()?.entity());
     let hands = [Hand::Main, Hand::Off].into_iter();
     // A gun in the first hand is aimed instead.
-    if super::holds_gun() || super::throw::holds() {
+    if super::holds_gun() || super::throw::holds() || super::guns::manned() {
         return None;
     }
     hands
@@ -238,7 +238,51 @@ pub fn raise(host: &dyn ClientHost, event: &mut CameraPoseEvent<'_>) {
     event.position[1] += up.min(room.max(0.0));
 }
 
-pub fn draw(draw: &mut dyn DrawContext) {
+/// Whether attack marks what is looked at.
+pub fn marks() -> bool {
+    let st = state();
+    st.glass == Some(Glass::Binoculars) && st.aim > SETTLED
+}
+
+pub fn mark(host: &mut dyn ClientHost) {
+    if let Some(ch) = net::channels() {
+        let _ = ch.mark.send(host, &MarkIt { who: -1 });
+    }
+    host.play_local_sound(
+        &SoundPlay::ui("minecraft:ui.button.click").with_volume(0.4),
+        0,
+    );
+}
+
+/// How far off is what is looked at, and where.
+fn ranging(host: &dyn ClientHost, draw: &mut dyn DrawContext, bottom: f32) -> Option<()> {
+    let player = host.local_player()?;
+    let e = player.entity();
+    let (eye, [yaw, pitch]) = (e.eye_position(host)?, e.rotation(host)?);
+    let look = crate::engine::ballistics::look(f64::from(yaw), f64::from(pitch));
+    let at = crate::artillery::looked_at(host, player.level(host)?, eye, look, None);
+    let line = at.map_or("---".to_owned(), |at| {
+        let far = (0..3).map(|i| (at[i] - eye[i]).powi(2)).sum::<f64>().sqrt();
+        format!(
+            "{far:.0} m    X {:.0}   Z {:.0}",
+            at[0].floor(),
+            at[2].floor()
+        )
+    });
+    let key = super::hud::key_label(host, "key.attack", "LMB");
+    let hint = host.translate(&format!("hud.{ID}.mark"))?;
+    let middle = draw.size()[0] / 2.0;
+    for (text, y, colour) in [
+        (line, bottom - 34.0, 0xFFFF_C24A),
+        (format!("{key}  {hint}"), bottom - 22.0, 0xFFA8_A090),
+    ] {
+        let wide = draw.text_width(&text);
+        draw.text(&text, [(middle - wide / 2.0).floor(), y], colour, true);
+    }
+    Some(())
+}
+
+pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     let glass = {
         let st = state();
         st.glass.filter(|_| st.aim > SETTLED)
@@ -257,6 +301,7 @@ pub fn draw(draw: &mut dyn DrawContext) {
             draw.fill([w - x - 1.0, 0.0, x + 1.0, h], BLACK);
             draw.fill([0.0, 0.0, w, y + 1.0], BLACK);
             draw.fill([0.0, h - y - 1.0, w, y + 1.0], BLACK);
+            ranging(host, draw, h - y.max(0.0));
         }
         Some(Glass::Periscope) => {
             let (wide, tall) = (h * 1.1, h * 0.74);

@@ -4559,6 +4559,33 @@ pub static RECIPES: &[Recipe] = &[
         ],
     },
     Recipe {
+        result: "radar",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_block"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 12,
+            },
+            Cost {
+                items: &["minecraft:redstone"],
+                group: None,
+                count: 16,
+            },
+            Cost {
+                items: &["minecraft:glass"],
+                group: None,
+                count: 4,
+            },
+        ],
+    },
+    Recipe {
         result: "britain_soldier_headgear",
         count: 1,
         tab: 4,

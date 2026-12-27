@@ -112,12 +112,9 @@ pub fn ask_close() {
 
 /// Whether this key, by the game's name for it, is the inventory's.
 pub fn closes(host: &dyn ClientHost, key: &str) -> bool {
-    let Ok(Some(inventory)) = host.mapping("key.inventory") else {
-        return false;
-    };
-    let pressed = Text::translate(key.to_owned(), Vec::new());
-    let shown = [&pressed, &inventory.label].map(|t| host.text_string(t).ok());
-    shown[0].is_some() && shown[0] == shown[1]
+    let all = host.all_keybinds();
+    all.iter()
+        .any(|k| k.id == "key.inventory" && k.owner.is_empty() && k.key == key)
 }
 
 pub fn scroll(by: f64) {

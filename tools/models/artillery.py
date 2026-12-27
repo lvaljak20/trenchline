@@ -204,6 +204,25 @@ def big_bertha():
     return {"carriage": frame, "cradle": cradle, "barrel": barrel}
 
 
+def radar():
+    """A set like the German Wuerzburg: a dish on a turning cabin. The dish is the `barrel`."""
+    g, p = -17.0, "gun_grey"
+    base = [f for a in (45, 135, 225, 315) for f in turned(sweep("steel", [(0, g + 4.0, 0), (0, g + 0.4, -7.6)], 0.4), "y", a)]
+    base += [f for a in (45, 135, 225, 315) for f in turned(block("steel", (-0.9, g, -8.4), (0.9, g + 0.4, -6.8)), "y", a)]
+    base += upright("steel", 1.2, g + 3.0, -1.5, 0, 0) + block(p, (-2.6, g + 4.0, -2.2), (2.6, g + 9.4, 2.4))
+    # The operator's screen, its hood and the knobs under it
+    base += turned(tube("bore", 1.5, 2.4, 2.7, y=g + 7.4), "y", 180) + turned(lathe("steel", [(2.2, 1.9), (3.0, 1.9)], y=g + 7.4, cap=(False, False)), "y", 180)
+    base += [f for x in (-1.6, 0, 1.6) for f in tube("brass", 0.3, -2.7, -2.2, y=g + 5.0, x=x)]
+    base += block("steel", (2.6, g + 5.0, -1.4), (3.0, g + 8.4, 1.4)) + sweep("black", [(-2.7, g + 5.0, 1.0), (-4.2, g + 1.4, 1.6), (-4.0, g + 0.3, 5.0)], 0.2)
+    bowl = [(-4.2, 9.0), (-2.8, 7.2), (-1.6, 5.2), (-0.7, 3.0), (0.0, 1.0)]
+    dish = lathe(p, bowl, cap=(False, True), sides=16) + inside_out(lathe("steel", [(z - 0.15, r - 0.05) for z, r in bowl], cap=(False, True), sides=16))
+    dish += [f for a in range(0, 360, 45) for f in turned(sweep(p, [(0, 1.0, 0.8), (0, 5.2, -0.9), (0, 8.6, -3.5)], 0.3), "z", a)]
+    dish += tube("steel", 0.35, -6.8, 0.0) + block("copper", (-1.9, -0.25, -7.0), (1.9, 0.25, -6.5))
+    dish = moved(turned(dish, "x", 10), (0, 1.2, -2.6))
+    dish += upright("steel", 1.0, -1.6, 1.2, 0, 0) + block(p, (-1.4, -0.4, -2.4), (1.4, 2.6, 1.6)) + block("steel", (-2.0, 0.2, 1.6), (2.0, 2.2, 3.4))
+    return {"carriage": base, "barrel": dish}
+
+
 # Each piece's shapes, how high its pivot is, and how far its muzzle is from there.
 PIECES = {
     "french_75": (french_75, 9.4, 19.5),
@@ -215,6 +234,7 @@ PIECES = {
     "stokes_mortar": (stokes, 0.9, 13.5),
     "minenwerfer": (minenwerfer, 4.6, 8.6),
     "big_bertha": (big_bertha, 14.0, 24.0),
+    "radar": (radar, 17.0, 0.0),
 }
 
 

@@ -769,6 +769,15 @@ pub fn item(id: &str) -> Option<ItemKey> {
     all.find(|(_, i)| *i == id).map(|(item, _)| *item)
 }
 
+/// Whether the player has this in a hand.
+pub fn holds(host: &dyn ServerHost, player: PlayerRef, id: &str) -> bool {
+    let living = LivingRef::new(player.entity());
+    [Hand::Main, Hand::Off]
+        .into_iter()
+        .filter_map(|hand| living.hand_item(host, hand))
+        .any(|stack| name(&stack) == Some(id))
+}
+
 pub fn name(stack: &ItemStack) -> Option<&'static str> {
     find(stack).map(|(_, name)| name)
 }

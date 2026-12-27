@@ -112,7 +112,7 @@ fn cut(magazine: u32, n: u32) -> (f32, f32) {
 }
 
 /// A size near `wanted` at which each pixel of a letter covers whole pixels of the window.
-fn crisp(host: &dyn ClientHost, wanted: f32) -> f32 {
+pub fn crisp(host: &dyn ClientHost, wanted: f32) -> f32 {
     let gui = host.gui_scale().unwrap_or(2).max(1) as f32;
     (gui * wanted).round().max(1.0) / gui
 }
@@ -122,14 +122,17 @@ pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     if host.current_screen().is_some() {
         return;
     }
-    super::kit::draw(draw);
+    super::kit::draw(host, draw);
+    if super::guns::manned() {
+        return super::guns::hud(host, draw);
+    }
     let Some(seen) = seen() else { return };
     let size = draw.size();
     if seen.scope {
         draw_scope(draw, size);
     }
     let middle = size.map(|v| (v / 2.0).floor());
-    if seen.aim < 0.5 && seen.reload.is_none() && !super::guns::manned() {
+    if seen.aim < 0.5 && seen.reload.is_none() {
         crosshair(draw, &seen, middle, size[1]);
     }
     panel(host, draw, &seen, place(size));
@@ -251,7 +254,30 @@ fn label(host: &dyn ClientHost, seen: &Seen) -> (String, u32) {
 /// The key the player has set for one of ours.
 fn key_name(host: &dyn ClientHost, key: &str) -> String {
     let usual = if key == STAB_KEY { "V" } else { "R" };
-    let set = host.mapping(&format!("key.{}.{key}", crate::ID));
+    own_key(host, key, usual)
+}
+
+/// The key the player has set for one of ours, as it is written on a key cap.
+pub fn own_key(host: &dyn ClientHost, key: &str, usual: &str) -> String {
+    let Some((set, _)) = host.mod_key(crate::ID, key) else {
+        return usual.to_owned();
+    };
+    if let Some(letter) = cap(&set) {
+        return letter;
+    }
+    let name = Text::translate(set, Vec::new());
+    host.text_string(&name).unwrap_or(usual.to_owned())
+}
+
+/// The letter or number of a key that has no words of its own.
+fn cap(key: &str) -> Option<String> {
+    let end = key.strip_prefix("key.keyboard.")?;
+    (end.chars().count() == 1).then(|| end.to_uppercase())
+}
+
+/// The key the player has set, by the game's whole name for what it does.
+pub fn key_label(host: &dyn ClientHost, key: &str, usual: &str) -> String {
+    let set = host.mapping(key);
     let name = |label: &Text| host.text_string(label).ok();
     match set {
         Ok(Some(m)) => name(&m.label).unwrap_or(usual.to_owned()),
@@ -307,6 +333,13 @@ mod tests {
     use super::*;
     use crate::attachments::ATTACHMENTS;
     use crate::weapons::GUNS;
+
+    #[test]
+    fn a_letter_is_its_own_name() {
+        assert_eq!(cap("key.keyboard.m").as_deref(), Some("M"));
+        assert_eq!(cap("key.keyboard.enter"), None);
+        assert_eq!(cap("key.mouse.4"), None);
+    }
 
     #[test]
     fn every_magazine_fits_the_line() {

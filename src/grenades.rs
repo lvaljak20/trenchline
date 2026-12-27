@@ -264,6 +264,7 @@ pub static NOTED: &[&str] = &[
     "stokes_mortar",
     "minenwerfer",
     "big_bertha",
+    "radar",
     "mine",
     "s_mine",
     "heavy_mine",

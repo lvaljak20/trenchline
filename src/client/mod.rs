@@ -8,6 +8,7 @@ pub mod hand;
 pub mod hud;
 pub mod keep;
 pub mod kit;
+pub mod plot;
 pub mod prone;
 pub mod radio;
 pub mod shots;
@@ -167,6 +168,7 @@ pub fn register(r: &mut dyn Registrar) {
         KeyRegistration::new(LOOK_KEY, "key.keyboard.i").label("key.trenchline.look"),
     );
     prone::register(r);
+    guns::register(r);
 }
 
 /// Whether what the player points at is used even with a gun in hand.
@@ -232,6 +234,7 @@ pub fn tick(host: &mut dyn ClientHost) {
     kit::tick(host);
     worn::tick(host);
     guns::tick(host);
+    plot::tick(host);
     shots::tick(host);
     prone::tick(host);
     let Some(InHand {

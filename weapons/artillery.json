@@ -8,7 +8,8 @@
     "infantry_37": {"name": "37 mm Infantry Gun", "land": "france", "class": "small", "note": "Tiny and precise, with small shells of its own.", "elevation": [-10, 16], "turn": 5.0, "speed": 4.4, "reload": 14, "recipe": {"iron_block": 2, "iron_ingot": 5, "light_blue_dye": 1}},
     "stokes_mortar": {"name": "Stokes Mortar", "land": "britain", "class": "mortar", "note": "Trench mortar. Rains bombs over walls, very fast.", "elevation": [45, 82], "turn": 4.0, "speed": 2.1, "reload": 12, "recipe": {"iron_block": 1, "iron_ingot": 6, "green_dye": 1}},
     "minenwerfer": {"name": "7.58 cm Minenwerfer", "land": "germany", "class": "mortar", "note": "Trench mortar. Reaches further than the Stokes, but is slower.", "elevation": [45, 78], "turn": 3.0, "speed": 2.5, "reload": 30, "recipe": {"iron_block": 2, "iron_ingot": 4, "planks": 6, "gray_dye": 1}},
-    "big_bertha": {"name": "Big Bertha", "land": "germany", "class": "heavy", "note": "Siege howitzer. One shell levels a trench. Slow to load and to turn.", "elevation": [40, 70], "turn": 0.6, "speed": 3.3, "reload": 160, "recipe": {"iron_block": 16, "planks": 24, "copper_block": 2, "netherite_scrap": 1}}
+    "big_bertha": {"name": "Big Bertha", "land": "germany", "class": "heavy", "note": "Siege howitzer. One shell levels a trench. Slow to load and to turn.", "elevation": [40, 70], "turn": 0.6, "speed": 3.3, "reload": 160, "recipe": {"iron_block": 16, "planks": 24, "copper_block": 2, "netherite_scrap": 1}},
+    "radar": {"name": "Field Radar", "land": "equipment", "class": "radar", "note": "Sees enemies under the open sky, 160 blocks far. Use it to look at its screen. Guns within 64 blocks can fire at what it sees.", "recipe": {"iron_block": 3, "copper_ingot": 12, "redstone": 16, "glass": 4}}
   },
   "shells": {
     "small_shell_he": {"name": "37 mm Shell", "class": "small", "fill": "he", "blast": [22, 3.5], "count": 8, "recipe": {"copper_ingot": 2, "gunpowder": 3, "iron_ingot": 1}},

@@ -10,22 +10,34 @@ SHAPES = {
     "small": [[0.2, 0, 0.2, 0.8, 0.8, 0.8]],
     "mortar": [[0.1, 0, 0.1, 0.9, 0.7, 0.9]],
     "heavy": [[0, 0, 0, 1, 1.5, 1]],
+    "radar": [[0.1, 0, 0.1, 0.9, 1.5, 0.9]],
 }
 MESSAGES = {
-    "gun_crewed": "Attack: fire. Use: load. Sneak: leave the gun.",
     "gun_taken": "Someone is already at this gun.",
-    "gun_aim": "%s° up, about %s blocks. %s",
-    "gun_empty": "Not loaded",
-    "gun_loading": "Loading",
-    "gun_ready": "Loaded: %s",
     "gun_wrong": "This gun fires %s.",
     "gun_full": "It is loaded already.",
     "gun_none": "You carry no %s.",
 }
 
+# What is on the screen at a gun, on its map and on the radar's.
+HUD = {
+    "gun_ready": "Ready", "gun_empty": "Not loaded", "no_shells": "No shells", "too_far": "Too far", "too_near": "Too near", "laid": "Laid on",
+    "splash": "Splash", "wheel": "Wheel", "gun_fire": "Fire", "gun_load": "Load", "gun_shell": "Next shell", "gun_map": "Map and coordinates",
+    "gun_high": "High arc", "gun_flat": "Flat arc", "gun_leave": "Leave", "gun_by_eye": "Aim by eye", "mark": "Mark target",
+}
+SCREEN = {
+    "lay": "Lay the gun", "by_eye": "Aim by eye", "arc_high": "High arc", "arc_flat": "Flat arc", "targets": "Targets",
+    "no_targets": "Nothing in sight", "no_radar": "No radar near", "in_range": "In range", "too_far": "Too far", "too_near": "Too near",
+    "map_hint": "Click the map to aim there. Wheel: zoom.", "scope_hint": "Click a target to mark it for the guns.",
+    "enemy": "Enemy", "player": "Player", "friend": "Friend", "flyer": "Flyer", "shell": "Shell",
+}
+KEYS = {"map": "Gun: Map and Coordinates", "arc": "Gun: High or Flat Arc", "by_eye": "Gun: Aim by Eye"}
+
 
 def lang():
     out = {f"message.{MOD}.{k}": v for k, v in MESSAGES.items()}
+    for kind, all_ in (("hud", HUD), ("screen", SCREEN), ("key", KEYS)):
+        out |= {f"{kind}.{MOD}.{k}": v for k, v in all_.items()}
     return out | {f"class.{MOD}.{k}": v for k, v in CLASSES.items()} | {f"itemGroup.{MOD}.artillery": "Trenchline: Artillery"}
 
 
@@ -57,6 +69,8 @@ def rust(pieces, shells, shapes):
         "pub static PIECES: &[Piece] = &[",
     ]
     for name, p in pieces.items():
+        if p["class"] == "radar":
+            continue
         height, muzzle = shapes[name][1:]
         low, high = p["elevation"]
         out.append(

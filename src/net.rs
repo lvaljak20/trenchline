@@ -4,7 +4,8 @@ use std::sync::OnceLock;
 
 use mod_api::{IPayloadContext, PayloadCodec, PayloadId, Registrar, ToClient, ToServer};
 
-use crate::{artillery, bench, client, kit, radio, server, thrown};
+use crate::spotting::Ask;
+use crate::{bench, client, kit, radio, server, spotting, thrown};
 
 /// The gun in `slot` was taken in hand, so its draw time starts.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -59,7 +60,7 @@ pub struct Fire {
 }
 
 /// Where a block is.
-#[derive(Debug, Clone, Copy, PayloadCodec)]
+#[derive(Debug, Clone, Copy, PartialEq, PayloadCodec)]
 pub struct BlockAt {
     pub x: i32,
     pub y: i32,
@@ -128,16 +129,84 @@ pub struct Open {
     pub bench: bool,
 }
 
-/// The gunner loads the gun or fires it.
+/// The gunner works the gun.
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct WorkGun {
-    pub load: bool,
+    /// One of the `GUN_` numbers.
+    pub what: u8,
+    /// The shell to load, by its place in `SHELLS`.
+    pub kind: u8,
+}
+
+pub const GUN_FIRE: u8 = 0;
+pub const GUN_LOAD: u8 = 1;
+/// Throw the shells high, or flat again.
+pub const GUN_ARC: u8 = 2;
+/// Aim where the gunner looks again.
+pub const GUN_BY_EYE: u8 = 3;
+
+/// Lay the gun on a place, or on something that the radar sees.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Lay {
+    pub x: i32,
+    pub z: i32,
+    /// Its number in this level, or -1.
+    pub who: i32,
+}
+
+/// Mark what the player looks at through binoculars, or what the radar at hand sees.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct MarkIt {
+    /// Its number in this level, or -1 for the place looked at.
+    pub who: i32,
+}
+
+/// The player looks at a radar's screen, or no longer.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Watch {
+    pub on: bool,
+}
+
+/// Something the radar sees.
+#[derive(Debug, Clone, PartialEq, PayloadCodec)]
+pub struct Blip {
+    /// One of `spotting`'s kinds.
+    pub kind: u8,
+    /// Its number in this level, or -1.
+    pub who: i32,
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    /// Blocks a tick.
+    pub vx: f32,
+    pub vz: f32,
+}
+
+/// A target that someone marked.
+#[derive(Debug, Clone, PartialEq, PayloadCodec)]
+pub struct Mark {
+    pub who: i32,
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    /// Who marked it.
+    pub by: String,
+}
+
+/// What is known of the enemy.
+#[derive(Debug, Clone, Default, PartialEq, PayloadCodec)]
+pub struct Known {
+    /// There is a radar at hand, here.
+    pub radar: Option<BlockAt>,
+    pub blips: Vec<Blip>,
+    pub marks: Vec<Mark>,
 }
 
 /// This player took hold of a gun that stands on the ground, or let go of it.
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct Crew {
     pub on: bool,
+    pub at: BlockAt,
 }
 
 /// This player's shot hit something living.
@@ -216,6 +285,10 @@ pub struct Channels {
     pub craft: ToServer<Craft>,
     pub fit: ToServer<Fit>,
     pub work_gun: ToServer<WorkGun>,
+    pub lay: ToServer<Lay>,
+    pub mark: ToServer<MarkIt>,
+    pub watch: ToServer<Watch>,
+    pub known: ToClient<Known>,
     pub gear: ToServer<OpenGear>,
     pub gear_click: ToServer<GearClick>,
     pub chute: ToServer<Chute>,
@@ -249,7 +322,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("8");
+    let mut v = payloads.registrar("9");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -281,10 +354,20 @@ pub fn register(r: &mut dyn Registrar) {
         on_server(cx, |host, player| bench::fit(host, player, &m))
     });
     let work_gun = v.play_to_server_typed::<WorkGun>(id("work_gun"), |m, cx| {
-        on_server(cx, |host, player| match m.load {
-            true => artillery::load(host, player),
-            false => artillery::fire(host, player),
-        })
+        on_server(cx, |_, player| spotting::asked(player, Ask::Work(m)))
+    });
+    let lay = v.play_to_server_typed::<Lay>(id("lay"), |m, cx| {
+        on_server(cx, |_, player| spotting::asked(player, Ask::Lay(m)))
+    });
+    let mark = v.play_to_server_typed::<MarkIt>(id("mark"), |m, cx| {
+        on_server(cx, |_, player| spotting::asked(player, Ask::Mark(m)))
+    });
+    let watch = v.play_to_server_typed::<Watch>(id("watch"), |m, cx| {
+        on_server(cx, |host, player| spotting::watch(host, player, m.on))
+    });
+    let known = v.play_to_client_typed::<Known>(id("known"), |m, _| {
+        client::plot::on_known(m);
+        Ok(())
     });
     let gear = v.play_to_server_typed::<OpenGear>(id("gear"), |m, cx| {
         on_server(cx, |host, player| kit::open(host, player, m.pack))
@@ -313,7 +396,7 @@ pub fn register(r: &mut dyn Registrar) {
         Ok(())
     });
     let crew = v.play_to_client_typed::<Crew>(id("crew"), |m, _| {
-        client::guns::on_crew(m.on);
+        client::guns::on_crew(&m);
         Ok(())
     });
     let open = v.play_to_client_typed::<Open>(id("open"), |m, _| {
@@ -340,6 +423,10 @@ pub fn register(r: &mut dyn Registrar) {
         craft,
         fit,
         work_gun,
+        lay,
+        mark,
+        watch,
+        known,
         gear,
         gear_click,
         chute,
