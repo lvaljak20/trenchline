@@ -8,6 +8,7 @@ Do not edit what it writes: src/weapons.rs, src/meshes.bin, src/attachments.rs, 
 """
 
 import argparse
+import functools
 import importlib
 import json
 import struct
@@ -24,7 +25,7 @@ import bake  # noqa: E402
 import cloth  # noqa: E402
 import sounds  # noqa: E402
 from models import artillery as placed
-from models import gear as shapes, spent, uniform  # noqa: E402
+from models import gear as shapes, spent, uniform, ww2 as later  # noqa: E402
 import artillery
 import trench  # noqa: E402
 from models.attachments import HEIGHTS, MODELS as ATTACHMENT_MODELS  # noqa: E402
@@ -140,6 +141,30 @@ def uniforms():
     return out
 
 
+def ww2():
+    """The second war's uniforms, as `uniforms` has the first's. `hat` is its model."""
+    data = read("uniforms_ww2.json")
+    out = {}
+    for land, c in data["countries"].items():
+        legs = c.get("legs", c["cloth"])
+        for kind, k in data["kinds"].items():
+            if kind not in c["hats"]:
+                continue
+            of = {"land": land, "rank": k.get("like", kind), "kind": kind, "country": c}
+            cloth = {"soldier": c["cloth"], "medic": c["cloth"], "paratrooper": c["camo"], "tank_crew": c["tank"], "winter": c["coat"], "commando": c["commando_cloth"], "sas": "field_tan", "ss_soldier": "camo_peas"}.get(kind, legs)
+            chest = {"soldier": c["chest"], "medic": c["chest"], "paratrooper": "Smock", "tank_crew": "Jacket", "winter": "Smock" if cloth == "white_cloth" else "Coat", "commando": "Smock", "sas": "Jacket", "ss_soldier": "Smock"}.get(kind, "Tunic")
+            whose = f"WW2 {c['name']} {c.get(kind + '_name', k['name'])}"
+            pieces = [("head", "headgear", f"WW2 {c['name']} {c['hats'][kind][1]}", cloth), ("chest", "tunic", f"{whose} {chest}", cloth), ("legs", "trousers", f"{whose} Trousers", legs)]
+            for (slot, piece, name, made), armor, durability in zip(pieces, k["armor"], k["durability"]):
+                out[f"ww2_{land}_{kind}_{piece}"] = {"name": name, "slot": slot, "armor": armor, "durability": durability, "cloth": made, **of}
+                if slot == "head":
+                    out[f"ww2_{land}_{kind}_{piece}"]["hat"] = c["hats"][kind]
+        if "boots" in c:
+            name, kind, cloth = c["boots"]
+            out[f"ww2_{land}_boots"] = {"name": f"WW2 {c['name']} {name}", "slot": "feet", "armor": 1, "durability": 130, "cloth": cloth, "boots": kind, "land": land, "rank": "soldier", "kind": "soldier", "country": c}
+    return out
+
+
 def horses():
     """The horse armour, as weapons/gear.json would have it. The game keeps it whole: it does not wear."""
     out = {}
@@ -168,20 +193,35 @@ def ghillies():
     return out
 
 
-METAL_HATS = ("brodie", "adrian", "stahlhelm", "pickelhaube")
+METAL_HATS = ("brodie", "adrian", "stahlhelm", "pickelhaube", "turtle", "m1", "pot", "m40", "rimless", "cover")
+EXTRA = {  # what a special uniform takes besides
+    "paratrooper": {"head": {}, "chest": {"string": 2}},
+    "tank_crew": {"head": {"leather": 1}, "chest": {"leather": 2}},
+    "medic": {"head": {"green_dye": 1}, "chest": {"green_dye": 1}},
+    "winter": {"head": {}, "chest": {"rabbit_hide": 1}},
+    "commando": {"head": {"green_dye": 1}, "chest": {"string": 3}},
+    "sas": {"head": {"yellow_dye": 1}, "chest": {"string": 3}},
+    "ss_soldier": {"head": {"string": 1}, "chest": {"brown_dye": 1}},
+}
 
 
 def uniform_recipe(u):
-    rank = {"soldier": {}, "officer": {"gold_nugget": 3}, "general": {"gold_ingot": 1, "red_dye": 1}}[u["rank"]]
+    rank = {"soldier": {}, "officer": {"gold_nugget": 3}, "general": {"gold_ingot": 1, "red_dye": 1}}.get(u["rank"])
+    if rank is None:
+        rank = EXTRA[u["rank"]][u["slot"]]
     if u["slot"] == "head":
-        base = {"iron_ingot": 3, "leather": 1} if u["hat"] in METAL_HATS else {"wool": 2, "leather": 2}
+        hat = u["hat"] if isinstance(u["hat"], str) else u["hat"][0]
+        base = {"iron_ingot": 3, "leather": 1} if hat in METAL_HATS else {"wool": 2, "leather": 2}
     else:
         base = {"chest": {"wool": 5, "leather": 2, "iron_nugget": 3}, "legs": {"wool": 4, "leather": 2}, "feet": {"leather": 4, "iron_nugget": 2}}[u["slot"]]
-    if u["rank"] == "general":
+    if u["rank"] in ("general", *EXTRA):
         base.pop("iron_nugget", None)  # gold buttons; and the bench shows four costs at most
-    return base | (rank if u["slot"] != "feet" else {})
+    if u["slot"] == "feet":
+        return base
+    return {k: base.get(k, 0) + rank.get(k, 0) for k in base | rank}
 
 
+@functools.lru_cache(None)
 def raised():
     """The raised parts of what is worn on the body and legs, by item."""
     out = {}
@@ -192,15 +232,26 @@ def raised():
             out[name] = uniform.trousers(u["rank"], u["cloth"])
         elif u["slot"] == "feet":
             out[name] = uniform.boots(u["boots"], u["cloth"])
+    for name, u in ww2().items():
+        if u["slot"] == "chest":
+            out[name] = later.chest(u["land"], u["kind"], u["country"], u["cloth"])
+        elif u["slot"] == "legs" and u["rank"] != "soldier":
+            out[name] = uniform.trousers(u["rank"], u["cloth"])
+        elif u["slot"] == "feet":
+            out[name] = uniform.boots(u["boots"], u["cloth"])
     for name, g in ghillies().items():
         if g["wear"] != "head":
             out[name] = uniform.ghillie(g["wear"], g["colours"])
     return out | {"skis": uniform.skis()}
 
 
+@functools.lru_cache(None)
 def headgear():
     """The models of what is worn on the head, by item."""
     out = {k: (u["name"], shapes.hat(u["hat"], u["cloth"], u["rank"])) for k, u in uniforms().items() if u["slot"] == "head"}
+    for k, u in ww2().items():
+        if u["slot"] == "head":
+            out[k] = (u["name"], later.hat(u["hat"][0], u["kind"], u["country"], u["hat"][-1]))
     out |= {k: (g["name"], shapes.ghillie_hood(*g["colours"])) for k, g in ghillies().items() if g["wear"] == "head"}
     return out | {"gas_mask": ("Gas Mask", shapes.gas_mask())}
 
@@ -260,7 +311,7 @@ def read_guns():
     categories = json.loads((folder / "categories.json").read_text("utf-8"))
     guns = []
     for path in sorted(folder.glob("*.json")):
-        if path.name not in ("categories.json", "attachments.json", "ammo.json", "grenades.json", "gear.json", "uniforms.json", "ghillie.json", "artillery.json"):
+        if path.name not in ("categories.json", "attachments.json", "ammo.json", "grenades.json", "gear.json", "uniforms.json", "uniforms_ww2.json", "ghillie.json", "artillery.json"):
             gun = json.loads(path.read_text("utf-8"))
             category = dict(categories[gun["category"]])
             gun["category_name"] = category.pop("name")
@@ -407,7 +458,7 @@ def rust_recipes(guns, attachments, ammo, grenades, gear):
         add(g["id"], 1, g["country"], g["recipe"])
     for name, p in PIECES.items():
         add(name, 1, p["land"], p["recipe"])
-    for name, u in uniforms().items():
+    for name, u in (uniforms() | ww2()).items():
         add(name, 1, u["land"] if u["land"] in COUNTRIES else "equipment", uniform_recipe(u))
     return "\n".join(out + ["];", ""])
 
@@ -652,26 +703,27 @@ def outfit(models, grenades, gear, lang):
     for name, g in gear.items():
         if "wear" in g:
             tags[g["wear"]].append(name)
-    for seed, (name, u) in enumerate(uniforms().items()):
+    for seed, (name, u) in enumerate((uniforms() | ww2()).items()):
         lang[f"item.{MOD}.{name}"] = u["name"]
-        slot, kind = u["slot"], f"{u['land']}_{u['rank']}"
+        slot, kind = u["slot"], f"{'ww2_' if 'country' in u else ''}{u['land']}_{u.get('kind', u['rank'])}"
         tags[slot].append(name)
         if slot == "head":
             show(name, from_front)
             layered(name, f"gear_{name}", shapes.HAT_SHOWN)
-            wearable(name, slot, u["armor"], u["durability"], repair="minecraft:iron_ingot" if u["hat"] in METAL_HATS else "#minecraft:wool")
+            wearable(name, slot, u["armor"], u["durability"], repair="minecraft:iron_ingot" if (u["hat"] if isinstance(u["hat"], str) else u["hat"][0]) in METAL_HATS else "#minecraft:wool")
             continue
         if slot == "feet":
             kind = name
             sheet = cloth.boots(u["boots"], u["cloth"], seed)
             asset(kind, {"humanoid": sheet})
         elif slot == "chest":
-            sheet = cloth.tunic(u["cloth"], u["rank"], seed)
-            asset(kind, {"humanoid": sheet, "humanoid_leggings": cloth.trousers(u["cloth"], u["rank"], seed)})
+            sheet = cloth.jacket(u["cloth"], u["rank"], seed) if u["rank"] in cloth.KINDS else cloth.tunic(u["cloth"], u["rank"], seed)
+            legs = u["country"].get("legs", u["country"]["cloth"]) if "country" in u else u["cloth"]
+            asset(kind, {"humanoid": sheet, "humanoid_leggings": cloth.trousers(legs, u["rank"], seed)})
         else:
             sheet = cloth.trousers(u["cloth"], u["rank"], seed)
         wearable(name, slot, u["armor"], u["durability"], asset=kind, repair="minecraft:leather" if slot == "feet" else "#minecraft:wool")
-        flat_item(name, outline(cloth.icon(slot, sheet, u["rank"])))
+        flat_item(name, outline(cloth.icon(slot, sheet, u["rank"], u["cloth"])))
     # What may be enchanted as armour, and worn at all
     for slot, names in tags.items():
         write_json(ROOT / f"data/minecraft/tags/item/{slot}_armor.json", {"values": [f"{MOD}:{n}" for n in names]})
@@ -680,7 +732,7 @@ def outfit(models, grenades, gear, lang):
         {
             "title": f"itemGroup.{MOD}.uniforms",
             "icon": f"{MOD}:britain_soldier_headgear",
-            "items": [f"{MOD}:{n}" for n in [*(k for k, g in gear.items() if "wear" in g), *uniforms()]],
+            "items": [f"{MOD}:{n}" for n in [*(k for k, g in gear.items() if "wear" in g), *uniforms(), *ww2()]],
         },
     )
     lang[f"itemGroup.{MOD}.uniforms"] = "Trenchline: Uniforms"

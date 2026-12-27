@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "trenchline:item/ww2_italy_officer_trousers"
+  }
+}

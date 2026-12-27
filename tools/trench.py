@@ -15,6 +15,8 @@ SIDES = {"north": 0, "east": 90, "south": 180, "west": 270}
 FLAGS = {
     "britain": "British", "france": "French", "russia": "Russian", "united_states": "American",
     "italy": "Italian", "germany": "German", "austria_hungary": "Austro-Hungarian",
+    # The second war's, where it differs. The Reich's has an Iron Cross where its party's sign was.
+    "soviet_union": "Soviet", "japan": "Japanese", "free_france": "Free French", "german_reich": "German Reich",
 }
 SACK, TIMBER, IRON = (172, 152, 108), (112, 82, 52), (134, 140, 144)
 
@@ -116,6 +118,26 @@ def flag(land):
         a = pick(down, [WHITE, BLUE, RED])
     elif land == "germany":  # the empire's black, white and red
         a = pick(down, [BLACK, WHITE, RED])
+    elif land == "soviet_union":
+        a[:] = RED
+        gold = (230, 184, 62)
+        for r, c in ((1, 3), (2, 2), (2, 3), (2, 4), (4, 2), (4, 3), (5, 4), (6, 4), (7, 3), (7, 2), (6, 1), (5, 2), (6, 3), (8, 5)):
+            a[r, c + 1] = gold
+    elif land == "japan":
+        a[:] = WHITE
+        a[np.hypot(x - (WIDE - 1) / 2, y - (TALL - 1) / 2) < TALL * 0.3] = RED
+    elif land == "german_reich":
+        a[:] = RED
+        u, v = abs(x - (WIDE - 1) / 2), abs(y - (TALL - 1) / 2)
+        a[np.hypot(u, v) < TALL * 0.42] = WHITE
+        # The cross's arms widen outward.
+        a[((u < 1) & (v < 4)) | ((v < 1) & (u < 4)) | ((np.maximum(u, v) > 2.4) & (np.maximum(u, v) < 4) & (np.minimum(u, v) < 2))] = BLACK
+    elif land == "free_france":
+        a = pick(across, [BLUE, WHITE, RED])
+        middle = (WIDE - 1) / 2
+        a[(abs(x - middle) < 1) & (y >= 2) & (y < TALL - 2)] = RED
+        a[(abs(x - middle) < 2.6) & (y == 5)] = RED
+        a[(abs(x - middle) < 3.6) & (y == 8)] = RED
     elif land == "austria_hungary":
         a = pick(down, [RED, WHITE, RED])
         a[(down == 2) & (x >= WIDE // 2)] = GREEN
@@ -378,7 +400,7 @@ W = lambda c: f"minecraft:{c}_wool"
 KEYS = {
     "S": "minecraft:sand", "T": "minecraft:string", "P": "#minecraft:planks", "I": "minecraft:iron_ingot", "N": "minecraft:iron_nugget",
     "K": "minecraft:stick", "B": f"{MOD}:sandbags", "C": f"{MOD}:corrugated_iron", "H": "minecraft:chest", "Y": "#minecraft:wooden_slabs",
-    "G": "minecraft:hay_block", "r": W("red"), "w": W("white"), "b": W("blue"), "g": W("green"), "k": W("black"),
+    "G": "minecraft:hay_block", "r": W("red"), "y": W("yellow"), "w": W("white"), "b": W("blue"), "g": W("green"), "k": W("black"),
 }
 RECIPES = {
     "sandbags": (["TST", "SSS", "TST"], 8),
@@ -403,6 +425,10 @@ RECIPES = {
     "italy_flag": (["Kgw", "K r"], 1),
     "germany_flag": (["Kk", "Kw", "Kr"], 1),
     "austria_hungary_flag": (["Kr", "Kw", "Kg"], 1),
+    "soviet_union_flag": (["Kr ", "Kry"], 1),
+    "german_reich_flag": (["Krk", "Kwr"], 1),
+    "japan_flag": (["Kw", "Kr", "Kw"], 1),
+    "free_france_flag": (["Kbw", "Krr"], 1),
 }
 
 

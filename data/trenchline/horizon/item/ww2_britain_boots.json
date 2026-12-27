@@ -1,0 +1,23 @@
+{
+  "template": "minecraft:iron_boots",
+  "components": {
+    "minecraft:max_damage": 130,
+    "minecraft:equippable": {
+      "slot": "feet",
+      "equip_sound": "minecraft:item.armor.equip_leather",
+      "asset_id": "trenchline:ww2_britain_boots"
+    },
+    "minecraft:attribute_modifiers": [
+      {
+        "type": "minecraft:armor",
+        "id": "minecraft:armor.boots",
+        "amount": 1.0,
+        "operation": "add_value",
+        "slot": "feet"
+      }
+    ],
+    "minecraft:repairable": {
+      "items": "minecraft:leather"
+    }
+  }
+}

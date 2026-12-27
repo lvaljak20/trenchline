@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "trenchline:item/ww2_united_states_tank_crew_headgear_icon"
+  }
+}

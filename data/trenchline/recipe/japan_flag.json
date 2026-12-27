@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "Kw",
+    "Kr",
+    "Kw"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "r": "minecraft:red_wool",
+    "w": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "trenchline:japan_flag",
+    "count": 1
+  }
+}

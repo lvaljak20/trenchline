@@ -7,6 +7,10 @@
     "trenchline:italy_boots",
     "trenchline:germany_boots",
     "trenchline:austria_hungary_boots",
-    "trenchline:officer_boots"
+    "trenchline:officer_boots",
+    "trenchline:ww2_britain_boots",
+    "trenchline:ww2_france_boots",
+    "trenchline:ww2_united_states_boots",
+    "trenchline:ww2_japan_boots"
   ]
 }

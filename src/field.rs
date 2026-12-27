@@ -8,8 +8,8 @@ use mod_api::{
 
 use crate::ID;
 
-/// The countries with a flag, as weapons/uniforms.json names them.
-pub const LANDS: [&str; 7] = [
+/// The countries with a flag: the first war's, as weapons/uniforms.json names them, then the second's.
+pub const LANDS: [&str; 11] = [
     "britain",
     "france",
     "russia",
@@ -17,6 +17,10 @@ pub const LANDS: [&str; 7] = [
     "italy",
     "germany",
     "austria_hungary",
+    "soviet_union",
+    "japan",
+    "free_france",
+    "german_reich",
 ];
 /// How far away players are told of a flag, in blocks.
 const TOLD: f64 = 64.0;
@@ -193,9 +197,11 @@ mod tests {
     fn every_country_has_a_flag_a_horse_armor_and_words_for_them() {
         let lang = include_str!("../assets/trenchline/lang/en_us.json");
         let countries = include_str!("../weapons/uniforms.json");
-        for land in LANDS {
-            assert!(countries.contains(&format!("\"{land}\": {{")), "{land}");
-            for key in ["block.trenchline.{}_flag", "item.trenchline.{}_horse_armor"] {
+        for (n, land) in LANDS.into_iter().enumerate() {
+            let first = countries.contains(&format!("\"{land}\": {{"));
+            assert_eq!(first, n < 7, "{land}");
+            let keys = ["block.trenchline.{}_flag", "item.trenchline.{}_horse_armor"];
+            for key in &keys[..if first { 2 } else { 1 }] {
                 let key = key.replace("{}", land);
                 assert!(lang.contains(&format!("\"{key}\"")), "{key}");
             }

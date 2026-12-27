@@ -38,7 +38,32 @@ def mirrored(faces):
     return [(mat, q * m, n * m) for mat, q, n in faces]
 
 
-def both(parts):
+# Where the cloth, or the body where there may be none, hides what is inside. Upright, as `b` builds.
+CORE = {"body": ((-5, -13, -3), (5, 1, 3)), "right_arm": ((-2, -8.5, -3), (4, 3, 3)), "right_leg": ((-2, -12, -2), (2, 0, 2))}
+
+
+def seen(part, faces):
+    """Leaves out the sides of blocks that lie in the body or in another block: they only cost."""
+    boxes, i = [CORE[part]], 0
+    while i + 6 <= len(faces):
+        pts = np.concatenate([q for _, q, _ in faces[i : i + 6]])
+        if len(np.unique(pts.round(4), axis=0)) == 8 and all(np.abs(n).max() > 0.9999 for _, _, n in faces[i : i + 6]):
+            boxes.append((pts.min(0), pts.max(0)))
+            i += 6
+        else:
+            i += 1
+
+    # Just before each face: if that is inside one block all over, nothing sees it.
+    at = np.stack([q + np.asarray(n, float) * 0.02 for _, q, n in faces])
+    at += (at.mean(1, keepdims=True) - at) * 0.002
+    low, high = (np.array(side, float)[:, None, None] for side in zip(*boxes))
+    hidden = ((at > low - 1e-6) & (at < high + 1e-6)).all((2, 3)).any(0)
+    return [f for f, gone in zip(faces, hidden) if not gone]
+
+
+def both(parts, core=True):
+    if core:
+        parts = {k: seen(k, v) for k, v in parts.items()}
     return parts | {LEFT[k]: mirrored(v) for k, v in parts.items() if k in LEFT}
 
 
@@ -124,13 +149,16 @@ def trousers(rank, cloth):
 
 
 def boots(kind, cloth):
-    hide = {"puttees": "leather", "jackboots": "black_leather", "riding": "riding_leather"}[kind]
+    hide = {"puttees": "leather", "gaiters": "leather", "jackboots": "black_leather", "riding": "riding_leather"}[kind]
     leg = b("black", -3.2, 12.45, -4.3, 3.2, 13.15, -0.6) + b("black", -3.2, 12.2, 0.9, 3.2, 13.15, 3.3)
     leg += b(hide, -3.1, 11.0, -4.2, 3.1, 12.5, -2.8) + b(hide, -2.8, 10.3, -3.6, 2.8, 11.2, -2.8)
     if kind == "puttees":
         for i in range(4):  # wound a little askew
             leg += b(cloth, -3.18 - 0.08 * (i % 2), 4.2 + i * 1.45, -3.18 - 0.08 * (i % 2), 3.18, 5.1 + i * 1.45, 3.18)
         leg += b("leather", -0.9, 9.9, -3.3, 0.9, 10.3, -2.9)
+    elif kind == "gaiters":  # short, of webbing, with two straps
+        leg += b(cloth, -3.2, 6.6, -3.2, 3.2, 10.4, 3.2)
+        leg += [f for y in (7.4, 9.0) for f in b("leather", -3.35, y, -3.35, 3.35, y + 0.55, 3.35) + b("brass", -3.6, y - 0.1, -0.5, -3.3, y + 0.65, 0.5)]
     else:
         leg += b(hide, -3.3, 3.6, -3.3, 3.3, 4.6, 3.3)
         leg += b(hide, -3.25, 9.0, -3.25, 3.25, 9.6, 3.25)
@@ -147,7 +175,7 @@ def skis():
     leg += b("steel", -2.3, 10.2, -3.6, -1.75, 11.9, -1.4) + b("steel", 1.75, 10.2, -3.6, 2.3, 11.9, -1.4)
     leg += b("black_leather", -2.4, 9.9, -3.4, 2.4, 10.4, -2.0)  # over the toes
     leg += b("steel", -1.5, 10.7, 2.9, 1.5, 11.6, 3.5) + b("black_leather", -2.4, 10.1, 2.5, 2.4, 10.7, 3.3)
-    return both({"right_leg": leg})
+    return both({"right_leg": leg}, core=False)
 
 
 def rags(seed, box, count, colours, low):

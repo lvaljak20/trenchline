@@ -8,7 +8,7 @@ one block. The light is painted in here because the game's own would leave the s
 import numpy as np
 from PIL import Image
 
-COLUMNS, ROWS = 4, 64
+COLUMNS, ROWS = 4, 96
 WIDE, TALL = 128, 32
 SIZE = (COLUMNS * WIDE, ROWS * TALL)
 # Pixels to a model unit, and what is at a tile's upper left corner.
@@ -89,6 +89,26 @@ MATERIALS = {
     "smooth_brass": ((192, 148, 66), "smooth"),
     "lens": ((66, 84, 150), "smooth"),
     "ski_dark": ((92, 40, 32), "plain"),
+    # The second war's cloths, and its camouflage: a grain of the other colours in it
+    "battledress": ((108, 88, 58), "cloth"),
+    "french_khaki": ((130, 104, 66), "cloth"),
+    "soviet_khaki": ((140, 130, 84), "cloth"),
+    "japan_khaki": ((152, 130, 78), "cloth"),
+    "field_tan": ((146, 134, 98), "cloth"),
+    "olive_drab": ((92, 86, 56), "cloth"),
+    "olive_steel": ((80, 82, 54), "metal"),
+    "tank_black": ((48, 48, 52), "cloth"),
+    "tank_blue": ((62, 72, 92), "cloth"),
+    "maroon": ((112, 34, 44), "cloth"),
+    "beret_red": ((150, 34, 38), "cloth"),
+    "beret_blue": ((86, 128, 172), "cloth"),
+    "camo_brush": ((140, 126, 84), ((92, 100, 56), (104, 66, 44))),
+    "camo_blots": ((112, 122, 74), ((62, 54, 38), (62, 54, 38))),
+    "camo_splinter": ((158, 144, 106), ((84, 100, 62), (108, 74, 48))),
+    "beret_green": ((48, 84, 58), "cloth"),
+    "beret_sand": ((190, 164, 116), "cloth"),
+    "camo_peas": ((124, 116, 72), ((66, 84, 48), (92, 62, 40))),
+    "camo_patches": ((160, 138, 90), ((86, 108, 62), (126, 78, 48))),
 }
 ORDER = list(MATERIALS)
 
@@ -96,6 +116,24 @@ ORDER = list(MATERIALS)
 def unit(v):
     n = np.linalg.norm(v, axis=-1, keepdims=True)
     return v / np.where(n < 1e-9, 1, n)
+
+
+def camouflage(name, tall, wide, size=5):
+    """A pattern of a camouflage's colours, as multiples of its first: large blots, or splinters."""
+    base, others = MATERIALS[name]
+    rng = np.random.default_rng(1944 + ORDER.index(name))
+    y, x = np.mgrid[0:tall, 0:wide]
+    out = np.ones((tall, wide, 3))
+    for colour in others:
+        spots = rng.uniform((-size, -size), (tall + size, wide + size), (max(2, tall * wide // (size * size * 3)), 2))
+        for cy, cx in spots:
+            r, lean = rng.uniform(0.35, 0.75) * size, rng.uniform(-0.8, 0.8)
+            if name == "camo_splinter":
+                hit = abs(x - cx + lean * (y - cy)) + abs(y - cy) * rng.uniform(0.5, 1.5) < r
+            else:
+                hit = np.hypot((x - cx + lean * (y - cy)) * 0.75, y - cy) + np.sin(x * 1.3 + cy) * 0.5 < r * 0.9
+            out[hit] = np.array(colour) / base
+    return out
 
 
 def texture():
@@ -119,6 +157,8 @@ def texture():
             tone = rng.choice([-0.06, 0.0, 0.05], (TALL, WIDE // 2), p=[0.3, 0.45, 0.25]).repeat(2, 1)
         elif grain == "cloth":  # a weave
             tone = rng.choice([-0.06, 0.0, 0.05], (TALL, WIDE), p=[0.25, 0.5, 0.25])
+        elif isinstance(grain, tuple):
+            tone = rng.choice([-0.05, 0.0, 0.04], (TALL, WIDE))
         elif grain == "fur":  # tufts, two pixels tall
             tone = rng.choice([-0.22, -0.08, 0.06, 0.18], (TALL // 2, WIDE), p=[0.2, 0.3, 0.3, 0.2]).repeat(2, 0)
         else:
@@ -135,7 +175,8 @@ def texture():
             if grain == "smooth":
                 out[y : y + TALL, x : x + WIDE, :3] = tile
                 continue
-            out[y : y + TALL, x : x + WIDE, :3] = np.clip(np.array(base) * warm * light * (1 + tone[..., None]), 0, 255)
+            colours = np.array(base) * (camouflage(ORDER[index], TALL, WIDE) if isinstance(grain, tuple) else 1.0)
+            out[y : y + TALL, x : x + WIDE, :3] = np.clip(colours * warm * light * (1 + tone[..., None]), 0, 255)
     return Image.fromarray(out)
 
 

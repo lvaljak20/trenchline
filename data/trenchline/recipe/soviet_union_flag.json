@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "Kr ",
+    "Kry"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "r": "minecraft:red_wool",
+    "y": "minecraft:yellow_wool"
+  },
+  "result": {
+    "id": "trenchline:soviet_union_flag",
+    "count": 1
+  }
+}

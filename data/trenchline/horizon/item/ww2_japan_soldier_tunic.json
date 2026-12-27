@@ -1,0 +1,23 @@
+{
+  "template": "minecraft:iron_chestplate",
+  "components": {
+    "minecraft:max_damage": 160,
+    "minecraft:equippable": {
+      "slot": "chest",
+      "equip_sound": "minecraft:item.armor.equip_leather",
+      "asset_id": "trenchline:ww2_japan_soldier"
+    },
+    "minecraft:attribute_modifiers": [
+      {
+        "type": "minecraft:armor",
+        "id": "minecraft:armor.chestplate",
+        "amount": 3.0,
+        "operation": "add_value",
+        "slot": "chest"
+      }
+    ],
+    "minecraft:repairable": {
+      "items": "#minecraft:wool"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "trenchline:ww2_italy_officer"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "trenchline:ww2_italy_officer"
+      }
+    ]
+  }
+}

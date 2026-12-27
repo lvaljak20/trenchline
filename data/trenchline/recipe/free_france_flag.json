@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "Kbw",
+    "Krr"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "b": "minecraft:blue_wool",
+    "r": "minecraft:red_wool",
+    "w": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "trenchline:free_france_flag",
+    "count": 1
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "kinds": {
+    "soldier": {"name": "Soldier's", "armor": [2, 3, 2], "durability": [165, 160, 150]},
+    "officer": {"name": "Officer's", "armor": [2, 3, 2], "durability": [165, 160, 150]},
+    "general": {"name": "General's", "armor": [2, 3, 2], "durability": [165, 160, 150]},
+    "paratrooper": {"name": "Paratrooper", "armor": [2, 3], "durability": [165, 170]},
+    "tank_crew": {"name": "Tank Crew", "armor": [2, 3], "durability": [150, 160]},
+    "medic": {"name": "Medic", "armor": [2, 3], "durability": [165, 160]},
+    "winter": {"name": "Winter", "armor": [2, 3], "durability": [150, 180]},
+    "commando": {"name": "Commando", "armor": [2, 3], "durability": [165, 175]},
+    "sas": {"name": "SAS", "armor": [2, 3], "durability": [165, 175]},
+    "ss_soldier": {"name": "SS Soldier's", "armor": [2, 3], "durability": [165, 170]},
+    "ss_officer": {"name": "SS Officer's", "like": "officer", "armor": [2, 3, 2], "durability": [165, 160, 150]}
+  },
+  "countries": {
+    "britain": {
+      "name": "British", "commando_cloth": "battledress", "cloth": "battledress", "steel": "helmet_green", "boots": ["Ankle Boots", "gaiters", "webbing"],
+      "camo": "camo_brush", "tank": "tank_black", "coat": "khaki", "chest": "Battledress",
+      "hats": {"soldier": ["turtle", "Mark III Helmet"], "officer": ["cap", "Officer's Cap"], "general": ["cap", "General's Cap"], "paratrooper": ["beret", "Maroon Beret", "maroon"], "tank_crew": ["beret", "Tank Crew Beret", "tank_black"], "medic": ["turtle", "Medic's Helmet"], "winter": ["knit", "Cap Comforter"], "commando": ["beret", "Commando Beret", "beret_green"], "sas": ["beret", "SAS Beret", "beret_sand"]}
+    },
+    "france": {
+      "name": "French", "commando_cloth": "battledress", "cloth": "french_khaki", "steel": "olive_steel", "boots": ["Boots and Puttees", "puttees", "french_khaki"],
+      "camo": "french_khaki", "tank": "leather", "coat": "french_khaki", "chest": "Tunic",
+      "hats": {"soldier": ["adrian", "Adrian Helmet M26"], "officer": ["kepi", "Officer's Kepi"], "general": ["kepi", "General's Kepi"], "paratrooper": ["beret", "Red Beret", "beret_red"], "tank_crew": ["crash", "Tank Helmet"], "medic": ["adrian", "Medic's Helmet"], "winter": ["knit", "Balaclava"], "commando": ["beret", "Commando Beret", "beret_green"]}
+    },
+    "russia": {
+      "name": "Soviet", "commando_cloth": "camo_blots", "commando_name": "Scout", "cloth": "soviet_khaki", "steel": "helmet_green",
+      "camo": "camo_blots", "tank": "tank_blue", "coat": "white_cloth", "chest": "Gymnastyorka",
+      "hats": {"soldier": ["pot", "SSh-40 Helmet"], "officer": ["cap", "Officer's Cap"], "general": ["cap", "General's Cap"], "paratrooper": ["side_cap", "Pilotka"], "tank_crew": ["padded", "Tank Helmet"], "medic": ["pot", "Medic's Helmet"], "winter": ["ushanka", "Ushanka"], "commando": ["hood", "Scout Hood"]}
+    },
+    "united_states": {
+      "name": "American", "commando_cloth": "olive_drab", "commando_name": "Ranger", "cloth": "field_tan", "legs": "olive_drab", "steel": "olive_steel", "boots": ["Service Shoes", "gaiters", "canvas"],
+      "camo": "field_tan", "tank": "field_tan", "coat": "olive_drab", "chest": "Field Jacket",
+      "hats": {"soldier": ["m1", "M1 Helmet"], "officer": ["side_cap", "Garrison Cap"], "general": ["cap", "General's Cap"], "paratrooper": ["m1", "M1C Helmet"], "tank_crew": ["crash", "Tank Helmet"], "medic": ["m1", "Medic's Helmet"], "winter": ["knit", "Jeep Cap"], "commando": ["m1", "Ranger Helmet"]}
+    },
+    "italy": {
+      "name": "Italian", "commando_cloth": "camo_patches", "commando_name": "Arditi", "cloth": "italian", "steel": "helmet_grey",
+      "camo": "camo_patches", "tank": "tank_blue", "coat": "italian", "chest": "Tunic",
+      "hats": {"soldier": ["pot", "M33 Helmet"], "officer": ["side_cap", "Bustina"], "general": ["kepi", "General's Cap"], "paratrooper": ["rimless", "Paratrooper Helmet"], "tank_crew": ["crash", "Tank Helmet"], "medic": ["pot", "Medic's Helmet"], "winter": ["knit", "Balaclava"], "commando": ["beret", "Arditi Beret", "italian"]}
+    },
+    "germany": {
+      "name": "German", "commando_cloth": "camo_splinter", "cloth": "feldgrau", "steel": "helmet_grey",
+      "camo": "camo_splinter", "tank": "tank_black", "coat": "white_cloth", "chest": "Tunic",
+      "hats": {"soldier": ["m40", "M40 Helmet"], "officer": ["cap", "Officer's Cap"], "general": ["cap", "General's Cap"], "paratrooper": ["rimless", "M38 Helmet"], "tank_crew": ["side_cap", "Tank Crew Cap"], "medic": ["m40", "Medic's Helmet"], "winter": ["ushanka", "Fur Cap"], "commando": ["field_cap", "Commando Cap"], "ss_soldier": ["cover", "SS Helmet"], "ss_officer": ["cap", "SS Officer's Cap"]}
+    },
+    "japan": {
+      "name": "Japanese", "commando_cloth": "olive_drab", "commando_name": "Raider", "cloth": "japan_khaki", "steel": "helmet_green", "boots": ["Boots and Puttees", "puttees", "japan_khaki"],
+      "camo": "japan_khaki", "tank": "olive_drab", "coat": "japan_khaki", "chest": "Tunic",
+      "hats": {"soldier": ["pot", "Type 90 Helmet"], "officer": ["cap", "Officer's Cap"], "general": ["cap", "General's Cap"], "paratrooper": ["rimless", "Paratrooper Helmet"], "tank_crew": ["padded", "Tank Helmet"], "medic": ["pot", "Medic's Helmet"], "winter": ["ushanka", "Fur Cap"], "commando": ["field_cap", "Raider Cap"]}
+    }
+  }
+}
