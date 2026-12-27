@@ -1,37 +1,4 @@
 {
-  "template": "minecraft:iron_boots",
-  "components": {
-    "minecraft:max_damage": 200,
-    "minecraft:equippable": {
-      "slot": "feet",
-      "equip_sound": "minecraft:item.armor.equip_leather",
-      "asset_id": "trenchline:skis"
-    },
-    "minecraft:attribute_modifiers": [
-      {
-        "type": "minecraft:armor",
-        "id": "minecraft:armor.boots",
-        "amount": 1.0,
-        "operation": "add_value",
-        "slot": "feet"
-      },
-      {
-        "type": "minecraft:step_height",
-        "id": "trenchline:skis.step_height",
-        "amount": 0.5,
-        "operation": "add_value",
-        "slot": "feet"
-      },
-      {
-        "type": "minecraft:safe_fall_distance",
-        "id": "trenchline:skis.safe_fall_distance",
-        "amount": 4.0,
-        "operation": "add_value",
-        "slot": "feet"
-      }
-    ],
-    "minecraft:repairable": {
-      "items": "#minecraft:planks"
-    }
-  }
+  "template": "minecraft:stick",
+  "max_stack_size": 1
 }

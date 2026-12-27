@@ -18,19 +18,21 @@ mod pieces;
 mod pigeon;
 mod recipes;
 mod server;
+mod skis;
 mod thrown;
 mod weapons;
 
 use mod_api::{
-    self, BakeModelLoaderEvent, CalculatePlayerTurnEvent, ClientHost, ClientTickPostEvent,
-    ComputeFovEvent, ConfigLoadingEvent, ConfigReloadingEvent, Flow, GuiLayerPreEvent,
-    GuiRenderPostEvent, Hooks, HostSide, InteractionAttempt, InteractionKey,
-    InteractionKeyMappingTriggeredEvent, ItemTooltipEvent, LevelTickPostEvent,
-    LivingVisibilityEvent, PlayerLoggedOutEvent, PlayerTickPreEvent, RegisterConfigsEvent,
-    RegisterEntityLayersEvent, RegisterModelLoadersEvent, Registrar, RegistrationContext,
-    RenderFramePreEvent, RenderHandEvent, ScreenKeyPressedPreEvent,
-    ScreenMouseButtonPressedPreEvent, ScreenMouseScrolledPreEvent, ScreenRenderPostEvent,
-    ServerHost, ServerStoppingEvent, ServerTickEvent, ServerTickPhase,
+    self, AttackEntityEvent, BakeModelLoaderEvent, CalculatePlayerTurnEvent, ClientHost,
+    ClientTickPostEvent, ComputeFovEvent, ConfigLoadingEvent, ConfigReloadingEvent,
+    EntityInteractEvent, Flow, GuiLayerPreEvent, GuiRenderPostEvent, Hand, Hooks, HostSide,
+    InteractionAttempt, InteractionKey, InteractionKeyMappingTriggeredEvent, InteractionResult,
+    ItemTooltipEvent, LevelTickPostEvent, LivingVisibilityEvent, MovementInputEvent,
+    PlayerLoggedOutEvent, PlayerTickPreEvent, RegisterConfigsEvent, RegisterEntityLayersEvent,
+    RegisterModelLoadersEvent, Registrar, RegistrationContext, RenderFramePreEvent,
+    RenderHandEvent, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent,
+    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ServerHost, ServerStoppingEvent,
+    ServerTickEvent, ServerTickPhase, SetPlayerPoseEvent,
 };
 
 pub const ID: &str = "trenchline";
@@ -48,6 +50,7 @@ impl Hooks for Mod {
         field::register(r);
         pigeon::register(r);
         artillery::register(r);
+        skis::register(r);
         bench::register(r);
         client::register(r);
         net::register(r);
@@ -59,6 +62,7 @@ impl Hooks for Mod {
             thrown::tick(host);
             pigeon::tick(host);
             artillery::tick(host);
+            skis::tick(host);
         }
     }
 
@@ -66,12 +70,14 @@ impl Hooks for Mod {
         server::logged_out(event.player);
         thrown::logged_out(event.player);
         artillery::logged_out(event.player);
+        skis::logged_out(event.player);
     }
 
     fn server_stopping(&self, _: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
         thrown::stop();
         pigeon::stop();
         artillery::stop();
+        skis::stop();
     }
 
     fn level_tick_post(&self, host: HostSide, event: &mut LevelTickPostEvent) {
@@ -84,6 +90,42 @@ impl Hooks for Mod {
         if let HostSide::Client(host) = host {
             client::ski::tick(host, event.player);
         }
+    }
+
+    fn movement_input(&self, _: &dyn ClientHost, event: &mut MovementInputEvent) {
+        client::ski::walk(event);
+    }
+
+    fn set_player_pose(&self, _: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>) {
+        client::ski::pose(event);
+    }
+
+    fn entity_interact(
+        &self,
+        host: HostSide,
+        event: &mut EntityInteractEvent<'_>,
+    ) -> Option<InteractionResult> {
+        if event.kind != skis::SKIS {
+            return None;
+        }
+        if let HostSide::Server(host) = host {
+            let player = host.players().acting_player()?;
+            let skis = host.entity(event.entity as u32)?;
+            skis::used(host, player, skis);
+        }
+        Some(InteractionResult::Success)
+    }
+
+    fn attack_entity(&self, host: &mut dyn ServerHost, event: &mut AttackEntityEvent<'_>) -> Flow {
+        if event.kind != skis::SKIS {
+            return Flow::Continue;
+        }
+        let player = host.players().acting_player();
+        if let (Some(player), Some(skis)) = (player, host.entity(event.entity as u32)) {
+            skis::hit(host, player, skis);
+        }
+        event.cancelled = true;
+        Flow::Cancel
     }
 
     fn living_visibility(&self, host: &dyn mod_api::Host, event: &mut LivingVisibilityEvent) {
@@ -155,7 +197,7 @@ impl Hooks for Mod {
         if client::throw::holds() {
             let soft = match event.key {
                 InteractionKey::Attack => false,
-                InteractionKey::Use if client::bench::pointed_at(host) => return Flow::Continue,
+                InteractionKey::Use if client::points_at_use(host) => return Flow::Continue,
                 InteractionKey::Use => true,
                 _ => return Flow::Continue,
             };
@@ -176,7 +218,7 @@ impl Hooks for Mod {
                 }
             }
             // A gun must not keep its owner from the benches.
-            InteractionKey::Use if client::bench::pointed_at(host) => return Flow::Continue,
+            InteractionKey::Use if client::points_at_use(host) => return Flow::Continue,
             InteractionKey::Use => client::raise_sights(),
             _ => return Flow::Continue,
         }
@@ -259,6 +301,9 @@ impl Hooks for Mod {
     }
 
     fn render_hand(&self, host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {
+        if event.render.hand == Hand::Main {
+            client::ski::draw_own(host, &mut *event.draw);
+        }
         client::hand::render(host, event)
     }
 }

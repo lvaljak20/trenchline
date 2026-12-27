@@ -140,12 +140,13 @@ def boots(kind, cloth):
 
 
 def skis():
-    """Ankle boots strapped to a long ski under each foot, its tip bent up."""
-    leg = b("leather", -2.9, 9.0, -2.9, 2.9, 11.4, 2.9) + b("leather", -2.8, 10.6, -4.0, 2.8, 11.4, -2.8)
-    leg += b("ski_wood", -1.8, 11.4, -9.5, 1.8, 12.0, 8.5)
-    leg += b("ski_wood", -1.6, 10.9, -11.0, 1.6, 11.6, -9.3) + b("ski_wood", -1.3, 10.0, -12.2, 1.3, 11.1, -10.8) + b("ski_wood", -0.9, 9.0, -12.9, 0.9, 10.2, -12.0)
-    leg += b("steel", -2.2, 10.9, -1.6, -1.8, 11.9, 0.6) + b("steel", 1.8, 10.9, -1.6, 2.2, 11.9, 0.6)
-    leg += b("black_leather", -3.05, 10.1, -2.0, 3.05, 10.7, -1.0) + b("black_leather", -3.05, 9.6, 1.2, 3.05, 10.2, 3.05)
+    """A long ski under each foot, its tip bent up, and the binding that holds the boot."""
+    leg = b("ski_wood", -1.7, 11.5, -14.0, 1.7, 12.1, 11.0) + b("ski_dark", -0.35, 11.35, -13.5, 0.35, 11.6, -4.6) + b("ski_dark", -0.35, 11.35, 4.4, 0.35, 11.6, 10.5)
+    leg += b("ski_wood", -1.6, 11.0, -15.8, 1.6, 11.7, -13.8) + b("ski_wood", -1.4, 10.1, -17.2, 1.4, 11.2, -15.5) + b("ski_wood", -1.0, 8.9, -18.0, 1.0, 10.3, -17.0)
+    leg += b("ski_dark", -1.75, 11.45, -11.5, 1.75, 12.15, -10.3) + b("ski_dark", -1.75, 11.45, 8.2, 1.75, 12.15, 9.4)  # painted bands
+    leg += b("steel", -2.3, 10.2, -3.6, -1.75, 11.9, -1.4) + b("steel", 1.75, 10.2, -3.6, 2.3, 11.9, -1.4)
+    leg += b("black_leather", -2.4, 9.9, -3.4, 2.4, 10.4, -2.0)  # over the toes
+    leg += b("steel", -1.5, 10.7, 2.9, 1.5, 11.6, 3.5) + b("black_leather", -2.4, 10.1, 2.5, 2.4, 10.7, 3.3)
     return both({"right_leg": leg})
 
 

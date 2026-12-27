@@ -131,6 +131,11 @@ pub fn register(r: &mut dyn Registrar) {
     );
 }
 
+/// Whether what the player points at is used even with a gun in hand.
+pub fn points_at_use(host: &dyn ClientHost) -> bool {
+    bench::pointed_at(host) || ski::pointed_at(host)
+}
+
 pub fn holds_gun() -> bool {
     state().held.is_some()
 }
@@ -207,7 +212,7 @@ pub fn tick(host: &mut dyn ClientHost) {
     let stance = Stance {
         aiming: false,
         moving: moves[0] * moves[0] + moves[2] * moves[2] > 0.0025,
-        airborne: player.entity().on_ground(host) == Some(false),
+        airborne: !host.local_is_on_ground(),
         crouching: player.entity().is_crouching(host) == Some(true),
     };
     let mut reload = false;
@@ -305,6 +310,7 @@ pub fn tick(host: &mut dyn ClientHost) {
 /// Every frame: time, the trigger and the recoil.
 pub fn frame(host: &mut dyn ClientHost) {
     let clock = host.millis();
+    ski::steer(host, clock);
     let paused = host.is_paused();
     let mut sounds: Vec<(String, f32)> = Vec::new();
     let mut shoot = None;

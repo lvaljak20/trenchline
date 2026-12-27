@@ -50,7 +50,7 @@ Fourteen guns of the First World War, all made from vanilla materials:
 - **Flags** of the seven countries, and flagpoles to raise them on. Use one flag on another to replace it.
 - **Messenger pigeons:** use a pigeon on a Pigeon Loft to give it a home. Let it go with a letter or map in your other hand and it flies there. It can be shot down.
 - **Horse armor** for each country, and a gas mask for horses.
-- **Mountain troops:** a white uniform, skis and a ski pole. Walk to push, look to steer, sneak to brake.
+- **Skis:** put them down on snow with the use button and use them again to get on. Forward pushes, looking or left and right steer, back brakes and sneak gets off. A ski pole in each hand makes you faster, downhill is faster still, and you can shoot from them. Hit them to pick them up.
 - **Artillery:** nine guns and mortars that stand on the ground, from the French 75 and the Stokes mortar to Big Bertha. They fire high explosive, shrapnel, smoke and gas shells.
   - Place a gun and use it with an empty hand to take hold of it. The barrel follows your look.
   - Attack fires, use loads a shell you carry, and sneaking lets go.
@@ -64,7 +64,9 @@ Fourteen guns of the First World War, all made from vanilla materials:
 
 ![Artillery](docs/artillery.png)
 
-![Trench blocks, flags, pigeons, horse armor and skis](docs/field.png)
+![Trench blocks, flags, pigeons and horse armor](docs/field.png)
+
+![A skier with two poles going downhill](docs/skis.png)
 
 Grenades do not break blocks. To change that, set `explosions_break_blocks = true` in `config/trenchline-server.toml`.
 

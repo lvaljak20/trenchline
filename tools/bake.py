@@ -88,6 +88,7 @@ MATERIALS = {
     "smooth_steel": ((138, 143, 150), "smooth"),
     "smooth_brass": ((192, 148, 66), "smooth"),
     "lens": ((66, 84, 150), "smooth"),
+    "ski_dark": ((92, 40, 32), "plain"),
 }
 ORDER = list(MATERIALS)
 

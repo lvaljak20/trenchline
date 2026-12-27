@@ -78,8 +78,24 @@ def ski_pole():
     return box("ski_wood", -0.3, -8.4, -0.3, 0.3, 7.6, 0.3) + box("steel", -0.16, -9.6, -0.16, 0.16, -8.4, 0.16) + basket + grip
 
 
+def skis():
+    """A pair, carried together with their tips up."""
+    one = lambda x: [
+        *box("ski_wood", x - 0.75, -8.0, -0.15, x + 0.75, 7.0, 0.15),
+        *box("ski_wood", x - 0.7, 6.9, -0.45, x + 0.7, 8.0, -0.05),
+        *box("ski_wood", x - 0.5, 7.9, -0.95, x + 0.5, 8.8, -0.35),
+        *box("ski_dark", x - 0.78, -6.6, -0.18, x + 0.78, -5.9, 0.18),
+        *box("ski_dark", x - 0.78, 5.0, -0.18, x + 0.78, 5.7, 0.18),
+        *box("steel", x - 0.85, -0.4, -0.7, x + 0.85, 0.5, 0.2),
+        *box("black_leather", x - 0.9, 0.0, -0.95, x + 0.9, 0.35, 0.1),
+        *box("black_leather", x - 0.9, -2.2, -0.7, x + 0.9, -1.8, 0.1),
+    ]
+    return one(-0.95) + one(0.95)
+
+
 GRENADES = {
     "messenger_pigeon": pigeon(),
+    "skis": skis(),
     "ski_pole": ski_pole(),
     "mills_bomb": pineapple("helmet_green", "black", 4, 1.25) + upright_round("brass", [(1.5, 0.5), (1.9, 0.5)]) + upright_round("brass", [(-1.9, 0.55), (-1.5, 0.55)]) + lever(),
     "f1_grenade": pineapple("helmet_blue", "black", 5, 1.12) + upright_round("copper", [(1.5, 0.5), (2.4, 0.4)]) + lever(),
@@ -299,5 +315,6 @@ def held(first, third, ground):
 
 
 GRENADE_SHOWN = held(same((0, -15, 10), (1.5, 3.4, 0.5), 0.85), same((0, 0, 0), (0, 2.5, 0.5), 0.8), same((0, 0, 0), (0, 3, 0), 0.8))
+SKIS_SHOWN = held(same((0, 0, 0), (0, 3.4, 0.5), 1.0), same((0, 20, 12), (1.0, 3.0, 0), 0.75), same((0, 0, 90), (0, 3, 0), 0.9))
 PISTOL_SHOWN = held(same((0, 2, 0), (1.0, 3.6, -1.0), 0.9), same((0, 0, 0), (0, 3.6, 1.6), 0.85), same((0, 0, 0), (0, 3, 0), 0.7))
 HAT_SHOWN = held(same((10, 160, 0), (1.5, 2.5, 0), 0.42), same((0, 0, 0), (0, 2.0, 0), 0.4), same((0, 0, 0), (0, 2, 0), 0.45)) | {"head": same((0, 0, 0), (0, 0, 0), 1.0)}

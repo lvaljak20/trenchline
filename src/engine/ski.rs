@@ -9,15 +9,18 @@ pub struct Run {
     pub look: Way,
     pub push: bool,
     pub brake: bool,
-    pub pole: bool,
+    /// Ski poles in hand, up to two.
+    pub poles: usize,
     pub snow: bool,
     /// Blocks climbed since the skis last touched the ground: below 0 going downhill. None in the
     /// air.
     pub climbed: Option<f64>,
 }
 
-/// The speed a drop gives: half of what it would without the snow's drag.
+/// The speed a drop gives: half of what it would without the snow's drag. A climb takes less, or
+/// every block of a hill would stop skis dead.
 const DROP: f64 = 0.08;
+const CLIMB: f64 = 0.03;
 const DRAG: f64 = 0.992;
 /// What the drag takes at any speed, so that a glide ends.
 const STICTION: f64 = 0.0008;
@@ -26,9 +29,11 @@ const BRAKE: f64 = 0.86;
 /// How far skis turn in a tick, in radians, and what a radian costs of the speed.
 const TURN: f64 = 0.12;
 const TURN_COST: f64 = 0.12;
-/// Pushing helps up to this speed, without and with a pole.
-const PUSHED: [f64; 2] = [0.16, 0.30];
-const PUSH: [f64; 2] = [0.010, 0.020];
+/// Pushing helps up to this speed, by the poles in hand: on foot one walks 0.22 and runs 0.28.
+const PUSHED: [f64; 3] = [0.30, 0.40, 0.50];
+const PUSH: [f64; 3] = [0.014, 0.020, 0.028];
+/// How fast one shuffles over bare ground.
+const SHUFFLE: f64 = 0.07;
 pub const FASTEST: f64 = 1.2;
 const STILL: f64 = 0.004;
 
@@ -37,15 +42,20 @@ pub fn glide(speed: Way, run: &Run) -> Way {
     let Some(climbed) = run.climbed else {
         return speed; // in the air nothing pushes and nothing brakes
     };
-    let mut v = (fast * fast - 2.0 * DROP * climbed).max(0.0).sqrt();
+    let slope = if climbed > 0.0 { CLIMB } else { DROP };
+    let mut v = (fast * fast - 2.0 * slope * climbed).max(0.0).sqrt();
+    let push = run.push && !run.brake;
     if run.snow {
         v = v * DRAG - STICTION;
-        let k = usize::from(run.pole);
-        if run.push && !run.brake && v < PUSHED[k] {
+        let k = run.poles.min(2);
+        if push && v < PUSHED[k] {
             v = (v + PUSH[k]).min(PUSHED[k]);
         }
     } else {
         v *= OFF_SNOW;
+        if push {
+            v = v.max(SHUFFLE);
+        }
     }
     if run.brake {
         v *= BRAKE;
@@ -75,7 +85,7 @@ mod tests {
         look: [1.0, 0.0],
         push: false,
         brake: false,
-        pole: false,
+        poles: 0,
         snow: true,
         climbed: Some(0.0),
     };
@@ -97,11 +107,10 @@ mod tests {
     }
 
     #[test]
-    fn a_pole_pushes_faster_and_a_glide_ends() {
+    fn each_pole_pushes_faster_and_a_glide_ends() {
         let push = Run { push: true, ..FLAT };
-        let pole = Run { pole: true, ..push };
-        let (slow, quick) = (after(100, [0.0; 2], push), after(100, [0.0; 2], pole));
-        assert!(fast(slow) > 0.1 && fast(quick) > 1.5 * fast(slow));
+        let [slow, one, quick] = [0, 1, 2].map(|poles| after(100, [0.0; 2], Run { poles, ..push }));
+        assert!(fast(slow) > 0.25 && fast(one) > 1.2 * fast(slow) && fast(quick) > 1.2 * fast(one));
         assert_eq!(after(1200, quick, FLAT), [0.0; 2]);
     }
 
@@ -117,8 +126,25 @@ mod tests {
             climbed: Some(1.0),
             ..FLAT
         };
-        assert!(fast(glide([0.6, 0.0], &up)) < 0.5);
+        assert!(fast(glide([0.6, 0.0], &up)) < 0.56);
         assert_eq!(glide([0.2, 0.0], &up), [0.0; 2]);
+    }
+
+    #[test]
+    fn a_pushing_skier_gets_up_a_hill_and_off_bare_ground() {
+        let push = Run { push: true, ..FLAT };
+        let top = after(100, [0.0; 2], push);
+        let up = Run {
+            climbed: Some(1.0),
+            ..push
+        };
+        assert!(fast(glide(top, &up)) > 0.1);
+        let grass = Run {
+            snow: false,
+            ..push
+        };
+        let slow = fast(after(20, [0.0; 2], grass));
+        assert!(slow > 0.05 && slow < 0.1);
     }
 
     #[test]

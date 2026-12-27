@@ -58,7 +58,7 @@ Each one ends with something playable.
 5. **WW1 Core guns and v0.1 (built, being tested).** The other 13, balanced, with a GitHub download.
 6. **Grenades, gas and flares (built, not tested in the game).** Still to come: sticky bombs, rifle grenades, mines, dynamite, and spotting and trip flares.
 7. **WW1 helmets and uniforms (built, not tested in the game).** Soldier, officer and general for seven countries, and ghillie suits for five kinds of terrain, with raised 3D parts.
-8. **Trench life (built, not tested in the game).** Trench blocks, flags, messenger pigeons, horse armour, and skis for mountain troops.
+8. **Trench life (built, not tested in the game).** Trench blocks, flags, messenger pigeons, horse armour, and skis that are placed on the snow and ridden.
 9. **Artillery (built, not tested in the game).** Five field and mountain guns, an infantry gun, two mortars and a siege howitzer, with ten shells.
 10. **WW2 Core guns (built, being tested).** 18 guns, with Japan as a new country and the ping of the Garand's clip.
 11. **The rest of the Full list,** faction by faction, then submission to the Horizon registry.
