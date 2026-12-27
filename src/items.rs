@@ -11,7 +11,7 @@ use crate::engine::craft::Recipe;
 use crate::engine::fit::{self, Attachment, Slot};
 use crate::engine::spec::GunSpec;
 use crate::engine::thrown::Grenade;
-use crate::grenades::{GRENADES, NOTED};
+use crate::grenades::{CLOTHES, GRENADES, NOTED};
 use crate::recipes::RECIPES;
 use crate::weapons::GUNS;
 
@@ -55,6 +55,8 @@ pub const MASK_SECONDS: u32 = 300;
 pub struct Catalog {
     pub grenades: Vec<(ItemKey, &'static Grenade)>,
     pub gear: Gear,
+    /// In the order of `CLOTHES`.
+    pub clothes: Vec<ItemKey>,
     /// The items that a line under their name explains.
     pub noted: Vec<(ItemKey, &'static str)>,
     pub guns: Vec<Gun>,
@@ -119,6 +121,7 @@ pub fn register(r: &mut dyn Registrar) {
     let _ = CATALOG.set(Catalog {
         grenades,
         gear,
+        clothes: CLOTHES.iter().map(|id| r.item_key(&ours(id))).collect(),
         noted: NOTED
             .iter()
             .map(|id| (r.item_key(&ours(id)), *id))
@@ -276,6 +279,12 @@ pub fn stacks(item: ItemKey, mut count: u32, most: u32) -> Vec<ItemStack> {
         count -= n;
     }
     out
+}
+
+/// The place in `CLOTHES` of what is worn on the body or legs.
+pub fn clothes(stack: &ItemStack) -> Option<usize> {
+    let item = stack.item();
+    catalog()?.clothes.iter().position(|i| *i == item)
 }
 
 /// The item's path, when a line under its name says what it is for.

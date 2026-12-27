@@ -14,7 +14,7 @@ use crate::engine::spec::Overlay;
 use crate::items;
 use crate::models::{self, Part};
 
-const GUN_SPRITE: &str = "trenchline:entity/gun_materials";
+pub const GUN_SPRITE: &str = "trenchline:entity/gun_materials";
 const FLASH_SPRITE: &str = "trenchline:entity/muzzle_flash";
 const RETICLE_SPRITE: &str = "trenchline:entity/reticle";
 const FLASH_SECONDS: f64 = 0.05;
@@ -55,9 +55,7 @@ fn keep(host: &mut dyn ClientHost) -> Option<Kept> {
     let id = |path: &str| Identifier::parse(&format!("{}:{path}", crate::ID)).ok();
     let mut kept = HashMap::new();
     // The game itself draws what is only thrown or worn.
-    let guns = models::ALL
-        .iter()
-        .filter(|m| !m.name.starts_with(models::GEAR));
+    let guns = models::ALL.iter().filter(|m| !m.is_gear());
     for m in guns {
         let tree = bake(&m.parts);
         let shape = Shape {

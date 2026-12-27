@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import bake  # noqa: E402
 import cloth  # noqa: E402
 import sounds  # noqa: E402
-from models import gear as shapes  # noqa: E402
+from models import gear as shapes, uniform  # noqa: E402
 from models.attachments import HEIGHTS, MODELS as ATTACHMENT_MODELS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,6 +63,8 @@ def bake_all(name):
     """One model's parts, baked. By name, so that each can be worked out by its own process."""
     if name.startswith("fitted_"):
         return {"all": bake.bake(ATTACHMENT_MODELS[name.removeprefix("fitted_")])}
+    if name.startswith("worn_"):
+        return {k: bake.bake(v, **bake.UNIFORM) for k, v in raised()[name.removeprefix("worn_")].items()}
     if name.startswith("gear_"):
         name = name.removeprefix("gear_")
         if name in shapes.GRENADES:
@@ -131,6 +133,22 @@ def uniform_recipe(u):
     if u["rank"] == "general":
         base.pop("iron_nugget", None)  # gold buttons; and the bench shows four costs at most
     return base | (rank if u["slot"] != "feet" else {})
+
+
+def raised():
+    """The raised parts of what is worn on the body and legs, by item."""
+    out = {}
+    for name, u in uniforms().items():
+        if u["slot"] == "chest":
+            out[name] = uniform.tunic(u["land"], u["rank"], u["cloth"])
+        elif u["slot"] == "legs":
+            out[name] = uniform.trousers(u["rank"], u["cloth"])
+        elif u["slot"] == "feet":
+            out[name] = uniform.boots(u["boots"], u["cloth"])
+    for name, g in ghillies().items():
+        if g["wear"] != "head":
+            out[name] = uniform.ghillie(g["wear"], g["colours"])
+    return out
 
 
 def headgear():
@@ -294,8 +312,10 @@ def rust_grenades(grenades, gear):
             effect = f"Effect::Cloud(Kind::{rust_name(g['cloud'])})"
         impact = str(g.get("impact", False)).lower()
         out.append(f'    Grenade {{ id: "{name}", effect: {effect}, fuse: {g["fuse"]}, impact: {impact}, speed: {f(g["speed"])} }},')
+    clothes = json.dumps(list(raised()))
     noted = json.dumps([*grenades, *gear])
     out += ["];", "", "/// The items that a line under their name explains.", f"pub static NOTED: &[&str] = &{noted};", ""]
+    out += ["/// What is worn on the body and legs, and has raised parts.", f"pub static CLOTHES: &[&str] = &{clothes};", ""]
     return "\n".join(out)
 
 
@@ -888,6 +908,7 @@ def main():
     gear |= ghillies()
     names = [*modules, *(f"fitted_{k}" for k in ATTACHMENT_MODELS)]
     names += [f"gear_{k}" for k in (*shapes.GRENADES, "flare_pistol", *headgear())]
+    names += [f"worn_{k}" for k in raised()]
     with ProcessPoolExecutor(4) as pool:
         models = dict(zip(names, pool.map(bake_all, names)))
     write_text(ROOT / "src/weapons.rs", rust_weapons(guns, geometry))

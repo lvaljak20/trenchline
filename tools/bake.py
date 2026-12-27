@@ -8,7 +8,7 @@ one block. The light is painted in here because the game's own would leave the s
 import numpy as np
 from PIL import Image
 
-COLUMNS, ROWS = 4, 48
+COLUMNS, ROWS = 4, 56
 WIDE, TALL = 128, 32
 SIZE = (COLUMNS * WIDE, ROWS * TALL)
 # Pixels to a model unit, and what is at a tile's upper left corner.
@@ -16,6 +16,8 @@ DENSITY = 3.0
 CORNER = (-22.0, 4.8)
 # The same for what is worn, which is larger all round and has bigger pixels.
 WORN = {"density": 1.5, "corner": (-22.0, 11.0)}
+# On a uniform. The game lights it with the cloth beneath it, so only the corners are darkened here.
+UNIFORM = {"density": 1.5, "corner": (-22.0, 5.0), "lit": False}
 # How bright the shades are, from a face in shadow to one lit from above.
 SHADES = (0.62, 0.80, 1.0, 1.22)
 
@@ -68,6 +70,10 @@ MATERIALS = {
     "jungle": ((48, 100, 40), "fur"),
     "jungle_dark": ((30, 62, 34), "fur"),
     "jungle_light": ((92, 146, 52), "fur"),
+    "webbing": ((150, 138, 104), "cloth"),
+    "black_leather": ((42, 39, 40), "plain"),
+    "riding_leather": ((82, 47, 28), "plain"),
+    "gold": ((218, 172, 72), "metal"),
 }
 ORDER = list(MATERIALS)
 
@@ -169,7 +175,7 @@ def shades(normals, sky):
     return np.clip(light - (sky < 0.55), 0, 3).astype(int)
 
 
-def bake(faces, around=(), density=DENSITY, corner=CORNER):
+def bake(faces, around=(), density=DENSITY, corner=CORNER, lit=True):
     """The faces with a place in the texture for each corner: (corners, uv), uv from 0 to 1."""
     mats = np.array([ORDER.index(m) for m, _, _ in faces])
     pts = np.stack([q for _, q, _ in faces])
@@ -182,7 +188,8 @@ def bake(faces, around=(), density=DENSITY, corner=CORNER):
     for flip, order in ((wrong & ~triangle, [0, 3, 2, 1]), (wrong & triangle, [1, 0, 2, 3])):
         pts[flip] = pts[flip][:, order]
     sky = open_sky(Solid(list(faces) + list(around)), pts.mean(1), nrm)
-    tile = mats * len(SHADES) + shades(nrm, sky)
+    shade = shades(nrm, sky) if lit else 2 - (sky < 0.5)
+    tile = mats * len(SHADES) + shade
     # Seen from the side the grid runs along z and y; from above along z and x; from the ends along x and y.
     x, y, z = pts[..., 0], pts[..., 1], pts[..., 2]
     ax, ay, az = np.abs(nrm).T[..., None]

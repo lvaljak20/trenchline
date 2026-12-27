@@ -1,0 +1,258 @@
+//! The raised parts of uniforms and ghillie suits: packs, pouches, collars, coat skirts. The game
+//! wraps the cloth itself round the body; these are drawn over it, on the arms, legs and body as
+//! the game has posed them.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+
+use mod_api::{
+    BlockEntityDrawContext, ClientHost, EntityLayers, EntityRenderLayer, EntityRenderState,
+    EquipmentSlot, HumanoidPart, Identifier, KeptModel, LayerTarget, LivingRef, ModelPart,
+    ModelPolygon, ModelVertex, PartOverride, PartPose, PlayerModel, PosedParts,
+};
+
+use super::hand::GUN_SPRITE;
+use crate::grenades::CLOTHES;
+use crate::items;
+use crate::models::{self, Part, WORN};
+
+/// The slots with raised parts. What is on the head is an item's model already.
+const SLOTS: [EquipmentSlot; 3] = [
+    EquipmentSlot::Chest,
+    EquipmentSlot::Legs,
+    EquipmentSlot::Feet,
+];
+const PARTS: [(&str, HumanoidPart); 5] = [
+    ("body", HumanoidPart::Body),
+    ("right_arm", HumanoidPart::RightArm),
+    ("left_arm", HumanoidPart::LeftArm),
+    ("right_leg", HumanoidPart::RightLeg),
+    ("left_leg", HumanoidPart::LeftLeg),
+];
+/// Whom clothes are drawn on besides players.
+const OTHERS: [&str; 3] = [
+    "minecraft:armor_stand",
+    "minecraft:zombie",
+    "minecraft:skeleton",
+];
+/// Ticks after which one no longer in view is forgotten.
+const FORGET: u32 = 40;
+/// The tint of what was just hurt.
+const HURT: u32 = 0xFF_8080;
+
+struct Shape {
+    model: KeptModel,
+    /// Which part of the model goes with which of the body's.
+    parts: Vec<(u32, HumanoidPart)>,
+}
+
+/// In the order of `CLOTHES`.
+static KEPT: OnceLock<Vec<Option<Shape>>> = OnceLock::new();
+
+/// What one in view wears: its places in `CLOTHES`.
+#[derive(Default)]
+struct Wearer {
+    clothes: [Option<usize>; 3],
+    seen: u32,
+}
+
+#[derive(Default)]
+struct State {
+    ticks: u32,
+    /// By the game's number for the entity.
+    wearers: HashMap<u32, Wearer>,
+}
+
+static STATE: Mutex<Option<State>> = Mutex::new(None);
+
+/// Never held while the game is called, as the game may call the mod back.
+fn state() -> MutexGuard<'static, Option<State>> {
+    STATE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The model of one piece, in the game's frame for a body: there +y is down and -x is the right.
+fn bake(parts: &[Part]) -> ModelPart {
+    let children = parts
+        .iter()
+        .map(|part| {
+            let faces = part.faces.iter().map(|f| {
+                let corners = f.corners.map(|[x, y, z]| [-x, -y, z]);
+                let vertex = |i: usize| ModelVertex::new(corners[i], f.uv[i][0], f.uv[i][1]);
+                ModelPolygon::new(std::array::from_fn(vertex), normal(corners))
+            });
+            let model = ModelPart::new(faces.collect(), Vec::new(), PartPose::ZERO);
+            (part.name.clone(), model)
+        })
+        .collect();
+    ModelPart::new(Vec::new(), children, PartPose::ZERO)
+}
+
+/// The way a face looks. Its corners go round it so that this points outward.
+fn normal(c: [[f32; 3]; 4]) -> [f32; 3] {
+    let to = |i: usize| -> [f32; 3] { std::array::from_fn(|k| c[i][k] - c[0][k]) };
+    let cross = |a: [f32; 3], b: [f32; 3]| {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    };
+    let (one, two) = (cross(to(1), to(2)), cross(to(2), to(3)));
+    let n: [f32; 3] = std::array::from_fn(|k| one[k] + two[k]);
+    let long = n.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-9);
+    n.map(|v| v / long)
+}
+
+fn keep(host: &mut dyn ClientHost) -> Vec<Option<Shape>> {
+    let mut keep_one = |id: &str| {
+        let name = format!("{WORN}{id}");
+        let tree = bake(&models::ALL.iter().find(|m| m.name == name)?.parts);
+        let key = Identifier::parse(&format!("{}:{name}", crate::ID)).ok()?;
+        let parts = PARTS.iter();
+        let parts = parts.filter_map(|(name, part)| Some((tree.part_index(name)?, *part)));
+        Some(Shape {
+            parts: parts.collect(),
+            model: host.keep_model(&key, &tree).ok()?,
+        })
+    };
+    let kept: Vec<_> = CLOTHES.iter().map(|id| keep_one(id)).collect();
+    if kept.iter().any(Option::is_none) {
+        eprintln!("trenchline: some uniforms will have no raised parts");
+    }
+    kept
+}
+
+/// Once a tick: what those in view wear. A layer cannot ask the game that itself.
+pub fn tick(host: &mut dyn ClientHost) {
+    if KEPT.get().is_none() {
+        let kept = keep(host);
+        let _ = KEPT.set(kept);
+    }
+    let ids: Vec<u32> = {
+        let mut st = state();
+        let st = st.get_or_insert_default();
+        st.ticks = st.ticks.wrapping_add(1);
+        let now = st.ticks;
+        st.wearers.retain(|_, w| now.wrapping_sub(w.seen) < FORGET);
+        st.wearers.keys().copied().collect()
+    };
+    let worn: Vec<_> = ids
+        .into_iter()
+        .map(|id| {
+            let clothes = SLOTS.map(|slot| {
+                let living = LivingRef::new(host.entity(id)?);
+                items::clothes(&living.equipment(host, slot)?)
+            });
+            (id, clothes)
+        })
+        .collect();
+    let mut st = state();
+    let st = st.get_or_insert_default();
+    for (id, clothes) in worn {
+        if let Some(w) = st.wearers.get_mut(&id) {
+            w.clothes = clothes;
+        }
+    }
+}
+
+struct Clothes;
+
+impl EntityRenderLayer for Clothes {
+    fn submit(
+        &self,
+        entity: &EntityRenderState,
+        parts: Option<&PosedParts>,
+        draw: &mut dyn BlockEntityDrawContext,
+    ) -> Result<(), String> {
+        let clothes = {
+            let mut st = state();
+            let st = st.get_or_insert_default();
+            let now = st.ticks;
+            let wearer = st.wearers.entry(entity.id).or_default();
+            wearer.seen = now;
+            wearer.clothes
+        };
+        let (Some(parts), Some(kept)) = (parts, KEPT.get()) else {
+            return Ok(());
+        };
+        // A child's body has other proportions.
+        let living = entity.living.as_ref();
+        if clothes == [None; 3] || living.is_some_and(|l| l.is_baby) {
+            return Ok(());
+        }
+        let hurt = living.is_some_and(|l| l.has_red_overlay);
+        let tint = if hurt { HURT } else { 0xFF_FFFF };
+        draw.push();
+        draw.model_frame();
+        for shape in clothes.iter().flatten().filter_map(|i| kept[*i].as_ref()) {
+            let posed: Vec<_> = shape
+                .parts
+                .iter()
+                .map(|(index, part)| match parts.get(*part) {
+                    Some(p) => PartOverride::new(*index, p.pose, true),
+                    None => PartOverride::new(*index, PartPose::ZERO, false),
+                })
+                .collect();
+            draw.kept_model(shape.model, &posed, GUN_SPRITE, tint);
+        }
+        draw.pop();
+        Ok(())
+    }
+}
+
+pub fn register_layers(layers: &mut dyn EntityLayers) {
+    let others = OTHERS.map(|id| LayerTarget::Entity(id.to_owned()));
+    let players = [PlayerModel::Wide, PlayerModel::Slim].map(LayerTarget::Player);
+    for target in players.into_iter().chain(others) {
+        if let Err(e) = layers.add(target, Arc::new(Clothes)) {
+            eprintln!("trenchline: no raised uniform parts: {e}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_piece_of_clothing_has_raised_parts_that_fit_a_body() {
+        for id in CLOTHES {
+            let name = format!("{WORN}{id}");
+            let model = models::ALL.iter().find(|m| m.name == name);
+            let model = model.unwrap_or_else(|| panic!("{id} has no model"));
+            assert!(!model.parts.is_empty(), "{id}");
+            for part in &model.parts {
+                assert!(PARTS.iter().any(|(n, _)| *n == part.name), "{id}");
+                assert!(!part.faces.is_empty(), "{id}/{}", part.name);
+                for c in part.faces.iter().flat_map(|f| f.corners) {
+                    // Nothing hangs far off the body it is on.
+                    assert!(c[0].abs() < 7.5 && c[2].abs() < 7.5, "{id} {c:?}");
+                    assert!((-4.5..15.0).contains(&-c[1]), "{id} {c:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_face_looks_outward_and_right_and_left_are_not_swapped() {
+        // The front of the tunic, where the buckle is, must look to -z.
+        let name = format!("{WORN}britain_soldier_tunic");
+        let model = models::ALL.iter().find(|m| m.name == name).unwrap();
+        let arm = |name: &str| {
+            let part = model.parts.iter().find(|p| p.name == name).unwrap();
+            let all = part.faces.iter().flat_map(|f| f.corners);
+            let xs: Vec<f32> = all.map(|c| -c[0]).collect();
+            xs.iter().sum::<f32>() / xs.len() as f32
+        };
+        // In the game's frame an arm reaches outward from its joint: the right one to -x.
+        assert!(arm("right_arm") < 0.0 && arm("left_arm") > 0.0);
+        let body = model.parts.iter().find(|p| p.name == "body").unwrap();
+        let middle = |f: &models::Face| f.corners.iter().map(|c| c[2]).sum::<f32>() / 4.0;
+        let first = body
+            .faces
+            .iter()
+            .min_by(|a, b| middle(a).total_cmp(&middle(b)));
+        let corners = first.unwrap().corners.map(|[x, y, z]| [-x, -y, z]);
+        assert!(normal(corners)[2] < -0.9);
+    }
+}

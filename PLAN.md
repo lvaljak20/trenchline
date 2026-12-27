@@ -57,7 +57,7 @@ Each one ends with something playable.
 4. **Attachments on the Lee-Enfield (built, being tested).** Reflector sight, 2x and 5x scopes, bayonet, trench magazine, suppressor and the Attachment Bench.
 5. **WW1 Core guns and v0.1 (built, being tested).** The other 13, balanced, with a GitHub download.
 6. **Grenades, gas and flares (built, not tested in the game).** Still to come: sticky bombs, rifle grenades, mines, dynamite, and spotting and trip flares.
-7. **WW1 helmets and uniforms (built, not tested in the game).** Soldier, officer and general for seven countries, and ghillie suits for five kinds of terrain.
+7. **WW1 helmets and uniforms (built, not tested in the game).** Soldier, officer and general for seven countries, and ghillie suits for five kinds of terrain, with raised 3D parts.
 8. **WW2 Core guns.** 18 guns.
 9. **The rest of the Full list,** faction by faction, then submission to the Horizon registry.
 10. **Heavy weapons.** Mounted machine guns, mortar and flamethrower.

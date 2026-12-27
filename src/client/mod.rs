@@ -4,6 +4,7 @@
 pub mod bench;
 pub mod hand;
 pub mod throw;
+pub mod worn;
 
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
@@ -159,6 +160,7 @@ pub fn tick(host: &mut dyn ClientHost) {
     hand::keep_models(host);
     bench::tick(host);
     throw::tick(host);
+    worn::tick(host);
     let Some(InHand {
         player,
         slot,

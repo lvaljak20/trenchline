@@ -26,6 +26,15 @@ pub struct Model {
 
 /// How the names begin of the models that are thrown or worn, not shot.
 pub const GEAR: &str = "gear_";
+/// The same for the raised parts of uniforms.
+pub const WORN: &str = "worn_";
+
+impl Model {
+    /// Whether it is neither a gun nor a part of one.
+    pub fn is_gear(&self) -> bool {
+        self.name.starts_with(GEAR) || self.name.starts_with(WORN)
+    }
+}
 
 pub static ALL: LazyLock<Vec<Model>> =
     LazyLock::new(|| read(include_bytes!("meshes.bin")).unwrap_or_default());
@@ -149,7 +158,7 @@ mod tests {
     #[test]
     fn the_whole_file_is_read() {
         let bytes: &[u8] = include_bytes!("meshes.bin");
-        let gear = ALL.iter().filter(|m| m.name.starts_with(GEAR)).count();
+        let gear = ALL.iter().filter(|m| m.is_gear()).count();
         assert!(gear > GRENADES.len());
         assert_eq!(ALL.len(), GUNS.len() + ATTACHMENTS.len() + gear);
         assert!(read(&bytes[..bytes.len() - 1]).is_none());

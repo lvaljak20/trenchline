@@ -22,10 +22,11 @@ use mod_api::{
     ComputeFovEvent, ConfigLoadingEvent, ConfigReloadingEvent, Flow, GuiLayerPreEvent,
     GuiRenderPostEvent, Hooks, HostSide, InteractionAttempt, InteractionKey,
     InteractionKeyMappingTriggeredEvent, ItemTooltipEvent, LivingVisibilityEvent,
-    PlayerLoggedOutEvent, RegisterConfigsEvent, RegisterModelLoadersEvent, Registrar,
-    RegistrationContext, RenderFramePreEvent, RenderHandEvent, ScreenKeyPressedPreEvent,
-    ScreenMouseButtonPressedPreEvent, ScreenMouseScrolledPreEvent, ScreenRenderPostEvent,
-    ServerHost, ServerStoppingEvent, ServerTickEvent, ServerTickPhase,
+    PlayerLoggedOutEvent, RegisterConfigsEvent, RegisterEntityLayersEvent,
+    RegisterModelLoadersEvent, Registrar, RegistrationContext, RenderFramePreEvent,
+    RenderHandEvent, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent,
+    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ServerHost, ServerStoppingEvent,
+    ServerTickEvent, ServerTickPhase,
 };
 
 pub const ID: &str = "trenchline";
@@ -89,6 +90,14 @@ impl Hooks for Mod {
         if event.loader == MESH_LOADER {
             event.quads.extend(models::quads(event.config));
         }
+    }
+
+    fn register_entity_layers(
+        &self,
+        _: &RegistrationContext,
+        event: &mut RegisterEntityLayersEvent<'_>,
+    ) {
+        client::worn::register_layers(event.layers);
     }
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
