@@ -12,6 +12,7 @@ mod engine;
 mod field;
 mod grenades;
 mod items;
+mod kit;
 mod models;
 mod net;
 mod pieces;
@@ -24,16 +25,17 @@ mod traps;
 mod weapons;
 
 use mod_api::{
-    self, AttackEntityEvent, BakeModelLoaderEvent, CalculatePlayerTurnEvent, ClientHost,
-    ClientTickPostEvent, ComputeFovEvent, ConfigLoadingEvent, ConfigReloadingEvent,
+    self, AttackEntityEvent, BakeModelLoaderEvent, CalculatePlayerTurnEvent, CameraPoseEvent,
+    ClientHost, ClientTickPostEvent, ComputeFovEvent, ConfigLoadingEvent, ConfigReloadingEvent,
     EntityInteractEvent, Flow, GuiLayerPreEvent, GuiRenderPostEvent, Hand, Hooks, HostSide,
     InteractionAttempt, InteractionKey, InteractionKeyMappingTriggeredEvent, InteractionResult,
-    ItemTooltipEvent, LevelTickPostEvent, LivingVisibilityEvent, MovementInputEvent,
-    PlayerLoggedOutEvent, PlayerTickPreEvent, RegisterConfigsEvent, RegisterEntityLayersEvent,
-    RegisterModelLoadersEvent, Registrar, RegistrationContext, RenderFramePreEvent,
-    RenderHandEvent, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent,
-    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ServerHost, ServerStoppingEvent,
-    ServerTickEvent, ServerTickPhase, SetPlayerPoseEvent,
+    ItemTooltipEvent, LevelTickPostEvent, LivingDropsEvent, LivingVisibilityEvent,
+    MovementInputEvent, PlayerLoggedOutEvent, PlayerRespawnedEvent, PlayerTickPreEvent,
+    RegisterConfigsEvent, RegisterEntityLayersEvent, RegisterModelLoadersEvent, Registrar,
+    RegistrationContext, RenderFramePreEvent, RenderHandEvent, ScreenKeyPressedPreEvent,
+    ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
+    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ScreenWidgetClickEvent, ScreenWidgetsEvent,
+    ServerHost, ServerStoppingEvent, ServerTickEvent, ServerTickPhase, SetPlayerPoseEvent,
 };
 
 pub const ID: &str = "trenchline";
@@ -53,6 +55,7 @@ impl Hooks for Mod {
         artillery::register(r);
         skis::register(r);
         traps::register(r);
+        kit::register(r);
         bench::register(r);
         client::register(r);
         net::register(r);
@@ -66,6 +69,7 @@ impl Hooks for Mod {
             artillery::tick(host);
             skis::tick(host);
             traps::tick(host);
+            kit::tick(host);
         }
     }
 
@@ -75,6 +79,7 @@ impl Hooks for Mod {
         artillery::logged_out(event.player);
         skis::logged_out(event.player);
         traps::logged_out(event.player);
+        kit::logged_out(event.player);
     }
 
     fn server_stopping(&self, _: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
@@ -83,6 +88,32 @@ impl Hooks for Mod {
         artillery::stop();
         skis::stop();
         traps::stop();
+        kit::stop();
+    }
+
+    fn living_drops(&self, host: &mut dyn ServerHost, event: &mut LivingDropsEvent<'_>) -> Flow {
+        kit::drops(host, event);
+        Flow::Continue
+    }
+
+    fn player_respawned(&self, host: &mut dyn ServerHost, event: &mut PlayerRespawnedEvent<'_>) {
+        kit::back(host, event.player);
+    }
+
+    fn camera_pose(&self, host: &dyn ClientHost, event: &mut CameraPoseEvent<'_>) {
+        client::kit::raise(host, event);
+    }
+
+    fn screen_widgets(&self, _: &dyn ClientHost, event: &mut ScreenWidgetsEvent<'_>) {
+        client::kit::widgets(event);
+    }
+
+    fn screen_widget_click(
+        &self,
+        _: &dyn ClientHost,
+        event: &mut ScreenWidgetClickEvent<'_>,
+    ) -> Option<bool> {
+        client::kit::pressed(event.id)
     }
 
     fn level_tick_post(&self, host: HostSide, event: &mut LevelTickPostEvent) {
@@ -110,6 +141,13 @@ impl Hooks for Mod {
         host: HostSide,
         event: &mut EntityInteractEvent<'_>,
     ) -> Option<InteractionResult> {
+        if event.kind == "minecraft:player" {
+            let HostSide::Server(host) = host else {
+                return None;
+            };
+            let giver = host.players().acting_player()?;
+            return kit::award(host, giver, event);
+        }
         if event.kind != skis::SKIS {
             return None;
         }
@@ -199,6 +237,11 @@ impl Hooks for Mod {
             event.cancelled = true;
             return Flow::Cancel;
         }
+        if event.key == InteractionKey::Use && client::kit::holds_glass(host) {
+            event.swing_hand = false;
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
         if client::throw::holds() {
             let soft = match event.key {
                 InteractionKey::Attack => false,
@@ -262,7 +305,21 @@ impl Hooks for Mod {
     fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         if host.mod_screen() == Some(ID) {
             client::bench::draw(host, event);
+        } else {
+            client::kit::column(host, event);
         }
+    }
+
+    fn screen_mouse_button_released_pre(
+        &self,
+        _: &dyn ClientHost,
+        event: &mut ScreenMouseButtonReleasedPreEvent<'_>,
+    ) -> Flow {
+        if client::kit::let_go() {
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
+        Flow::Continue
     }
 
     fn screen_mouse_button_pressed_pre(
@@ -271,6 +328,10 @@ impl Hooks for Mod {
         event: &mut ScreenMouseButtonPressedPreEvent<'_>,
     ) -> Flow {
         if host.mod_screen() != Some(ID) {
+            if client::kit::click(host, event.screen, event.button, event.modifiers) {
+                event.cancelled = true;
+                return Flow::Cancel;
+            }
             return Flow::Continue;
         }
         client::bench::click(event.screen.mouse, event.button, event.modifiers);
@@ -308,6 +369,11 @@ impl Hooks for Mod {
     fn render_hand(&self, host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {
         if event.render.hand == Hand::Main {
             client::ski::draw_own(host, &mut *event.draw);
+            client::kit::draw_own(host, &mut *event.draw);
+        }
+        if client::kit::looks() {
+            event.cancelled = true;
+            return Flow::Cancel;
         }
         client::hand::render(host, event)
     }

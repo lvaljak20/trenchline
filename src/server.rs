@@ -15,7 +15,7 @@ use crate::engine::ballistics::{self, Rng, Stance, V3};
 use crate::engine::spec::GunSpec;
 use crate::items::{self, Gun};
 use crate::net::{self, Hit, Reload, ReloadPhase, Shoot};
-use crate::{pigeon, traps};
+use crate::{kit, pigeon, traps};
 
 const DAMAGE_TYPE: &str = "trenchline:bullet";
 /// A sound's volume over 1 is how many times 16 blocks it carries.
@@ -85,7 +85,8 @@ fn held(host: &dyn ServerHost, player: PlayerRef) -> Option<Held> {
     }
     let slot = player.selected_slot(host)?;
     let stack = living.hand_item(host, Hand::Main)?;
-    let (gun, spec) = items::fitted(&stack)?;
+    let (gun, mut spec) = items::fitted(&stack)?;
+    kit::handled(player.uuid(), &mut spec);
     Some(Held {
         slot: slot as u32,
         stack,

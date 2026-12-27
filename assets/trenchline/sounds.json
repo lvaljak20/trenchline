@@ -42,6 +42,18 @@
       }
     ]
   },
+  "kit.whistle": {
+    "subtitle": "subtitles.trenchline.whistle",
+    "sounds": [
+      "trenchline:kit/whistle"
+    ]
+  },
+  "kit.canopy": {
+    "subtitle": "subtitles.trenchline.canopy",
+    "sounds": [
+      "trenchline:kit/canopy"
+    ]
+  },
   "gun.dry_fire": {
     "subtitle": "subtitles.trenchline.gun.dry_fire",
     "sounds": [

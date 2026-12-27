@@ -74,7 +74,8 @@ pub fn hides(layer: &str) -> bool {
         "selected_item_name",
         "chat",
     ];
-    LAYERS.contains(&layer.trim_start_matches("minecraft:")) && through_scope(&state())
+    LAYERS.contains(&layer.trim_start_matches("minecraft:"))
+        && (through_scope(&state()) || super::kit::looks())
 }
 
 fn filled(rounds: u32, magazine: u32, phase: u8, count: u8, t: f64) -> f64 {
@@ -113,6 +114,7 @@ pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     if host.current_screen().is_some() {
         return;
     }
+    super::kit::draw(draw);
     let Some(seen) = seen() else { return };
     let size = draw.size();
     if seen.scope {

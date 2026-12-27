@@ -12,9 +12,11 @@ use mod_api::{
 };
 
 use super::keep::Shapes;
+use super::kit::canopy;
 use crate::grenades::CLOTHES;
 use crate::items;
-use crate::models::{Model, Part};
+use crate::kit;
+use crate::models::{KIT, Model, Part};
 use crate::skis;
 
 /// The slots with raised parts. What is on the head is an item's model already.
@@ -38,7 +40,8 @@ const OTHERS: [&str; 3] = [
 ];
 /// Ticks after which one no longer in view is forgotten.
 const FORGET: u32 = 40;
-pub const SPRITE: &str = "trenchline:entity/worn_materials";
+const CLOTH: &str = "trenchline:entity/worn_materials";
+const GEAR: &str = "trenchline:entity/kit_materials";
 /// The tint of what was just hurt.
 const HURT: u32 = 0xFF_8080;
 
@@ -46,6 +49,8 @@ pub struct Shape {
     pub model: KeptModel,
     /// Which part of the model goes with which of the body's.
     pub parts: Vec<(u32, HumanoidPart)>,
+    /// The picture it is drawn with.
+    pub sprite: &'static str,
 }
 
 /// By the ids in `CLOTHES`.
@@ -58,6 +63,8 @@ struct Wearer {
     /// The player's own id, None for anyone else.
     player: Option<u128>,
     skis: bool,
+    /// The gear to be seen on them: models in `KEPT`.
+    gear: Vec<&'static str>,
     seen: u32,
 }
 
@@ -115,6 +122,7 @@ pub fn keep(host: &mut dyn ClientHost, m: &Model) -> Option<Shape> {
     let parts = parts.filter_map(|(name, part)| Some((tree.part_index(name)?, *part)));
     Some(Shape {
         parts: parts.collect(),
+        sprite: if m.name.starts_with(KIT) { GEAR } else { CLOTH },
         model: host.keep_model(&key, &tree).ok()?,
     })
 }
@@ -137,17 +145,36 @@ pub fn tick(host: &mut dyn ClientHost) {
                 items::clothes(&living.equipment(host, slot)?)
             });
             let skis = player.is_some_and(|p| skis::on(host, Holder::Player(p)));
-            (id, clothes, skis)
+            let gear = player.map_or(Vec::new(), |p| gear(host, Holder::Player(p)));
+            (id, clothes, skis, gear)
         })
         .collect();
     let mut st = state();
     let st = st.get_or_insert_default();
-    for (id, clothes, skis) in worn {
+    for (id, clothes, skis, gear) in worn {
         if let Some(w) = st.wearers.get_mut(&id) {
             w.clothes = clothes;
             w.skis = skis;
+            w.gear = gear;
         }
     }
+}
+
+/// The models that show what a player wears besides clothes.
+fn gear(host: &mut dyn ClientHost, who: Holder) -> Vec<&'static str> {
+    const SEEN: [&str; 5] = [
+        "backpack",
+        "ammo_pouch",
+        "binoculars",
+        "parachute",
+        "dog_tag",
+    ];
+    let worn = kit::worn(host, who);
+    let medals = ["medals_1", "medals_2", "medals_3"];
+    let seen = SEEN.into_iter().filter(|id| worn.iter().any(|w| w == id));
+    let medals = kit::medals(&worn).checked_sub(1).map(|n| medals[n.min(2)]);
+    let canopy = kit::floats(host, who).then_some("canopy");
+    seen.chain(medals).chain(canopy).collect()
 }
 
 /// Whether a player in view, by the game's number, is on skis.
@@ -170,42 +197,44 @@ impl EntityRenderLayer for Clothes {
         parts: Option<&PosedParts>,
         draw: &mut dyn BlockEntityDrawContext,
     ) -> Result<(), String> {
-        let (clothes, skis) = {
+        let (clothes, skis, gear) = {
             let mut st = state();
             let st = st.get_or_insert_default();
             let now = st.ticks;
             let wearer = st.wearers.entry(entity.id).or_default();
             wearer.seen = now;
-            (wearer.clothes, wearer.skis)
+            (wearer.clothes, wearer.skis, wearer.gear.clone())
         };
         let Some(parts) = parts else {
             return Ok(());
         };
         // A child's body has other proportions.
         let living = entity.living.as_ref();
-        if clothes == [None; 3] && !skis || living.is_some_and(|l| l.is_baby) {
+        if clothes == [None; 3] && !skis && gear.is_empty() || living.is_some_and(|l| l.is_baby) {
             return Ok(());
         }
         let hurt = living.is_some_and(|l| l.has_red_overlay);
         let tint = if hurt { HURT } else { 0xFF_FFFF };
         draw.push();
         draw.model_frame();
-        for shape in clothes
+        for (id, shape) in clothes
             .iter()
             .flatten()
             .map(|i| CLOTHES[*i])
             .chain(skis.then_some("skis"))
-            .filter_map(|id| KEPT.get(id))
+            .chain(gear)
+            .filter_map(|id| Some((id, KEPT.get(id)?)))
         {
             let posed: Vec<_> = shape
                 .parts
                 .iter()
                 .map(|(index, part)| match parts.get(*part) {
+                    Some(p) if id == "canopy" => PartOverride::new(*index, canopy(p.pose), true),
                     Some(p) => PartOverride::new(*index, p.pose, true),
                     None => PartOverride::new(*index, PartPose::ZERO, false),
                 })
                 .collect();
-            draw.kept_model(shape.model, &posed, SPRITE, tint);
+            draw.kept_model(shape.model, &posed, shape.sprite, tint);
         }
         draw.pop();
         Ok(())

@@ -1,0 +1,595 @@
+{
+  "backpack": {
+    "name": "Backpack",
+    "note": "27 slots. Goes in your gear: press H to open it, or use it in your hand.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "backpack",
+    "recipe": {
+      "leather": 6,
+      "string": 2,
+      "iron_nugget": 2
+    }
+  },
+  "ammo_pouch": {
+    "name": "Ammo Pouch",
+    "note": "Goes in your gear: you reload a fifth faster.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "pouch",
+    "recipe": {
+      "leather": 3,
+      "iron_nugget": 1,
+      "string": 1
+    }
+  },
+  "binoculars": {
+    "name": "Binoculars",
+    "note": "Hold use to look far away.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "optic",
+    "recipe": {
+      "glass_pane": 4,
+      "copper_ingot": 2,
+      "leather": 1
+    }
+  },
+  "trench_periscope": {
+    "name": "Trench Periscope",
+    "note": "Hold use to look over the top without raising your head.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "optic",
+    "recipe": {
+      "planks": 2,
+      "glass_pane": 2,
+      "iron_ingot": 1
+    }
+  },
+  "parachute": {
+    "name": "Parachute",
+    "note": "Goes in your gear. Jump while you fall to open it, sneak to let go of it.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "chute",
+    "recipe": {
+      "white_wool": 6,
+      "string": 8,
+      "leather": 2
+    }
+  },
+  "dog_tag": {
+    "name": "Dog Tag",
+    "note": "Goes in your gear. If you fall, it is left behind with your name and who did it.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "tag",
+    "recipe": {
+      "iron_nugget": 3,
+      "string": 1
+    }
+  },
+  "officers_whistle": {
+    "name": "Officer's Whistle",
+    "note": "Over the top! Everyone within 24 blocks runs faster for 8 seconds.",
+    "tab": "equipment",
+    "stack": 1,
+    "recipe": {
+      "iron_ingot": 1,
+      "string": 1
+    }
+  },
+  "bandage": {
+    "name": "Bandage",
+    "note": "Heals slowly.",
+    "tab": "equipment",
+    "stack": 8,
+    "count": 4,
+    "template": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": {
+        "consume_seconds": 1.6,
+        "animation": "brush",
+        "has_consume_particles": false,
+        "sound": "minecraft:item.armor.equip_leather",
+        "on_consume_effects": [
+          {
+            "type": "minecraft:apply_effects",
+            "effects": [
+              {
+                "id": "minecraft:regeneration",
+                "duration": 120,
+                "amplifier": 1,
+                "show_particles": false,
+                "show_icon": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "recipe": {
+      "paper": 2,
+      "string": 2
+    }
+  },
+  "medkit": {
+    "name": "Medkit",
+    "note": "Heals a lot, and cures poison.",
+    "tab": "equipment",
+    "stack": 4,
+    "template": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": {
+        "consume_seconds": 3.2,
+        "animation": "brush",
+        "has_consume_particles": false,
+        "sound": "minecraft:item.armor.equip_leather",
+        "on_consume_effects": [
+          {
+            "type": "minecraft:apply_effects",
+            "effects": [
+              {
+                "id": "minecraft:instant_health",
+                "duration": 1,
+                "amplifier": 1,
+                "show_particles": false,
+                "show_icon": true
+              },
+              {
+                "id": "minecraft:regeneration",
+                "duration": 100,
+                "amplifier": 1,
+                "show_particles": false,
+                "show_icon": true
+              }
+            ]
+          },
+          {
+            "type": "minecraft:remove_effects",
+            "effects": [
+              "minecraft:poison",
+              "minecraft:wither",
+              "minecraft:blindness",
+              "minecraft:nausea"
+            ]
+          }
+        ]
+      }
+    },
+    "recipe": {
+      "leather": 2,
+      "paper": 3,
+      "string": 2,
+      "red_dye": 1,
+      "iron_nugget": 2
+    }
+  },
+  "morphine": {
+    "name": "Morphine",
+    "note": "Takes the pain for half a minute, then you feel it a little.",
+    "tab": "equipment",
+    "stack": 8,
+    "count": 2,
+    "template": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": {
+        "consume_seconds": 1.0,
+        "animation": "bow",
+        "has_consume_particles": false,
+        "sound": "minecraft:item.bottle.fill",
+        "on_consume_effects": [
+          {
+            "type": "minecraft:apply_effects",
+            "effects": [
+              {
+                "id": "minecraft:absorption",
+                "duration": 600,
+                "amplifier": 1,
+                "show_particles": false,
+                "show_icon": true
+              },
+              {
+                "id": "minecraft:resistance",
+                "duration": 600,
+                "amplifier": 0,
+                "show_particles": false,
+                "show_icon": true
+              },
+              {
+                "id": "minecraft:nausea",
+                "duration": 100,
+                "amplifier": 0,
+                "show_particles": false,
+                "show_icon": true
+              }
+            ]
+          },
+          {
+            "type": "minecraft:remove_effects",
+            "effects": [
+              "minecraft:slowness",
+              "minecraft:weakness"
+            ]
+          }
+        ]
+      }
+    },
+    "recipe": {
+      "glass_pane": 1,
+      "iron_nugget": 2,
+      "poppy": 2
+    }
+  },
+  "canteen": {
+    "name": "Canteen",
+    "note": "A drink washes gas out of your eyes. Use it on water to fill it again.",
+    "tab": "equipment",
+    "stack": 1,
+    "template": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": {
+        "consume_seconds": 1.4,
+        "animation": "drink",
+        "has_consume_particles": false,
+        "sound": "minecraft:entity.generic.drink",
+        "on_consume_effects": [
+          {
+            "type": "minecraft:remove_effects",
+            "effects": [
+              "minecraft:nausea",
+              "minecraft:blindness",
+              "minecraft:slowness"
+            ]
+          },
+          {
+            "type": "minecraft:apply_effects",
+            "effects": [
+              {
+                "id": "minecraft:regeneration",
+                "duration": 60,
+                "amplifier": 0,
+                "show_particles": false,
+                "show_icon": true
+              }
+            ]
+          }
+        ]
+      },
+      "minecraft:food": {
+        "nutrition": 1,
+        "saturation": 1.0,
+        "can_always_eat": true
+      },
+      "minecraft:use_remainder": {
+        "id": "trenchline:empty_canteen"
+      }
+    },
+    "recipe": {
+      "iron_ingot": 2,
+      "leather": 1
+    }
+  },
+  "empty_canteen": {
+    "name": "Empty Canteen",
+    "note": "Use it on water to fill it.",
+    "tab": "equipment",
+    "stack": 1,
+    "recipe": {
+      "iron_ingot": 2,
+      "leather": 1
+    }
+  },
+  "field_rations": {
+    "name": "Field Rations",
+    "note": "Tinned beef and biscuits.",
+    "tab": "equipment",
+    "stack": 16,
+    "count": 2,
+    "template": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": {
+        "consume_seconds": 1.6,
+        "animation": "eat",
+        "has_consume_particles": false,
+        "on_consume_effects": []
+      },
+      "minecraft:food": {
+        "nutrition": 10,
+        "saturation": 14.0,
+        "can_always_eat": false
+      }
+    },
+    "recipe": {
+      "iron_nugget": 4,
+      "cooked_beef": 1,
+      "wheat": 3
+    }
+  },
+  "mug_of_tea": {
+    "name": "Mug of Tea",
+    "note": "Warms you, and gets you moving again.",
+    "tab": "equipment",
+    "stack": 4,
+    "count": 2,
+    "template": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": {
+        "consume_seconds": 1.6,
+        "animation": "drink",
+        "has_consume_particles": false,
+        "sound": "minecraft:entity.generic.drink",
+        "on_consume_effects": [
+          {
+            "type": "minecraft:apply_effects",
+            "effects": [
+              {
+                "id": "minecraft:speed",
+                "duration": 600,
+                "amplifier": 0,
+                "show_particles": false,
+                "show_icon": true
+              },
+              {
+                "id": "minecraft:haste",
+                "duration": 600,
+                "amplifier": 0,
+                "show_particles": false,
+                "show_icon": true
+              }
+            ]
+          },
+          {
+            "type": "minecraft:remove_effects",
+            "effects": [
+              "minecraft:slowness",
+              "minecraft:mining_fatigue"
+            ]
+          }
+        ]
+      },
+      "minecraft:food": {
+        "nutrition": 3,
+        "saturation": 3.0,
+        "can_always_eat": true
+      }
+    },
+    "recipe": {
+      "iron_nugget": 3,
+      "dried_kelp": 1,
+      "sugar": 1
+    }
+  },
+  "trench_club": {
+    "name": "Trench Club",
+    "note": "Slow and heavy.",
+    "tab": "equipment",
+    "stack": 1,
+    "template": "minecraft:iron_sword",
+    "components": {
+      "minecraft:attribute_modifiers": [
+        {
+          "type": "minecraft:attack_damage",
+          "id": "minecraft:base_attack_damage",
+          "amount": 7,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "type": "minecraft:attack_speed",
+          "id": "minecraft:base_attack_speed",
+          "amount": -2.8,
+          "operation": "add_value",
+          "slot": "mainhand"
+        }
+      ],
+      "minecraft:max_damage": 300
+    },
+    "recipe": {
+      "planks": 2,
+      "iron_nugget": 6
+    }
+  },
+  "trench_knife": {
+    "name": "Trench Knife",
+    "note": "Quick, with a guard over the knuckles.",
+    "tab": "equipment",
+    "stack": 1,
+    "template": "minecraft:iron_sword",
+    "components": {
+      "minecraft:attribute_modifiers": [
+        {
+          "type": "minecraft:attack_damage",
+          "id": "minecraft:base_attack_damage",
+          "amount": 4,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "type": "minecraft:attack_speed",
+          "id": "minecraft:base_attack_speed",
+          "amount": -1.4,
+          "operation": "add_value",
+          "slot": "mainhand"
+        }
+      ],
+      "minecraft:max_damage": 300
+    },
+    "recipe": {
+      "iron_ingot": 1,
+      "copper_ingot": 1,
+      "leather": 1
+    }
+  },
+  "officers_sword": {
+    "name": "Officer's Sword",
+    "note": "Long and sharp.",
+    "tab": "equipment",
+    "stack": 1,
+    "template": "minecraft:iron_sword",
+    "components": {
+      "minecraft:attribute_modifiers": [
+        {
+          "type": "minecraft:attack_damage",
+          "id": "minecraft:base_attack_damage",
+          "amount": 6,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "type": "minecraft:attack_speed",
+          "id": "minecraft:base_attack_speed",
+          "amount": -2.2,
+          "operation": "add_value",
+          "slot": "mainhand"
+        }
+      ],
+      "minecraft:max_damage": 400
+    },
+    "recipe": {
+      "iron_ingot": 3,
+      "gold_ingot": 1,
+      "leather": 1
+    }
+  },
+  "digging_spade": {
+    "name": "Digging Spade",
+    "note": "Digs as well as iron, and hits hard.",
+    "tab": "equipment",
+    "stack": 1,
+    "template": "minecraft:iron_shovel",
+    "components": {
+      "minecraft:attribute_modifiers": [
+        {
+          "type": "minecraft:attack_damage",
+          "id": "minecraft:base_attack_damage",
+          "amount": 5,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "type": "minecraft:attack_speed",
+          "id": "minecraft:base_attack_speed",
+          "amount": -2.6,
+          "operation": "add_value",
+          "slot": "mainhand"
+        }
+      ],
+      "minecraft:max_damage": 400
+    },
+    "recipe": {
+      "iron_ingot": 2,
+      "stick": 1
+    }
+  },
+  "victoria_cross": {
+    "name": "Victoria Cross",
+    "note": "Use it on another player to award it. Goes in your gear, three at most.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "medal",
+    "recipe": {
+      "copper_ingot": 2,
+      "red_dye": 1,
+      "string": 1
+    }
+  },
+  "croix_de_guerre": {
+    "name": "Croix de Guerre",
+    "note": "Use it on another player to award it. Goes in your gear, three at most.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "medal",
+    "recipe": {
+      "copper_ingot": 2,
+      "green_dye": 1,
+      "string": 1
+    }
+  },
+  "st_george_cross": {
+    "name": "Cross of St. George",
+    "note": "Use it on another player to award it. Goes in your gear, three at most.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "medal",
+    "recipe": {
+      "iron_ingot": 2,
+      "orange_dye": 1,
+      "string": 1
+    }
+  },
+  "medal_of_honor": {
+    "name": "Medal of Honor",
+    "note": "Use it on another player to award it. Goes in your gear, three at most.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "medal",
+    "recipe": {
+      "gold_ingot": 2,
+      "light_blue_dye": 1,
+      "string": 1
+    }
+  },
+  "medal_of_valor": {
+    "name": "Gold Medal of Valor",
+    "note": "Use it on another player to award it. Goes in your gear, three at most.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "medal",
+    "recipe": {
+      "gold_ingot": 2,
+      "blue_dye": 1,
+      "string": 1
+    }
+  },
+  "iron_cross": {
+    "name": "Iron Cross",
+    "note": "Use it on another player to award it. Goes in your gear, three at most.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "medal",
+    "recipe": {
+      "iron_ingot": 2,
+      "black_dye": 1,
+      "string": 1
+    }
+  },
+  "bravery_medal": {
+    "name": "Medal for Bravery",
+    "note": "Use it on another player to award it. Goes in your gear, three at most.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "medal",
+    "recipe": {
+      "iron_ingot": 1,
+      "gold_ingot": 1,
+      "red_dye": 1,
+      "string": 1
+    }
+  },
+  "gold_star": {
+    "name": "Gold Star",
+    "note": "Use it on another player to award it. Goes in your gear, three at most.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "medal",
+    "recipe": {
+      "gold_ingot": 2,
+      "red_dye": 1,
+      "string": 1
+    }
+  },
+  "golden_kite": {
+    "name": "Order of the Golden Kite",
+    "note": "Use it on another player to award it. Goes in your gear, three at most.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "medal",
+    "recipe": {
+      "gold_ingot": 2,
+      "green_dye": 1,
+      "string": 1
+    }
+  }
+}

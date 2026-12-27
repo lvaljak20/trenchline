@@ -952,6 +952,606 @@ pub static RECIPES: &[Recipe] = &[
         ],
     },
     Recipe {
+        result: "backpack",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:iron_nugget"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "ammo_pouch",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:iron_nugget"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "binoculars",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:glass_pane"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "trench_periscope",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &[
+                    "minecraft:oak_planks",
+                    "minecraft:spruce_planks",
+                    "minecraft:birch_planks",
+                    "minecraft:jungle_planks",
+                    "minecraft:acacia_planks",
+                    "minecraft:dark_oak_planks",
+                    "minecraft:mangrove_planks",
+                    "minecraft:cherry_planks",
+                    "minecraft:pale_oak_planks",
+                    "minecraft:bamboo_planks",
+                    "minecraft:crimson_planks",
+                    "minecraft:warped_planks",
+                ],
+                group: Some("planks"),
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:glass_pane"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "parachute",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:white_wool"],
+                group: None,
+                count: 6,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 8,
+            },
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "dog_tag",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_nugget"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "officers_whistle",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "bandage",
+        count: 4,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:paper"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "medkit",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:paper"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:red_dye"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:iron_nugget"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "morphine",
+        count: 2,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:glass_pane"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:iron_nugget"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:poppy"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "canteen",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "empty_canteen",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "field_rations",
+        count: 2,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_nugget"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &["minecraft:cooked_beef"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:wheat"],
+                group: None,
+                count: 3,
+            },
+        ],
+    },
+    Recipe {
+        result: "mug_of_tea",
+        count: 2,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_nugget"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:dried_kelp"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:sugar"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "trench_club",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &[
+                    "minecraft:oak_planks",
+                    "minecraft:spruce_planks",
+                    "minecraft:birch_planks",
+                    "minecraft:jungle_planks",
+                    "minecraft:acacia_planks",
+                    "minecraft:dark_oak_planks",
+                    "minecraft:mangrove_planks",
+                    "minecraft:cherry_planks",
+                    "minecraft:pale_oak_planks",
+                    "minecraft:bamboo_planks",
+                    "minecraft:crimson_planks",
+                    "minecraft:warped_planks",
+                ],
+                group: Some("planks"),
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:iron_nugget"],
+                group: None,
+                count: 6,
+            },
+        ],
+    },
+    Recipe {
+        result: "trench_knife",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "officers_sword",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:gold_ingot"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "digging_spade",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:stick"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "victoria_cross",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:red_dye"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "croix_de_guerre",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:green_dye"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "st_george_cross",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:orange_dye"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "medal_of_honor",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:gold_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:light_blue_dye"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "medal_of_valor",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:gold_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:blue_dye"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "iron_cross",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:black_dye"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "bravery_medal",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:gold_ingot"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:red_dye"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "gold_star",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:gold_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:red_dye"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
+        result: "golden_kite",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:gold_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:green_dye"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
         result: "ghillie_woodland_hood",
         count: 1,
         tab: 2,

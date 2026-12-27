@@ -5,6 +5,11 @@ where it lies on the gun, so they line up from one part to the next, as if the g
 one block. The light is painted in here because the game's own would leave the sides too dark.
 """
 
+import functools
+import hashlib
+import os
+from pathlib import Path
+
 import numpy as np
 from PIL import Image
 
@@ -136,7 +141,9 @@ def camouflage(name, tall, wide, size=5):
     return out
 
 
+@functools.lru_cache(None)
 def texture():
+    """Every material's tiles. Not to be changed: it is made once."""
     rng = np.random.default_rng(1914)
     out = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
     out[..., 3] = 255
@@ -290,7 +297,28 @@ def glow(mats, pts, nrm, sky):
     return out
 
 
+CACHE = Path(__file__).parent.parent / "target/baked"
+
+
 def bake(faces, around=(), density=DENSITY, corner=CORNER, lit=True):
+    """As `worked_out`, or as it was worked out before from the very same faces by this same file."""
+    key = hashlib.sha256(Path(__file__).read_bytes())
+    key.update(repr((density, corner, lit, len(faces), [m for m, _, _ in [*faces, *around]])).encode())
+    for _, q, n in [*faces, *around]:
+        key.update(np.asarray(q, float).tobytes() + np.asarray(n, float).tobytes())
+    path = CACHE / f"{key.hexdigest()}.npz"
+    if path.exists():
+        with np.load(path) as old:
+            return old["pts"], old["uv"]
+    pts, uv = worked_out(faces, around, density, corner, lit)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    part = path.with_suffix(f".{os.getpid()}.npz")
+    np.savez(part, pts=pts, uv=uv)
+    os.replace(part, path)
+    return pts, uv
+
+
+def worked_out(faces, around, density, corner, lit):
     """The faces with a place in the texture for each corner: (corners, uv), uv from 0 to 1."""
     mats = np.array([ORDER.index(m) for m, _, _ in faces])
     pts = np.stack([q for _, q, _ in faces])

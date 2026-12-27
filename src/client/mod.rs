@@ -6,6 +6,7 @@ pub mod guns;
 pub mod hand;
 pub mod hud;
 pub mod keep;
+pub mod kit;
 pub mod ski;
 pub mod throw;
 pub mod worn;
@@ -124,6 +125,7 @@ fn state() -> MutexGuard<'static, State> {
 
 pub fn register(r: &mut dyn Registrar) {
     ski::register(r);
+    kit::register(r);
     r.register_key_mapping(
         KeyRegistration::new(RELOAD_KEY, "key.keyboard.r").label("key.trenchline.reload"),
     );
@@ -166,7 +168,10 @@ struct InHand {
 fn gun_in_hand(host: &dyn ClientHost) -> Option<InHand> {
     let player = host.local_player()?;
     let stack = LivingRef::new(player.entity()).hand_item(host, Hand::Main)?;
-    let (gun, spec) = items::fitted(&stack)?;
+    let (gun, mut spec) = items::fitted(&stack)?;
+    if kit::has_pouch() {
+        crate::kit::quicker(&mut spec);
+    }
     Some(InHand {
         player,
         slot: player.selected_slot(host)?,
@@ -183,6 +188,7 @@ pub fn tick(host: &mut dyn ClientHost) {
     keep::tick(host);
     bench::tick(host);
     throw::tick(host);
+    kit::tick(host);
     worn::tick(host);
     guns::tick(host);
     let Some(InHand {
@@ -323,6 +329,7 @@ pub fn tick(host: &mut dyn ClientHost) {
 pub fn frame(host: &mut dyn ClientHost) {
     let clock = host.millis();
     ski::steer(host, clock);
+    kit::frame(clock);
     let paused = host.is_paused();
     let mut sounds: Vec<(String, f32)> = Vec::new();
     let mut shoot = None;
@@ -498,13 +505,15 @@ fn zoom(st: &State) -> f64 {
 /// Divides the field of view and the mouse's speed.
 pub fn current_zoom() -> f64 {
     let st = state();
-    if st.aim == 0.0 { 1.0 } else { zoom(&st) }
+    let gun = if st.aim == 0.0 { 1.0 } else { zoom(&st) };
+    drop(st);
+    gun * kit::zoom()
 }
 
 pub fn hides_crosshair() -> bool {
     let st = state();
     // It has its own (`hud`).
-    st.held.is_some()
+    st.held.is_some() || kit::looks()
 }
 
 /// The name of the gun in hand.

@@ -122,7 +122,7 @@ mod tests {
             if let Effect::Blast { damage, radius } = g.effect {
                 assert!(damage > 0.0 && radius > 0.0);
                 // Gravity 0.04 and drag 0.98 a tick, as the game has it for items, thrown at 45 degrees.
-                let mut v = throw(g.speed, false, [0.0, 0.7071, 0.7071], [0.0; 3]);
+                let mut v = throw(g.speed, false, [0.0, 0.707, 0.707], [0.0; 3]);
                 let mut at = [1.5, 0.0];
                 while at[0] > 0.0 {
                     v[1] -= 0.04;

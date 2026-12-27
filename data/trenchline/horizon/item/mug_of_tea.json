@@ -1,0 +1,45 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 4,
+  "components": {
+    "minecraft:consumable": {
+      "consume_seconds": 1.6,
+      "animation": "drink",
+      "has_consume_particles": false,
+      "sound": "minecraft:entity.generic.drink",
+      "on_consume_effects": [
+        {
+          "type": "minecraft:apply_effects",
+          "effects": [
+            {
+              "id": "minecraft:speed",
+              "duration": 600,
+              "amplifier": 0,
+              "show_particles": false,
+              "show_icon": true
+            },
+            {
+              "id": "minecraft:haste",
+              "duration": 600,
+              "amplifier": 0,
+              "show_particles": false,
+              "show_icon": true
+            }
+          ]
+        },
+        {
+          "type": "minecraft:remove_effects",
+          "effects": [
+            "minecraft:slowness",
+            "minecraft:mining_fatigue"
+          ]
+        }
+      ]
+    },
+    "minecraft:food": {
+      "nutrition": 3,
+      "saturation": 3.0,
+      "can_always_eat": true
+    }
+  }
+}

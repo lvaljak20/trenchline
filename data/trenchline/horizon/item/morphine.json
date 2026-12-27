@@ -1,0 +1,47 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 8,
+  "components": {
+    "minecraft:consumable": {
+      "consume_seconds": 1.0,
+      "animation": "bow",
+      "has_consume_particles": false,
+      "sound": "minecraft:item.bottle.fill",
+      "on_consume_effects": [
+        {
+          "type": "minecraft:apply_effects",
+          "effects": [
+            {
+              "id": "minecraft:absorption",
+              "duration": 600,
+              "amplifier": 1,
+              "show_particles": false,
+              "show_icon": true
+            },
+            {
+              "id": "minecraft:resistance",
+              "duration": 600,
+              "amplifier": 0,
+              "show_particles": false,
+              "show_icon": true
+            },
+            {
+              "id": "minecraft:nausea",
+              "duration": 100,
+              "amplifier": 0,
+              "show_particles": false,
+              "show_icon": true
+            }
+          ]
+        },
+        {
+          "type": "minecraft:remove_effects",
+          "effects": [
+            "minecraft:slowness",
+            "minecraft:weakness"
+          ]
+        }
+      ]
+    }
+  }
+}

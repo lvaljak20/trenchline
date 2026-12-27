@@ -53,6 +53,7 @@ struct Flight {
     items: Vec<Compound>,
 }
 
+#[allow(clippy::ptr_arg)] // The codec hands over exactly what is kept.
 fn encode(flights: &Vec<Flight>) -> Result<Compound, AttachmentError> {
     let one = |f: &Flight| {
         let mut c = Compound::default();

@@ -1,0 +1,42 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 4,
+  "components": {
+    "minecraft:consumable": {
+      "consume_seconds": 3.2,
+      "animation": "brush",
+      "has_consume_particles": false,
+      "sound": "minecraft:item.armor.equip_leather",
+      "on_consume_effects": [
+        {
+          "type": "minecraft:apply_effects",
+          "effects": [
+            {
+              "id": "minecraft:instant_health",
+              "duration": 1,
+              "amplifier": 1,
+              "show_particles": false,
+              "show_icon": true
+            },
+            {
+              "id": "minecraft:regeneration",
+              "duration": 100,
+              "amplifier": 1,
+              "show_particles": false,
+              "show_icon": true
+            }
+          ]
+        },
+        {
+          "type": "minecraft:remove_effects",
+          "effects": [
+            "minecraft:poison",
+            "minecraft:wither",
+            "minecraft:blindness",
+            "minecraft:nausea"
+          ]
+        }
+      ]
+    }
+  }
+}

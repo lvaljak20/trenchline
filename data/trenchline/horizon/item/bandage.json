@@ -1,0 +1,26 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 8,
+  "components": {
+    "minecraft:consumable": {
+      "consume_seconds": 1.6,
+      "animation": "brush",
+      "has_consume_particles": false,
+      "sound": "minecraft:item.armor.equip_leather",
+      "on_consume_effects": [
+        {
+          "type": "minecraft:apply_effects",
+          "effects": [
+            {
+              "id": "minecraft:regeneration",
+              "duration": 120,
+              "amplifier": 1,
+              "show_particles": false,
+              "show_icon": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

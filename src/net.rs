@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 
 use mod_api::{IPayloadContext, PayloadCodec, PayloadId, Registrar, ToClient, ToServer};
 
-use crate::{artillery, bench, client, server, thrown};
+use crate::{artillery, bench, client, kit, server, thrown};
 
 /// The gun in `slot` was taken in hand, so its draw time starts.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -97,6 +97,29 @@ pub struct Fit {
     pub on: bool,
 }
 
+/// Open the window with what the player wears.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct OpenGear {
+    /// The backpack instead, if there is one.
+    pub pack: bool,
+}
+
+/// A click on a slot of the gear beside the inventory.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct GearClick {
+    pub slot: u8,
+    pub right: bool,
+    pub shift: bool,
+    /// `slot` is one of the inventory instead, and what is there is to be worn.
+    pub from_inventory: bool,
+}
+
+/// Open the parachute, or let go of it.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Chute {
+    pub open: bool,
+}
+
 /// This player opened a bench.
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct Open {
@@ -152,6 +175,9 @@ pub struct Channels {
     pub craft: ToServer<Craft>,
     pub fit: ToServer<Fit>,
     pub work_gun: ToServer<WorkGun>,
+    pub gear: ToServer<OpenGear>,
+    pub gear_click: ToServer<GearClick>,
+    pub chute: ToServer<Chute>,
     pub crew: ToClient<Crew>,
     pub open: ToClient<Open>,
     pub hit: ToClient<Hit>,
@@ -174,10 +200,10 @@ pub fn register(r: &mut dyn Registrar) {
         act(host, player);
         Ok(())
     }
-    let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID).into());
+    let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("5");
+    let mut v = payloads.registrar("6");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -214,6 +240,15 @@ pub fn register(r: &mut dyn Registrar) {
             false => artillery::fire(host, player),
         })
     });
+    let gear = v.play_to_server_typed::<OpenGear>(id("gear"), |m, cx| {
+        on_server(cx, |host, player| kit::open(host, player, m.pack))
+    });
+    let gear_click = v.play_to_server_typed::<GearClick>(id("gear_click"), |m, cx| {
+        on_server(cx, |_, player| kit::asked(player, m))
+    });
+    let chute = v.play_to_server_typed::<Chute>(id("chute"), |m, cx| {
+        on_server(cx, |_, player| kit::pulled(player, m.open))
+    });
     let crew = v.play_to_client_typed::<Crew>(id("crew"), |m, _| {
         client::guns::on_crew(m.on);
         Ok(())
@@ -242,6 +277,9 @@ pub fn register(r: &mut dyn Registrar) {
         craft,
         fit,
         work_gun,
+        gear,
+        gear_click,
+        chute,
         crew,
         open,
         hit,

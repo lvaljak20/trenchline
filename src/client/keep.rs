@@ -9,7 +9,7 @@ use std::sync::{LazyLock, OnceLock};
 use mod_api::ClientHost;
 
 use super::{guns, hand, worn};
-use crate::models::{ALL, GEAR, Model, PLACED, WORN};
+use crate::models::{ALL, GEAR, KIT, Model, PLACED, WORN};
 
 /// Faces to hand over in a tick, give or take a model.
 const FACES: usize = 400;
@@ -39,7 +39,7 @@ impl<T> Shapes<T> {
 
 /// How a model's name begins, and the rest of it.
 fn kind(m: &'static Model) -> (&'static str, &'static str) {
-    [GEAR, WORN, PLACED]
+    [GEAR, WORN, PLACED, KIT]
         .into_iter()
         .find_map(|k| Some((k, m.name.strip_prefix(k)?)))
         .unwrap_or(("", &m.name))
@@ -68,7 +68,7 @@ pub fn tick(host: &mut dyn ClientHost) {
     for m in models {
         match kind(m) {
             (GEAR, _) => {}
-            (WORN, id) => worn::KEPT.set(id, worn::keep(host, m)),
+            (WORN | KIT, id) => worn::KEPT.set(id, worn::keep(host, m)),
             (PLACED, id) => guns::KEPT.set(id, guns::keep(host, m)),
             (_, id) => hand::KEPT.set(id, hand::keep(host, m)),
         }

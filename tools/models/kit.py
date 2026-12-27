@@ -1,0 +1,202 @@
+"""What a soldier carries besides a gun: `ITEMS` as they lie in the hand, `WORN` on the body, in the
+frame of `uniform`."""
+
+import numpy as np
+
+from .gear import box, upright_round
+from .parts import *
+from .uniform import b, pair, slanted
+
+
+def backpack():
+    return (
+        box("canvas", -3.4, -3.8, -1.9, 3.4, 3.4, 1.9) + box("webbing", -3.6, 1.0, -2.1, 3.6, 3.8, 2.1)
+        + box("khaki", -3.7, 3.8, -1.5, 3.7, 5.6, 1.5) + box("leather", -2.4, -0.6, -2.3, -1.6, 3.9, -2.0) + box("leather", 1.6, -0.6, -2.3, 2.4, 3.9, -2.0)
+        + box("brass", -2.5, -0.2, -2.45, -1.5, 0.5, -2.2) + box("brass", 1.5, -0.2, -2.45, 2.5, 0.5, -2.2)
+    )
+
+
+def pouch():
+    one = lambda x: box("leather", x, -1.8, -0.9, x + 2.2, 1.6, 0.9) + box("riding_leather", x - 0.1, 0.4, -1.1, x + 2.3, 1.9, 1.0) + box("brass", x + 0.8, 0.1, -1.25, x + 1.4, 0.7, -1.0)
+    return one(-3.6) + one(-1.1) + one(1.4) + box("riding_leather", -4.4, 0.9, 0.9, 4.4, 1.7, 1.2)
+
+
+def binoculars():
+    side = []
+    for s in (-1, 1):
+        side += moved(lathe("smooth_black", [(-2.6, 1.15), (-1.0, 1.15), (0.2, 0.75), (1.6, 0.75), (1.7, 0.9), (2.2, 0.9)], sides=12), (s * 1.35, 0, 0))
+        side += moved(lathe("smooth_brass", [(-2.75, 1.2), (-2.45, 1.2)], sides=12), (s * 1.35, 0, 0)) + moved(lathe("lens", [(-2.78, 0.95), (-2.74, 0.95)], sides=12), (s * 1.35, 0, 0))
+    return side + box("black", -0.7, -0.3, -0.6, 0.7, 0.3, 1.0)
+
+
+def periscope():
+    return (
+        box("wood_dark", -0.9, -5.0, -0.9, 0.9, 5.0, 0.9) + box("helmet_green", -1.05, 3.0, -1.05, 1.05, 5.2, 1.05) + box("helmet_green", -1.05, -5.2, -1.05, 1.05, -3.2, 1.05)
+        + box("glass", -0.7, 3.4, -1.15, 0.7, 4.8, -1.0) + box("glass", -0.7, -4.8, 1.0, 0.7, -3.4, 1.15) + box("wood", -0.35, -7.6, -0.35, 0.35, -5.2, 0.35)
+    )
+
+
+def parachute():
+    return box("canvas", -2.8, -2.4, -1.6, 2.8, 2.4, 1.6) + box("webbing", -3.0, -0.4, -1.8, 3.0, 0.4, 1.8) + box("webbing", -0.4, -2.6, -1.8, 0.4, 2.6, 1.8) + sweep("red", [(2.9, 1.0, 0), (3.8, 0.6, 0), (3.8, -0.6, 0), (2.9, -1.0, 0)], 0.16)
+
+
+def tag():
+    one = lambda x, y, z: box("steel", x - 1.0, y - 1.5, z, x + 1.0, y + 1.5, z + 0.18) + box("black", x - 0.7, y - 0.5, z - 0.04, x + 0.7, y - 0.2, z) + box("black", x - 0.7, y + 0.2, z - 0.04, x + 0.7, y + 0.5, z)
+    return one(-0.5, -1.2, 0.1) + one(0.6, -1.6, -0.2) + sweep("steel", [(0, 0.0, 0), (-1.6, 2.4, 0), (-1.0, 4.2, 0), (1.0, 4.2, 0), (1.6, 2.4, 0), (0, 0.0, 0)], 0.09)
+
+
+def whistle():
+    return turned(lathe("smooth_steel", [(-0.55, 1.15), (0.55, 1.15)], sides=12), "y", 90) + box("steel", -0.55, 0.45, -3.2, 0.55, 1.15, 0.2) + box("bore", -0.3, 0.9, -1.2, 0.3, 1.2, -0.7) + sweep("steel", [(0, -1.0, 0.8), (0, -1.6, 1.4), (0, -1.0, 1.9), (0, -0.5, 1.2)], 0.09)
+
+
+def bandage():
+    roll = turned(lathe("white_cloth", [(-1.1, 1.5), (1.1, 1.5)], sides=8), "y", 90)
+    return roll + box("canvas", -1.15, -0.4, -0.4, 1.15, 0.4, 0.4) + box("white_cloth", -1.05, -1.75, -0.2, 1.05, -1.4, 2.6)
+
+
+def cross(material, x, y, z, long, wide):
+    return box(material, x - long, y - wide, z - 0.06, x + long, y + wide, z) + box(material, x - wide, y - long, z - 0.06, x + wide, y + long, z)
+
+
+def medkit():
+    return box("canvas", -3.4, -2.3, -1.2, 3.4, 2.0, 1.2) + box("webbing", -3.5, 0.9, -1.35, 3.5, 2.2, 1.35) + box("white", -1.3, -1.7, -1.3, 1.3, 0.8, -1.2) + cross("red", 0, -0.45, -1.3, 1.0, 0.33) + sweep("leather", [(-1.4, 2.1, 0), (-1.2, 3.1, 0), (1.2, 3.1, 0), (1.4, 2.1, 0)], 0.2)
+
+
+def morphine():
+    return upright_round("glass", [(-1.4, 0.55), (1.3, 0.55)]) + upright_round("steel", [(1.3, 0.62), (1.7, 0.62)]) + upright_round("steel", [(-1.8, 0.35), (-1.4, 0.55)]) + upright_round("steel", [(-3.4, 0.08), (-1.8, 0.08)]) + upright_round("steel", [(1.7, 0.18), (2.7, 0.18)]) + upright_round("steel", [(2.6, 0.7), (2.9, 0.7)]) + upright_round("white", [(-0.2, 0.58), (0.7, 0.58)])
+
+
+def canteen(cloth="khaki"):
+    return upright_round(cloth, [(-2.4, 1.6), (-2.0, 2.0), (1.0, 2.0), (1.8, 1.0)]) + upright_round("steel", [(1.8, 0.55), (2.4, 0.55)]) + upright_round("brass" if cloth == "khaki" else "black", [(2.4, 0.7), (3.1, 0.7)]) + box("leather", -2.1, -0.4, -2.1, 2.1, 0.1, 2.1)
+
+
+def rations():
+    return upright_round("steel", [(-1.8, 1.7), (0.4, 1.7)]) + upright_round("smooth_brass", [(-1.2, 1.74), (-0.2, 1.74)]) + moved(turned(upright_round("steel", [(0, 1.6), (0.14, 1.6)]), "z", 35), (1.0, 1.1, 0)) + upright_round("red", [(0.4, 1.4), (0.5, 1.4)]) + box("ski_wood", -3.6, -1.8, -1.2, -1.9, -1.3, 1.2) + box("ski_wood", -3.5, -1.3, -1.1, -2.0, -0.8, 1.1)
+
+
+def tea():
+    return hollow_cup("steel") + sweep("steel", [(1.5, 0.9, 0), (2.5, 0.7, 0), (2.5, -0.7, 0), (1.5, -0.9, 0)], 0.2)
+
+
+def hollow_cup(material):
+    return upright_round(material, [(-1.6, 1.45), (1.5, 1.6)]) + upright_round("leather", [(1.5, 1.35), (1.53, 1.35)])
+
+
+def club():
+    spikes = [f for y in (3.4, 4.6, 5.8) for s in (-1, 1) for f in box("steel", *sorted((s * 1.0, s * 1.7))[:1], y - 0.2, -0.2, sorted((s * 1.0, s * 1.7))[1], y + 0.2, 0.2) + box("steel", -0.2, y - 0.2, sorted((s * 1.0, s * 1.7))[0], 0.2, y + 0.2, sorted((s * 1.0, s * 1.7))[1])]
+    return upright_round("wood", [(-6.0, 0.55), (1.8, 0.6), (2.6, 1.05), (6.8, 1.1)]) + upright_round("steel", [(2.7, 1.15), (3.0, 1.15)]) + upright_round("steel", [(6.2, 1.18), (6.6, 1.18)]) + upright_round("leather", [(-5.6, 0.62), (-3.2, 0.62)]) + spikes
+
+
+def knife():
+    guard = [f for y in (-3.3, -2.2, -1.1, 0.0) for f in box("brass", -0.3, y - 0.5, -1.7, 0.3, y + 0.3, -1.0)]
+    return plate("steel", [(-0.7, 0.8), (0.7, 0.8), (0.6, 5.0), (0.0, 6.6), (-0.7, 5.2)], 0.14) + box("wood_dark", -0.4, -3.6, -0.6, 0.4, 0.5, 0.6) + box("brass", -0.45, 0.4, -1.7, 0.45, 0.9, 1.0) + box("brass", -0.3, -4.0, -1.7, 0.3, -3.5, 0.7) + guard
+
+
+def sword():
+    return plate("steel", [(-0.5, 0.8), (0.5, 0.8), (0.4, 10.5), (-0.1, 12.0), (-0.5, 10.8)], 0.13) + box("black", -0.4, -3.2, -0.5, 0.4, 0.5, 0.5) + box("gold", -0.8, 0.4, -1.5, 0.8, 0.85, 1.0) + sweep("gold", [(0, 0.5, -1.4), (0, -1.0, -1.7), (0, -2.6, -1.2), (0, -3.4, -0.2)], 0.2) + box("gold", -0.5, -3.8, -0.6, 0.5, -3.1, 0.6)
+
+
+def spade():
+    return upright_round("wood", [(-6.2, 0.45), (2.4, 0.45)]) + box("wood", -1.4, -6.8, -0.4, 1.4, -6.1, 0.4) + turned(plate("steel", [(-1.7, 2.2), (1.7, 2.2), (1.7, 5.6), (0.9, 6.8), (-0.9, 6.8), (-1.7, 5.6)], 0.16), "y", 90) + box("steel", -0.6, 1.4, -0.55, 0.6, 3.4, 0.55)
+
+
+# ribbon, its stripe, the metal and the shape
+MEDALS = {
+    "victoria_cross": ("maroon", "maroon", "copper", "cross"),
+    "croix_de_guerre": ("signal_green", "red", "brass", "cross"),
+    "st_george_cross": ("flame", "black", "steel", "cross"),
+    "medal_of_honor": ("beret_blue", "beret_blue", "gold", "star"),
+    "medal_of_valor": ("tank_blue", "tank_blue", "gold", "disc"),
+    "iron_cross": ("black", "white", "black", "edged"),
+    "bravery_medal": ("red", "white", "steel", "disc"),
+    "gold_star": ("red", "red", "gold", "star"),
+    "golden_kite": ("signal_green", "white", "gold", "star"),
+}
+
+
+def medal(ribbon, stripe, metal, shape):
+    out = box(ribbon, -1.3, 0.6, -0.12, 1.3, 4.0, 0.12) + box(stripe, -0.35, 0.58, -0.16, 0.35, 4.02, 0.16) + box("steel", -1.5, 3.8, -0.2, 1.5, 4.3, 0.2)
+    z = -0.2
+    if shape in ("cross", "edged"):
+        arm = lambda m, long, wide, z: [f for a in range(4) for f in turned(turned(plate(m, [(0.0, 0.25), (long, wide), (long, -wide), (0.0, -0.25)], 0.16), "y", 90), "z", 90 * a)]
+        out += moved(arm("steel" if shape == "edged" else metal, 2.2, 1.15, z), (0, -1.5, 0))
+        if shape == "edged":
+            out += moved([(m, q * (1, 1, 1.5), n) for m, q, n in arm("black", 1.95, 0.9, z)], (0, -1.5, 0))
+    elif shape == "star":
+        tips = [(np.sin(i * np.pi / 5) * (2.2 if i % 2 == 0 else 0.95), np.cos(i * np.pi / 5) * (2.2 if i % 2 == 0 else 0.95)) for i in range(10)]
+        out += moved(turned(plate(metal, tips, 0.18), "y", 90), (0, -1.5, 0))
+    else:
+        out += moved(lathe(metal, [(-0.18, 1.7), (0.18, 1.7)], sides=12), (0, -1.4, 0))
+    return out
+
+
+ITEMS = {
+    "backpack": backpack(),
+    "ammo_pouch": pouch(),
+    "binoculars": binoculars(),
+    "trench_periscope": periscope(),
+    "parachute": parachute(),
+    "dog_tag": tag(),
+    "officers_whistle": whistle(),
+    "bandage": bandage(),
+    "medkit": medkit(),
+    "morphine": morphine(),
+    "canteen": canteen(),
+    "empty_canteen": canteen("feldgrau"),
+    "field_rations": rations(),
+    "mug_of_tea": tea(),
+    "trench_club": club(),
+    "trench_knife": knife(),
+    "officers_sword": sword(),
+    "digging_spade": spade(),
+    **{k: medal(*v) for k, v in MEDALS.items()},
+}
+
+# How an icon is turned: from the front unless it is long.
+TURNS = (
+    {k: (0, 0, -45) for k in ("trench_club", "trench_knife", "officers_sword", "digging_spade", "morphine")}
+    | {k: (180, 0, 0) for k in (*MEDALS, "dog_tag")}
+    | {k: (160, 20, 0) for k in ("backpack", "medkit", "ammo_pouch")}
+    | {"binoculars": (40, 150, 0), "officers_whistle": (20, 60, 0)}
+)
+
+
+# ---------------------------------------------------------------- on the body
+
+
+def chest_medals(n):
+    out = []
+    for i, (ribbon, metal) in enumerate((("red", "gold"), ("beret_blue", "steel"), ("signal_green", "brass"))[:n]):
+        x = 1.0 + i * 1.35
+        out += b(ribbon, x, 2.0, -3.75, x + 1.0, 3.3, -3.4) + b(metal, x + 0.05, 3.3, -3.85, x + 0.95, 4.2, -3.4)
+    return out
+
+
+CANOPY = 2.5
+
+
+def canopy():
+    """The dome over the wearer's head, open below, and its lines."""
+    rings_ = [(0.0, 40.0), (7.0, 36.0), (13.0, 27.0), (17.0, 14.0), (18.5, 3.0)]
+    dome = lathe("white_cloth", [(-y, r) for y, r in rings_], cap=(False, True), sides=12)
+    dome += [(m, q * 0.99, -n) for m, q, n in lathe("canvas", [(-y, r) for y, r in rings_], cap=(False, True), sides=12)]
+    out = moved(turned(dome, "x", 90), (0, 56, 0))
+    for i in range(12):
+        a = np.pi / 6 * i + np.pi / 12
+        s = -1 if np.cos(a) < 0 else 1
+        out += sweep("canvas", [(s * 4.0, 0.5, 0.0), (39.0 * np.cos(a), 56.2, 39.0 * np.sin(a))], 0.16)
+    # A model reaches 32 at most: src/client/worn.rs draws this one as many times larger.
+    return [(m, q / CANOPY, n) for m, q, n in out]
+
+
+WORN = {
+    "backpack": b("canvas", -4.2, -0.2, 3.0, 4.2, 8.8, 6.6) + b("webbing", -4.4, -0.4, 3.0, 4.4, 3.4, 6.9) + b("khaki", -4.7, -2.6, 3.2, 4.7, -0.3, 5.6) + pair("leather", 1.8, 2.6, 6.8, 2.8, 5.6, 7.15) + pair("brass", 1.7, 4.6, 7.0, 2.9, 5.4, 7.3) + pair("leather", 2.6, -1.3, -3.5, 3.9, 7.4, -3.1) + pair("leather", 2.6, -1.5, -3.5, 3.9, -1.0, 3.2),
+    "ammo_pouch": pair("riding_leather", 1.0, 8.6, -5.2, 2.9, 11.6, -3.2) + pair("riding_leather", 3.0, 8.6, -5.2, 4.9, 11.6, -3.2) + pair("leather", 0.9, 8.4, -5.4, 5.0, 9.6, -3.2) + pair("brass", 1.7, 9.5, -5.55, 2.2, 10.0, -5.2) + pair("brass", 3.7, 9.5, -5.55, 4.2, 10.0, -5.2),
+    "binoculars": pair("black", 0.35, 4.6, -5.4, 1.9, 7.4, -3.7) + pair("steel", 0.25, 7.2, -5.5, 2.0, 7.7, -3.6) + b("black", -0.5, 5.2, -5.0, 0.5, 6.2, -4.0) + slanted("black_leather", -3.0, -1.0, -1.1, 5.0, 3.35, 3.65, 0.5) + slanted("black_leather", 3.0, -1.0, 1.1, 5.0, 3.35, 3.65, 0.5),
+    "parachute": b("canvas", -4.4, 9.0, 3.0, 4.4, 13.2, 6.4) + b("webbing", -4.55, 10.6, 3.0, 4.55, 11.4, 6.6) + pair("webbing", 3.9, -1.2, -3.55, 4.9, 11.0, -3.1) + b("webbing", -4.8, 4.0, -3.6, 4.8, 4.8, -3.1) + b("steel", -0.6, 3.8, -3.8, 0.6, 5.0, -3.4),
+    "dog_tag": b("steel", -0.6, 2.4, -3.75, 0.5, 3.9, -3.4) + slanted("steel", -1.6, -1.0, -0.1, 2.5, 3.3, 3.5, 0.18) + slanted("steel", 1.6, -1.0, 0.0, 2.5, 3.3, 3.5, 0.18),
+    "medals_1": chest_medals(1),
+    "medals_2": chest_medals(2),
+    "medals_3": chest_medals(3),
+    "canopy": canopy(),
+}

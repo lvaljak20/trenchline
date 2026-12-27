@@ -227,7 +227,7 @@ fn draw_pair(draw: &mut dyn BlockEntityDrawContext) {
         .collect();
     draw.scale([-1.0, -1.0, 1.0]);
     draw.translate([0.0, -1.5, 0.0]);
-    draw.kept_model(shape.model, &posed, worn::SPRITE, 0xFF_FFFF);
+    draw.kept_model(shape.model, &posed, shape.sprite, 0xFF_FFFF);
 }
 
 /// The player's own skis, seen when looking down.

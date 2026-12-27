@@ -24,8 +24,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import bake  # noqa: E402
 import cloth  # noqa: E402
 import sounds  # noqa: E402
+import synth  # noqa: E402
 from models import artillery as placed
-from models import gear as shapes, spent, uniform, ww2 as later  # noqa: E402
+from models import gear as shapes, kit, spent, uniform, ww2 as later  # noqa: E402
 import artillery
 import trench  # noqa: E402
 from models.attachments import HEIGHTS, MODELS as ATTACHMENT_MODELS  # noqa: E402
@@ -71,12 +72,17 @@ def bake_all(name):
         return {"all": bake.bake(spent.PIECES[name.removeprefix("spent_")])}
     if name.startswith("worn_"):
         return {k: bake.bake(v, **bake.UNIFORM) for k, v in raised()[name.removeprefix("worn_")].items()}
+    if name.startswith("kit_"):
+        density = 0.25 if name == "kit_canopy" else 1.5
+        return {"body": bake.bake(kit.WORN[name.removeprefix("kit_")], **(bake.UNIFORM | {"density": density}))}
     if name.startswith("placed_"):
         return {k: bake.bake(v, **bake.PLACED) for k, v in placed.PIECES[name.removeprefix("placed_")][0]().items()}
     if name.startswith("gear_"):
         name = name.removeprefix("gear_")
         if name in SHELLS:
             return {"all": bake.bake(placed.shell(SHELLS[name]["class"], SHELLS[name]["fill"]))}
+        if name in kit.ITEMS:
+            return {"all": bake.bake(kit.ITEMS[name])}
         if name in shapes.GRENADES:
             return {"all": bake.bake(shapes.GRENADES[name])}
         if name == "flare_pistol":
@@ -104,7 +110,7 @@ def aimed(name, parts):
 
 def kind(name):
     """Which texture a model is drawn with: each kind has its own, or one would be too large."""
-    return next((k for k in ("gear", "worn", "placed") if name.startswith(k + "_")), "gun")
+    return next((k for k in ("gear", "worn", "placed", "kit") if name.startswith(k + "_")), "gun")
 
 
 def item_model(names, display, at=(0, 0, 0)):
@@ -311,7 +317,7 @@ def read_guns():
     categories = json.loads((folder / "categories.json").read_text("utf-8"))
     guns = []
     for path in sorted(folder.glob("*.json")):
-        if path.name not in ("categories.json", "attachments.json", "ammo.json", "grenades.json", "gear.json", "uniforms.json", "uniforms_ww2.json", "ghillie.json", "artillery.json"):
+        if path.name not in ("categories.json", "attachments.json", "ammo.json", "grenades.json", "gear.json", "kit.json", "uniforms.json", "uniforms_ww2.json", "ghillie.json", "artillery.json"):
             gun = json.loads(path.read_text("utf-8"))
             category = dict(categories[gun["category"]])
             gun["category_name"] = category.pop("name")
@@ -661,6 +667,44 @@ MESSAGES = {
 }
 
 
+GEAR_SLOTS = {"backpack": ("backpack", "Backpack"), "pouch": ("ammo_pouch", "Ammo pouch"), "optic": ("binoculars", "Binoculars or periscope"), "chute": ("parachute", "Parachute"), "tag": ("dog_tag", "Dog tag"), "medal": ("victoria_cross", "Medal")}
+
+
+def gear_window(item, gear, lang):
+    """The window with the slots for gear: its menus, and what the empty slots show."""
+    folder = ASSETS / "textures/gui/sprites/gear"
+    folder.mkdir(parents=True, exist_ok=True)
+    for slot, (like, name) in GEAR_SLOTS.items():
+        a = np.array(Image.open(item / f"{like}_icon.png").convert("RGBA").resize((16, 16), Image.LANCZOS)).astype(float)
+        grey = a[..., :3].mean(-1)
+        ghost = np.stack([*[70 + grey * 0.25] * 3, np.where(a[..., 3] > 110, 130, 0)], -1)
+        Image.fromarray(ghost.astype(np.uint8)).save(folder / f"{slot}.png")
+        lang[f"slot.{MOD}.gear.{slot}"] = name
+    small = np.array(Image.open(item / "backpack_icon.png").convert("RGBA").resize((10, 10), Image.LANCZOS))
+    small[..., 3] = np.where(small[..., 3] > 110, 255, 0)
+    Image.fromarray(small).save(folder / "button.png")
+    write_json(DATA / "horizon/menu/gear.json", {"slots": 8})
+    write_json(DATA / "horizon/menu/backpack.json", {"slots": 27})
+    # Holds what is worn. Never in anyone's inventory.
+    write_json(DATA / "horizon/item/gear_roll.json", {"template": "minecraft:stick", "max_stack_size": 1})
+    write_json(ASSETS / "items/gear_roll.json", {"model": {"type": "minecraft:model", "model": f"{MOD}:item/backpack_icon"}})
+    lang |= {
+        f"item.{MOD}.gear_roll": "Gear",
+        f"screen.{MOD}.gear": "Gear",
+        f"screen.{MOD}.right_opens": "Right-click to open",
+        f"screen.{MOD}.open_backpack": "Open",
+        f"key.{MOD}.gear": "Gear and Backpack",
+        f"message.{MOD}.awarded": "%s awarded %s the %s!",
+        f"message.{MOD}.medals_full": "%s already wears three medals.",
+        f"message.{MOD}.tag_name": "Dog Tag of %s",
+        f"message.{MOD}.tag_by": "Killed by %s",
+        f"message.{MOD}.tag_fell": "Fell in the field",
+        f"message.{MOD}.over_the_top": "Over the top!",
+        f"subtitles.{MOD}.whistle": "Whistle blows",
+        f"subtitles.{MOD}.canopy": "Parachute opens",
+    }
+
+
 def outfit(models, grenades, gear, lang):
     """The grenades, flares, masks and uniforms."""
     item = ASSETS / "textures/item"
@@ -675,9 +719,9 @@ def outfit(models, grenades, gear, lang):
             show(name, (-90, 0, 45))
             layered(name, f"gear_{name}", shapes.PISTOL_SHOWN)
         else:
-            show(name, (25, 20, -35 if name in ("stick_grenade", "bundled_charge") else -15))
-            layered(name, f"gear_{name}", shapes.SKIS_SHOWN if name == "skis" else shapes.GRENADE_SHOWN)
-        write_json(DATA / f"horizon/item/{name}.json", {"template": "minecraft:stick", "max_stack_size": g.get("stack", 16)})
+            show(name, kit.TURNS.get(name, (25, 20, -15)) if name in kit.ITEMS else (25, 20, -35 if name in ("stick_grenade", "bundled_charge") else -15))
+            layered(name, f"gear_{name}", shapes.SKIS_SHOWN if name == "skis" else shapes.PACK_SHOWN if name in ("backpack", "parachute", "medkit") else shapes.PISTOL_SHOWN if name == "binoculars" else shapes.GRENADE_SHOWN)
+        write_json(DATA / f"horizon/item/{name}.json", {"template": g.get("template", "minecraft:stick"), "max_stack_size": g.get("stack", 16)} | ({"components": g["components"]} if "components" in g else {}))
     from_front = (152, 18, 0)
     show("gas_mask", from_front)
     layered("gas_mask", "gear_gas_mask", shapes.HAT_SHOWN)
@@ -699,6 +743,7 @@ def outfit(models, grenades, gear, lang):
             flat_item(name, outline(cloth.ghillie_icon(slot, sheet)))
         wearable(name, slot, g["armor"], g["durability"], asset=None if slot == "head" else kind, repair="minecraft:string")
 
+    gear_window(item, gear, lang)
     tags = {slot: [] for slot in ("head", "chest", "legs", "feet")}
     for name, g in gear.items():
         if "wear" in g:
@@ -812,6 +857,14 @@ def reticle():
     return Image.fromarray(img)
 
 
+def two_rings():
+    """What binoculars show: two round pictures that run into one, black around them."""
+    x, y = np.meshgrid(np.arange(512) + 0.5, np.arange(256) + 0.5)
+    far = np.minimum(np.hypot(x - 180, y - 128), np.hypot(x - 332, y - 128))
+    black = np.clip((far - 112) / 8, 0, 1) ** 1.5
+    return Image.fromarray(np.dstack([np.zeros((256, 512, 3)), black * 255]).astype(np.uint8))
+
+
 def scope_ring():
     """What a scope shows round the picture: black, with a soft edge, a pointed post and wires."""
     n = 512
@@ -850,6 +903,7 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
     gui = ASSETS / "textures/gui/sprites"
     gui.mkdir(parents=True, exist_ok=True)
     scope_ring().save(gui / "scope.png")
+    two_rings().save(gui / "binoculars.png")
 
     lang = {
         f"itemGroup.{MOD}.{MOD}": "Trenchline",
@@ -993,6 +1047,8 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
     events = {
         **{f"artillery.fire_{k}": ([(sounds.files(f)[0], p)], f"subtitles.{MOD}.artillery.fire") for k, f, p in (("small", "fire_cannon", 1.5), ("field", "fire_cannon", 1.0), ("mortar", "fire_mortar", 1.0), ("heavy", "fire_cannon", 0.7))},
         "artillery.load": ([(f, 0.7) for f in sounds.files("bolt_bolt_close")], f"subtitles.{MOD}.artillery.load"),
+        "kit.whistle": ([("kit/whistle", 1.0)], f"subtitles.{MOD}.whistle"),
+        "kit.canopy": ([("kit/canopy", 1.0)], f"subtitles.{MOD}.canopy"),
         "gun.dry_fire": ([("gun/dry_fire", 1.0)], f"subtitles.{MOD}.gun.dry_fire"),
     }
     for g in guns:
@@ -1096,9 +1152,11 @@ def main():
     displays = {k: m.DISPLAY for k, m in modules.items()}
     geometry = {k: m.GEOMETRY for k, m in modules.items()}
     attachments, ammo, grenades, gear = (read(f"{n}.json") for n in ("attachments", "ammo", "grenades", "gear"))
+    gear |= read("kit.json")
     gear |= ghillies() | horses() | artillery.gear(SHELLS)
     names = [*modules, *(f"fitted_{k}" for k in ATTACHMENT_MODELS)]
-    names += [f"gear_{k}" for k in (*shapes.GRENADES, "flare_pistol", *headgear())]
+    names += [f"gear_{k}" for k in (*shapes.GRENADES, *kit.ITEMS, "flare_pistol", *headgear())]
+    names += [f"kit_{k}" for k in kit.WORN]
     names += [f"spent_{k}" for k in spent.PIECES]
     names += [f"worn_{k}" for k in raised()]
     names += [f"gear_{k}" for k in SHELLS] + [f"placed_{k}" for k in PIECES]
@@ -1106,7 +1164,7 @@ def main():
         models = dict(zip(names, pool.map(bake_all, names)))
     write_text(ROOT / "src/weapons.rs", rust_weapons(guns, geometry))
     sheets, placed_in = {}, {}
-    for k in ("gun", "gear", "worn", "placed"):
+    for k in ("gun", "gear", "worn", "placed", "kit"):
         sheets[k], some = bake.sheet({name: m for name, m in models.items() if kind(name) == k}, entity=k != "gear")
         placed_in |= some
     (ROOT / "src/meshes.bin").write_bytes(meshes_file({name: placed_in[name] for name in models}))
@@ -1117,6 +1175,7 @@ def main():
     written = [ROOT / f"src/{n}.rs" for n in ("pieces", "weapons", "attachments", "recipes", "grenades")]
     subprocess.run(["rustfmt", "--edition", "2024", *written], check=True)
     content(guns, models, sheets, displays, geometry, attachments, ammo, grenades, gear)
+    synth.write(ASSETS / "sounds")
     if not args.no_sound:
         sounds.write(ASSETS / "sounds")
 

@@ -31,11 +31,14 @@ pub const WORN: &str = "worn_";
 /// And for guns that stand on the ground.
 pub const PLACED: &str = "placed_";
 
+/// And for gear, as it is worn.
+pub const KIT: &str = "kit_";
+
 impl Model {
     /// Whether it is neither a gun nor a part of one.
     #[cfg(test)]
     pub fn is_gear(&self) -> bool {
-        let kinds = [GEAR, WORN, PLACED];
+        let kinds = [GEAR, WORN, PLACED, KIT];
         kinds.iter().any(|k| self.name.starts_with(k))
     }
 }
@@ -206,7 +209,10 @@ mod tests {
     fn the_game_can_keep_them_all() {
         let faces = |m: &Model| m.parts.iter().map(|p| p.faces.len()).sum::<usize>();
         assert!(ALL.iter().all(|m| faces(m) <= 8192));
-        assert!(ALL.iter().map(faces).sum::<usize>() < 60_000);
+        // The game itself draws what is only an item.
+        let kept = || ALL.iter().filter(|m| !m.name.starts_with(GEAR));
+        assert!(kept().map(faces).sum::<usize>() < 60_000);
+        assert!(kept().count() < 250);
         for g in GRENADES {
             assert!(part(&format!("{GEAR}{}/all", g.id)).is_some(), "{}", g.id);
         }

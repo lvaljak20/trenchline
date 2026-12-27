@@ -276,7 +276,7 @@ pub fn set_attachments(stack: &mut ItemStack, parts: &[&Attachment]) {
     let mut data = stack.get(&CustomData).unwrap_or_default();
     data.insert(PARTS.into(), Tag::Compound(named));
     let mut model = Compound::default();
-    model.insert("strings".into(), Tag::List(names.to_vec().into()));
+    model.insert("strings".into(), Tag::List(names.to_vec()));
     let written = stack
         .set(&CustomData, data)
         .and_then(|()| stack.set(&ModelData, model));
