@@ -43,7 +43,7 @@ A gun's category sets its range. Damage is full up to the effective range, then 
 
 ## Attachments and equipment
 
-- Five attachment slots: sight, muzzle, barrel, magazine and stock. Real parts of the period, on any gun they fit, each with a downside. Fitted at an Attachment Bench.
+- Seven attachment slots: sight, muzzle, barrel, magazine, under the barrel, stock and finish. Real parts of the period, on any gun they fit, each with a downside. Fitted at an Attachment Bench.
 - Sniper scopes fill the screen, as the vanilla spyglass does. A picture inside the lens needs a native mod.
 - Grenades, gas and masks, flares, helmets and uniforms. Whether explosions break blocks is a server setting, off by default.
 
@@ -61,12 +61,12 @@ Each one ends with something playable.
 8. **Trench life (built, not tested in the game).** Trench blocks, flags, messenger pigeons, horse armour, and skis that are placed on the snow and ridden.
 9. **Artillery (built, not tested in the game).** Five field and mountain guns, an infantry gun, two mortars and a siege howitzer, with ten shells.
 10. **WW2 Core guns (built, being tested).** 18 guns, with Japan as a new country and the ping of the Garand's clip.
-11. **Mines and traps (approved, being built).** Anti-personnel, jumping and heavy mines, trip wire, dynamite and satchel charges, sticky bomb, Molotov, rifle grenades, bear trap, spikes, gas mine, mine detector and wire cutters.
-12. **WW2 uniforms (approved).** Soldier, officer and general for seven countries, with paratrooper, tank crew, medic and winter versions, and flags.
-13. **Accessories (approved).** Ammo pouches, backpack, binoculars, periscope, whistle, bandage, medkit, morphine, melee weapons, parachute, canteen, rations, tea, medals and dog tags.
-14. **Racks and base blocks (approved).** Weapon racks, uniform stand, ammo shelf, refilling ammo crate, camouflage net, field bed, map table, lantern, searchlight, siren, gas bell, firestep, bunker slit, tank traps, more wire and shooting targets.
-15. **Radio (approved).** Backpack radio, field telephone, calls for artillery, smoke and supplies, and a music set.
-16. **Better guns (approved).** Inspecting, new attachments, special rounds, finishes, near misses, hit marker, prone and overheating.
+11. **Mines and traps (built, tested by script in the game, not yet by a player).** Anti-personnel, jumping and heavy mines, trip wire, dynamite and satchel charges, sticky bomb, Molotov, rifle grenades, bear trap, spikes, gas mine, mine detector and wire cutters.
+12. **WW2 uniforms (built, tested by script in the game, not yet by a player).** Soldier, officer and general for seven countries, with paratrooper, tank crew, medic and winter versions, and flags.
+13. **Accessories (built, tested by script in the game, not yet by a player).** Ammo pouches, backpack, binoculars, periscope, whistle, bandage, medkit, morphine, melee weapons, parachute, canteen, rations, tea, medals and dog tags.
+14. **Racks and base blocks (built, tested by script in the game, not yet by a player).** Weapon racks, uniform stand, ammo shelf, refilling ammo crate, camouflage net, field bed, map table, lantern, searchlight, siren, gas bell, firestep, bunker slit, tank traps, more wire and shooting targets.
+15. **Radio (built, tested by script in the game, not yet by a player).** Backpack radio, field telephone, calls for artillery, smoke and supplies, and a music set.
+16. **Better guns (built, tested by script in the game, not yet by a player).** Inspecting, new attachments, special rounds, finishes, near misses, hit marker, prone and overheating.
 17. **Heavy weapons.** Mounted machine guns, launchers, flamethrower and an anti-aircraft gun.
 18. **The rest of the Full list,** faction by faction, then submission to the Horizon registry.
 
@@ -77,14 +77,10 @@ In the order we would build them. Enemy soldiers come first, because everything 
 1. **Enemy soldiers.** Patrols from the seven countries in our uniforms, with cover, rifles and grenades. An officer leads them; without the officer they fall apart.
 2. **Trenches in the world.** Old battlefields with dugouts, craters, wire and loot, some still held.
 3. **Capture the flag post.** Raise your country's flag to claim an area and hold it against waves or players. Builds on the flags.
-4. **Officer's whistle.** Teammates nearby run faster for a few seconds.
-5. **General's field telephone.** Mark a spot through binoculars and call in shells, with a warning whistle.
-6. **Medals** for deeds such as a 150-block hit, shown on the 3D tunic.
-7. **Near misses.** Bullets crack past your head, and heavy fire shakes your view.
-8. **Mud and weather.** Rain dirties a gun until it is cleaned, and wind pushes gas.
-9. **Gas alarm bell.**
-10. **Helmet on a stick** to fool a sniper.
-11. **Christmas truce.** On 25 December enemy soldiers throw snowballs.
+4. **Suppression.** Heavy fire shakes your view. The crack of near misses is built.
+5. **Mud and weather.** Rain dirties a gun until it is cleaned, and wind pushes gas.
+6. **Helmet on a stick** to fool a sniper.
+7. **Christmas truce.** On 25 December enemy soldiers throw snowballs.
 
 ## Repository layout
 

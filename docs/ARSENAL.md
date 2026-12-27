@@ -64,7 +64,7 @@ Some guns served in both wars. They appear once, under the war they are best kno
 
 ## Attachments
 
-Five slots. Every part has a cost, so the bare gun stays a fair choice. A gun accepts only what fits it: no stock on a rifle, no bayonet on a pistol.
+Seven slots in the end: sight, muzzle, barrel, magazine, under the barrel, stock and finish. The README lists the parts that are built; these tables are the wider list they were chosen from. Every part has a cost, so the bare gun stays a fair choice. A gun accepts only what fits it: no stock on a rifle, no bayonet on a pistol.
 
 ### Sights
 

@@ -2,7 +2,7 @@
 
 A WW1 and WW2 weapons mod for [Horizon](https://playhorizon.dev), the Rust rewrite of Minecraft: Java Edition 26.4.1.
 
-**Status:** early setup. The mod loads and greets players. There are no weapons yet.
+**Status:** playable and still growing. 32 guns, attachments, grenades, gas, mines, artillery, uniforms and trench blocks work. The [latest release](https://github.com/lvaljak20/trenchline/releases/latest) can be older than what is described here.
 
 ![The guns of the First World War](docs/guns.png)
 
@@ -26,10 +26,10 @@ To play together, everyone needs the same version of Trenchline, and so does the
 
 ## What works now
 
-Fourteen guns of the First World War, all made from vanilla materials:
+Thirty-two guns of both world wars, all made from vanilla materials:
 
 | Country | First World War | Second World War |
-|---|---|
+|---|---|---|
 | Britain | Lee-Enfield, Webley Mk VI, Lewis | Lee-Enfield No. 4, Sten Mk II, Bren |
 | Germany | Gewehr 98, Luger P08, MP 18 | Karabiner 98k, Walther P38, MP 40, StG 44, MG 42 |
 | Russia / USSR | Mosin-Nagant M1891, Nagant M1895 | Mosin-Nagant M91/30, Tokarev TT-33, PPSh-41, SVT-40, DP-27 |
@@ -41,13 +41,29 @@ Fourteen guns of the First World War, all made from vanilla materials:
 
 - **Mechanisms like the real ones:** empty cases fly out of the side they really did. The Garand throws out its clip with a ping, the Carcano and Mannlicher drop theirs, pistols and Mausers stay open after the last round, submachine guns wait with the bolt back, the Luger's toggle folds up and the Webley breaks open.
 - **Weapon Station:** makes guns, ammunition and attachments, with a tab for each country.
-- **Attachment Bench:** hold a gun and use the bench to fit a reflector sight, a 2x or 5x scope, a bayonet, a trench magazine or a suppressor. Not every part fits every gun.
+- **Attachment Bench:** hold a gun and use the bench. Not every part fits every gun, and most have a downside.
+  - **Sights:** reflector sight, and scopes of 2x, 4x, 5x and 8x.
+  - **Muzzle and barrel:** suppressor, flash hider, grenade cup and bayonet.
+  - **Magazines:** trench magazine, a drum for the Thompson and StG 44, and a snail drum for the Luger.
+  - **Under the barrel:** foregrip, lamp, and a bipod that steadies you when you crouch or lie still.
+  - **Stock:** padded butt, cheek rest, and a shoulder stock for pistols.
+  - **Finishes:** two woods, bright steel, field grey, and forest, desert and snow camouflage. They change only the looks.
+- **Special rounds** for rifle and pistol ammunition. Tracers show their path, piercing rounds go through a body or a thin wooden wall, and incendiary ones set the target on fire. Piercing and incendiary rounds do a little less damage than ordinary ones.
+- **Lying down:** steadier and harder to hit, but you only crawl.
+- **Machine guns overheat** if you hold the trigger too long. Short bursts keep them cool.
+- **Near misses:** a bullet that passes close to you cracks.
 
-- **Grenades:** six explosive ones, smoke and fire, and tear gas, chlorine, phosgene and mustard gas. Gas sinks into trenches. A gas mask stops it while its filter lasts.
+![Guns with attachments and finishes](docs/attachments.png)
+
+- **Grenades:** explosive ones, a sticky bomb, a rifle grenade, a Molotov cocktail, smoke and fire, and tear gas, chlorine, phosgene and mustard gas. Gas sinks into trenches. A gas mask stops it while its filter lasts.
 - **Flares:** a white flare lights the ground, and red and green ones are signals.
-- **Uniforms:** soldier, officer and general for each of the seven countries. Packs, pouches, belts, collars and coat skirts are 3D and move with the body. Ranks differ in looks only.
+- **Mines and traps:** four kinds of mine, trip wires that set off a grenade, flare or bell, bear traps, spikes, dynamite and satchel charges with a blasting machine, a mine detector and wire cutters.
+- **Uniforms:** soldier, officer and general for seven countries in each war. The second war adds paratroopers, tank crews, medics, winter clothes and special forces. Packs, pouches, belts, collars and coat skirts are 3D and move with the body. Ranks differ in looks only.
+- **Gear:** ammo pouch, backpack, binoculars, periscope, parachute, dog tag and medals go in slots beside the inventory. There are also a whistle, bandage, medkit, morphine, canteen, rations, tea, and clubs, knives and swords.
+- **Racks and base blocks:** gun, rifle and pistol racks, helmet and uniform stands, an ammo shelf, field bed, map table, lantern, searchlight, siren, gas bell, firestep, bunker concrete and slit, tank traps, more wire, shooting targets and camouflage nets.
+- **Radio:** carry a field radio to call for artillery, smoke or supplies, place telephones, or put down a radio set that plays music.
 - **Trench blocks:** sandbags (block, slab and wall), barbed wire, wire and wattle fences, knife rests, trench boards, corrugated iron, duckboards, trench ladders and ammo crates. Wire and knife rests slow and cut whatever walks into them.
-- **Flags** of the seven countries, and flagpoles to raise them on. Use one flag on another to replace it.
+- **Flags** of both wars, and flagpoles to raise them on. Use one flag on another to replace it.
 - **Messenger pigeons:** use a pigeon on a Pigeon Loft to give it a home. Let it go with a letter or map in your other hand and it flies there. It can be shot down.
 - **Horse armor** for each country, and a gas mask for horses.
 - **Skis:** put them down on snow with the use button and use them again to get on. Forward pushes, looking or left and right steer, back brakes and sneak gets off. A ski pole in each hand makes you faster, downhill is faster still, and you can shoot from them. Hit them to pick them up.
@@ -76,12 +92,17 @@ Grenades do not break blocks. To change that, set `explosions_break_blocks = tru
 | Use, held (right mouse) | Aim down the sights |
 | R | Reload. Fire to stop early. |
 | V | Thrust with a fitted bayonet |
+| G | Fire a rifle grenade from a grenade cup |
+| N | Change to the next kind of round you carry |
+| I | Look the gun over |
+| Z | Lie down or get up. Jumping gets you up too. |
+| H | Open your gear and backpack |
 | Attack, with a grenade | Hold to cook it, let go to throw. Use instead of attack throws it a short way. |
 | Attack, with the flare pistol | Fire a flare, from the other hand first |
 
 ## Planned
 
-The guns of the Second World War, and heavy weapons. See [PLAN.md](PLAN.md) and the full list in [docs/ARSENAL.md](docs/ARSENAL.md).
+Heavy weapons, and 39 more guns. See [PLAN.md](PLAN.md) and the full list in [docs/ARSENAL.md](docs/ARSENAL.md).
 
 ## Compatibility
 
@@ -105,7 +126,7 @@ On Windows, keep the project in a short path such as `C:\dev\trenchline`. In a d
 
 To try it, copy that file into the game folder's `horizon-mods/` and add the line `mod.trenchline:true` to `horizon-mods.txt`.
 
-Item files, models, textures, sounds, `src/weapons.rs`, `src/attachments.rs`, `src/recipes.rs`, `src/grenades.rs` and `src/meshes.bin` are written by a script. After changing a file in `weapons/` or `tools/`, run:
+Item files, models, textures, sounds, `src/weapons.rs`, `src/attachments.rs`, `src/recipes.rs`, `src/grenades.rs`, `src/pieces.rs`, `src/tunes.rs` and `src/meshes.bin` are written by a script. After changing a file in `weapons/` or `tools/`, run:
 
 ```text
 pip install pillow numpy scipy imageio-ffmpeg
