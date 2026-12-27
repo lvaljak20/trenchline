@@ -155,6 +155,7 @@ fn number(tag: &Tag) -> f32 {
 mod tests {
     use super::*;
     use crate::attachments::ATTACHMENTS;
+    use crate::engine::litter::Piece;
     use crate::engine::spec::Feed;
     use crate::grenades::GRENADES;
     use crate::weapons::GUNS;
@@ -164,7 +165,10 @@ mod tests {
         let bytes: &[u8] = include_bytes!("meshes.bin");
         let gear = ALL.iter().filter(|m| m.is_gear()).count();
         assert!(gear > GRENADES.len());
-        assert_eq!(ALL.len(), GUNS.len() + ATTACHMENTS.len() + gear);
+        assert_eq!(
+            ALL.len(),
+            GUNS.len() + ATTACHMENTS.len() + Piece::ALL.len() + gear
+        );
         assert!(read(&bytes[..bytes.len() - 1]).is_none());
     }
 
@@ -182,6 +186,15 @@ mod tests {
                     assert_eq!(has("round"), r.round_ticks > 0, "{}", gun.id);
                 }
             }
+        }
+        for gun in GUNS {
+            let has = |p: &str| part(&format!("{}/{p}", gun.id)).is_some();
+            assert_eq!(has("front"), gun.geometry.breaks.is_some(), "{}", gun.id);
+            assert_eq!(has("link"), gun.geometry.toggle.is_some(), "{}", gun.id);
+            assert!(Piece::ALL.contains(&Piece::Case(gun.ammo)), "{}", gun.id);
+        }
+        for piece in Piece::ALL {
+            assert!(part(&format!("{}/all", piece.model())).is_some());
         }
         for a in ATTACHMENTS {
             assert!(part(&format!("fitted_{}/all", a.id)).is_some(), "{}", a.id);

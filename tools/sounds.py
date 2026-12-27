@@ -27,6 +27,7 @@ def later(pieces, seconds):
     return [(at + seconds, *rest) for at, *rest in pieces]
 
 
+PING = "ping"  # not a recording: `ring` makes it
 DRY_FIRE = (0.45, [[(0.0, "mosin_single", 25.465, 25.60, 1.0)]])
 CLIP = [
     [
@@ -73,6 +74,7 @@ SOUNDS = {
     "revolver_bolt": (0.4, CLICK),
     "revolver_clip": (0.5, MAGAZINE),
     "revolver_round": (0.5, ROUND),
+    "ping": (0.5, [[(0.0, "mosin_single", 13.205, 13.42, 0.25), (0.02, PING, 0.0, 0.7, 1.0)]]),
 }
 
 
@@ -102,7 +104,16 @@ def ffmpeg(*args, data=None):
     return subprocess.run(command, input=data, stdout=subprocess.PIPE, check=True).stdout
 
 
+def ring():
+    """A thin steel clip that springs into the air: a few high notes that die away."""
+    t = np.arange(int(0.75 * RATE)) / RATE
+    notes = ((3150, 1.0, 9), (4270, 0.55, 12), (6890, 0.40, 18), (9400, 0.18, 26))
+    return sum(loud * np.sin(2 * np.pi * hz * t) * np.exp(-t * fade) for hz, loud, fade in notes)
+
+
 def load(name, known={}):
+    if name == PING:
+        return ring()
     if name not in known:
         out = ffmpeg("-i", str(RECORDINGS / f"{name}.ogg"), "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-")
         # Below this there is only the rumble of the room.

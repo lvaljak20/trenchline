@@ -1,0 +1,21 @@
+{
+  "id": "m1_carbine",
+  "name": "M1 Carbine",
+  "country": "united_states",
+  "category": "semi_auto_rifle",
+  "ammo": "rifle_round",
+  "magazine": 15,
+  "damage": 7.0,
+  "headshot_multiplier": 2.0,
+  "action": "self_loading",
+  "bolt_ticks": 4,
+  "draw_ticks": 8,
+  "whole_reload": true,
+  "reload": { "open_ticks": 7, "clip_rounds": 15, "clip_ticks": 28, "round_ticks": 0, "close_ticks": 7 },
+  "spread": { "hip": 2.6, "aim": 0.22, "moving": 1.6, "airborne": 3.8, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 1.7, "yaw": 0.55, "aim_multiplier": 0.75, "recovery": 0.6 },
+  "aim_seconds": 0.19,
+  "aim_zoom": 1.3,
+  "sounds": { "fire": "mg", "pitch": 1.16, "action": "slide" },
+  "recipe": { "iron_ingot": 9, "planks": 4, "copper_ingot": 2, "redstone": 1 }
+}

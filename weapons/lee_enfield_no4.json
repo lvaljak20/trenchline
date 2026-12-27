@@ -1,0 +1,20 @@
+{
+  "id": "lee_enfield_no4",
+  "name": "Lee-Enfield No. 4",
+  "country": "britain",
+  "category": "bolt_action_rifle",
+  "ammo": "rifle_round",
+  "magazine": 10,
+  "damage": 13.5,
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "bolt_ticks": 20,
+  "draw_ticks": 11,
+  "reload": { "open_ticks": 8, "clip_rounds": 5, "clip_ticks": 28, "round_ticks": 12, "close_ticks": 10 },
+  "spread": { "hip": 3.0, "aim": 0.06, "moving": 2.0, "airborne": 4.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 3.4, "yaw": 0.8, "aim_multiplier": 0.75, "recovery": 0.6 },
+  "aim_seconds": 0.23,
+  "aim_zoom": 1.4,
+  "sounds": { "fire": "rifle", "pitch": 1.02, "action": "bolt" },
+  "recipe": { "iron_ingot": 9, "planks": 5, "copper_ingot": 2, "gold_nugget": 4 }
+}

@@ -6,19 +6,22 @@ use mod_api::{ClientHost, DrawContext, Text};
 use super::{RELOAD_KEY, STAB_KEY, TICK, held_words, state, through_scope};
 use crate::net::{self, Hit};
 
-const PANEL: [f32; 2] = [108.0, 47.0];
-const MARGIN: f32 = 5.0;
+/// The room the count takes in the corner. Nothing is drawn round it.
+const PANEL: [f32; 2] = [64.0, 27.0];
+const MARGIN: f32 = 7.0;
+/// From the panel's left to the stroke between the rounds in the gun and those carried.
+const STROKE: f32 = 40.0;
 /// Half the hotbar, with the slot beside it.
 const HOTBAR: f32 = 91.0 + 29.0;
 
-const GROUND: u32 = 0xA814_1310;
 const EDGE: u32 = 0xFFB8_9450;
 const NAME: u32 = 0xFFE8_DCC0;
 const FAINT: u32 = 0xFFA8_A090;
 const WHITE: u32 = 0xFFFF_FFFF;
 const LOW: u32 = 0xFFFF_C24A;
 const EMPTY: u32 = 0xFFFF_5A4A;
-const SPENT: u32 = 0x5000_0000;
+/// The part of the ammo line that is used up.
+const USED: u32 = 0x48FF_FFFF;
 
 /// Tangent of half the usual field of view, for the crosshair.
 const HALF_VIEW: f64 = 0.7;
@@ -28,7 +31,6 @@ const MARK_SECONDS: f64 = 0.35;
 struct Seen {
     rounds: u32,
     magazine: u32,
-    ammo: &'static str,
     pellets: u32,
     /// None in creative.
     reserve: Option<u32>,
@@ -51,7 +53,6 @@ fn seen() -> Option<Seen> {
     Some(Seen {
         rounds: h.rounds,
         magazine: h.spec.magazine,
-        ammo: h.spec.ammo,
         pellets: h.spec.pellets,
         reserve: st.reserve,
         aim: st.aim,
@@ -92,13 +93,19 @@ fn place([w, h]: [f32; 2]) -> [f32; 2] {
     [w - PANEL[0] - MARGIN, h - PANEL[1] - up]
 }
 
-/// The width of a round in the row, and from one to the next, so that the whole magazine fits.
-fn pitch(magazine: u32) -> (f32, f32) {
-    match magazine {
-        0..=16 => (4.0, 6.0),
-        17..=33 => (2.0, 3.0),
-        _ => (1.0, 2.0),
-    }
+/// With more rounds than this, the line has no gap after each.
+const MOST_CUT: u32 = 20;
+
+/// Where the part of the line for round `n` begins, and how wide it is.
+fn cut(magazine: u32, n: u32) -> (f32, f32) {
+    let at = |n: u32| n as f32 * (PANEL[0] + 1.0) / magazine.max(1) as f32;
+    (at(n), at(n + 1) - at(n) - 1.0)
+}
+
+/// A size near `wanted` at which each pixel of a letter covers whole pixels of the window.
+fn crisp(host: &dyn ClientHost, wanted: f32) -> f32 {
+    let gui = host.gui_scale().unwrap_or(2).max(1) as f32;
+    (gui * wanted).round().max(1.0) / gui
 }
 
 pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
@@ -115,88 +122,65 @@ pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     if seen.aim < 0.5 && seen.reload.is_none() && !super::guns::manned() {
         crosshair(draw, &seen, middle, size[1]);
     }
-    prompt(host, draw, &seen, middle);
     panel(host, draw, &seen, place(size));
     if let Some((age, hit)) = seen.hit.as_ref().filter(|(age, _)| *age < MARK_SECONDS) {
         mark(draw, size, *age, hit);
     }
 }
 
+/// The gun's rounds, large, then those carried, and a thin line that empties below them.
 fn panel(host: &dyn ClientHost, draw: &mut dyn DrawContext, seen: &Seen, [x, y]: [f32; 2]) {
     let [w, h] = PANEL;
     let colour = match seen.rounds {
+        _ if seen.reload.is_some() => NAME,
         0 => EMPTY,
         n if n * 4 <= seen.magazine => LOW,
         _ => WHITE,
     };
-    draw.fill([x, y, w, h], GROUND);
-    let edge = if colour == WHITE { EDGE } else { colour };
-    draw.fill([x, y, 2.0, h], edge);
 
-    let name = held_words(host).unwrap_or_default();
-    draw.text(&name, [x + 7.0, y + 5.0], NAME, true);
+    let small = crisp(host, 0.5);
+    let (text, shade) = label(host, seen);
+    let wide = draw.text_width(&text) * small;
+    draw.text_scaled(&text, [x + w - wide, y], shade, true, small);
 
-    // The gun's rounds are large, and what a magazine holds stands small beside them.
+    // Both numbers stand on one line, at either side of the stroke.
+    let base = y + h - 4.0;
+    let large = crisp(host, 2.0);
     let loaded = seen.rounds.to_string();
-    draw.text_scaled(&loaded, [x + 7.0, y + 16.0], colour, true, 2.0);
-    let after = x + 9.0 + draw.text_width(&loaded) * 2.0;
-    draw.text(
-        &format!("/{}", seen.magazine),
-        [after, y + 23.0],
-        FAINT,
-        true,
-    );
-
-    // Those carried are on the right, behind a round of their kind.
+    let wide = draw.text_width(&loaded) * large;
+    let at = [x + STROKE - 3.0 - wide, base - 7.0 * large];
+    draw.text_scaled(&loaded, at, colour, true, large);
+    draw.fill([x + STROKE, base - 12.0, 1.0, 12.0], 0x90FF_FFFF);
     let carried = seen.reserve.map_or("∞".to_owned(), |n| n.to_string());
-    let colour = if seen.reserve == Some(0) {
-        EMPTY
-    } else {
-        WHITE
-    };
-    let right = x + w - 6.0 - draw.text_width(&carried);
-    draw.text(&carried, [right, y + 20.0], colour, true);
-    round(draw, seen.ammo, [right - 8.0, y + 18.0], 4.0, 11.0, None);
+    let shade = if seen.reserve == Some(0) { EMPTY } else { NAME };
+    draw.text(&carried, [x + STROKE + 5.0, base - 7.0], shade, true);
 
-    let (wide, step) = pitch(seen.magazine);
-    for n in 0..seen.magazine {
-        let at = [x + 7.0 + n as f32 * step, y + 35.0];
-        if n < seen.rounds {
-            round(draw, seen.ammo, at, wide, 8.0, None);
-            continue;
-        }
-        round(draw, seen.ammo, at, wide, 8.0, Some(SPENT));
-        // The one just fired fades away.
-        let fades = 1.0 - seen.since_shot / 0.25;
-        if n == seen.rounds && fades > 0.0 {
-            let glow = ((fades * 255.0) as u32) << 24 | 0xFF_F0C0;
-            round(draw, seen.ammo, at, wide, 8.0, Some(glow));
-        }
-    }
+    line(draw, seen, [x, y + h - 1.0], colour);
 }
 
-/// A round standing on its base, or its shape in one `colour`.
-fn round(
-    draw: &mut dyn DrawContext,
-    ammo: &str,
-    [x, y]: [f32; 2],
-    w: f32,
-    h: f32,
-    colour: Option<u32>,
-) {
-    let paint = |c: u32| colour.unwrap_or(c);
-    if ammo == "shotgun_shell" {
-        draw.fill([x, y, w, h - 3.0], paint(0xFFB8_3A2E));
-        draw.fill([x, y + h - 3.0, w, 3.0], paint(0xFFD8_AC52));
+fn line(draw: &mut dyn DrawContext, seen: &Seen, [x, y]: [f32; 2], colour: u32) {
+    // A shadow keeps it in sight before snow and sky.
+    draw.fill([x + 0.5, y + 0.5, PANEL[0], 1.0], 0x5000_0000);
+    let mut part = |from: f32, wide: f32, colour: u32| {
+        draw.fill([x + from, y, wide, 1.0], colour);
+    };
+    // It fills up again while the gun is loaded.
+    if let Some(full) = seen.reload {
+        let full = PANEL[0] * full as f32;
+        part(0.0, full, EDGE);
+        part(full, PANEL[0] - full, USED);
         return;
     }
-    let tip = if ammo == "pistol_round" { 2.0 } else { 3.0 };
-    let top = if ammo == "pistol_round" { 1.0 } else { 0.0 };
-    let slim = if w >= 4.0 { 1.0 } else { 0.0 };
-    draw.fill([x + slim, y + top, w - 2.0 * slim, tip], paint(0xFFC8_7848));
-    let case = y + top + tip;
-    draw.fill([x, case, w, y + h - 1.0 - case], paint(0xFFE0_B45A));
-    draw.fill([x, y + h - 1.0, w, 1.0], paint(0xFF9A_7430));
+    if seen.magazine > MOST_CUT {
+        let full = PANEL[0] * seen.rounds.min(seen.magazine) as f32 / seen.magazine as f32;
+        part(0.0, full, colour);
+        part(full, PANEL[0] - full, USED);
+        return;
+    }
+    for n in 0..seen.magazine {
+        let (from, wide) = cut(seen.magazine, n);
+        part(from, wide, if n < seen.rounds { colour } else { USED });
+    }
 }
 
 /// Four lines, as far apart as a shot from the hip can stray.
@@ -220,40 +204,23 @@ fn crosshair(draw: &mut dyn DrawContext, seen: &Seen, [cx, cy]: [f32; 2], height
     }
 }
 
-/// Below the middle: how far a reload is, or what to do about an empty gun.
-fn prompt(host: &dyn ClientHost, draw: &mut dyn DrawContext, seen: &Seen, [cx, cy]: [f32; 2]) {
+/// What stands above the count: the gun's name, or what is going on with it.
+fn label(host: &dyn ClientHost, seen: &Seen) -> (String, u32) {
     let words = |key: &str| {
         let key = format!("hud.{}.{key}", crate::ID);
         host.translate(&key).unwrap_or(key)
     };
-    let y = cy + 26.0;
-    if let Some(full) = seen.reload {
-        let text = words("reloading");
-        let x = (cx - draw.text_width(&text) / 2.0).round();
-        draw.text(&text, [x, y], NAME, true);
-        let (w, x) = (64.0, cx - 32.0);
-        draw.fill([x - 1.0, y + 11.0, w + 2.0, 5.0], GROUND);
-        draw.fill([x, y + 12.0, w, 3.0], SPENT);
-        draw.fill([x, y + 12.0, (w * full as f32).round(), 3.0], EDGE);
-        return;
-    }
-    if seen.rounds > 0 {
-        return;
-    }
-    if seen.reserve == Some(0) {
-        let text = words("no_ammo");
-        let x = (cx - draw.text_width(&text) / 2.0).round();
-        draw.text(&text, [x, y], EMPTY, true);
-        return;
-    }
-    let (key, text) = (key_name(host, RELOAD_KEY), words("reload"));
-    let wide = draw.text_width(&key) + 8.0;
-    let x = (cx - (wide + 5.0 + draw.text_width(&text)) / 2.0).round();
-    // The key as it looks on a keyboard
-    draw.fill([x, y - 3.0, wide, 14.0], 0xFF8A_8270);
-    draw.fill([x + 1.0, y - 2.0, wide - 2.0, 11.0], 0xFF2A_2721);
-    draw.text(&key, [x + 4.0, y], WHITE, false);
-    draw.text(&text, [x + wide + 5.0, y], NAME, true);
+    let (text, colour) = if seen.reload.is_some() {
+        (words("reloading"), EDGE)
+    } else if seen.rounds > 0 {
+        (held_words(host).unwrap_or_default(), FAINT)
+    } else if seen.reserve == Some(0) {
+        (words("no_ammo"), EMPTY)
+    } else {
+        let key = key_name(host, RELOAD_KEY);
+        (format!("[{key}] {}", words("reload")), WHITE)
+    };
+    (text.to_uppercase(), colour)
 }
 
 /// The key the player has set for one of ours.
@@ -317,12 +284,13 @@ mod tests {
     use crate::weapons::GUNS;
 
     #[test]
-    fn every_magazine_fits_the_panel() {
+    fn every_magazine_fits_the_line() {
         let more = ATTACHMENTS.iter().filter_map(|a| a.magazine);
-        for rounds in GUNS.iter().map(|g| g.magazine).chain(more) {
-            let (wide, step) = pitch(rounds);
-            let end = 7.0 + (rounds - 1) as f32 * step + wide;
-            assert!(end <= PANEL[0] - 4.0, "{rounds} rounds end at {end}");
+        let all = GUNS.iter().map(|g| g.magazine).chain(more);
+        for rounds in all.filter(|n| *n <= MOST_CUT) {
+            let (from, wide) = cut(rounds, rounds - 1);
+            assert!(wide >= 2.0, "{rounds} rounds are {wide} wide");
+            assert!((from + wide - PANEL[0]).abs() < 0.01, "{rounds} rounds");
         }
     }
 

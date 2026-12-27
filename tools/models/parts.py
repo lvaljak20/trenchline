@@ -34,8 +34,8 @@ def loop(material, at, w, h):
     return out
 
 
-def irons(front, rear, top=SIGHT_LINE, base=0.3, ears=False, material="blued", leaf=2.6):
-    """A blade in front and a notch behind, both ending at the line of sight."""
+def blade(front, top=SIGHT_LINE, base=0.3, ears=False, material="blued"):
+    """The front sight, with ears beside it to guard it."""
     out = plate(material, [(front - 0.55, base), (front + 0.75, base), (front + 0.35, top - 0.5), (front - 0.3, top - 0.5)], 0.22)
     out += plate("black", [(front - 0.14, top - 0.55), (front + 0.24, top - 0.55), (front + 0.10, top), (front - 0.10, top)], 0.065)
     if ears:
@@ -43,6 +43,12 @@ def irons(front, rear, top=SIGHT_LINE, base=0.3, ears=False, material="blued", l
             shape = [(front - 0.45, base), (front + 0.6, base), (front + 0.45, top + 0.1), (front + 0.1, top + 0.28), (front - 0.3, top + 0.1)]
             out += plate(material, shape, 0.05, x=s * 0.52)
         out += mid(material, 0.55, base - 0.05, base + 0.2, front - 0.45, front + 0.6)
+    return out
+
+
+def irons(front, rear, top=SIGHT_LINE, base=0.3, ears=False, material="blued", leaf=2.6):
+    """A blade in front and a notch behind, both ending at the line of sight."""
+    out = blade(front, top, base, ears, material)
     # The rear sight's bed, its long leaf with a slide on it, and the notch
     out += plate(material, [(rear - leaf, base), (rear + 0.5, base), (rear + 0.5, top - 0.62), (rear - leaf + 0.5, top - 0.95)], 0.40)
     out += plate("steel", [(rear - leaf + 0.3, top - 0.95), (rear + 0.45, top - 0.62), (rear + 0.45, top - 0.44), (rear - leaf + 0.3, top - 0.80)], 0.30)
@@ -50,6 +56,66 @@ def irons(front, rear, top=SIGHT_LINE, base=0.3, ears=False, material="blued", l
     out += mid("black", 0.42, top - 0.50, top - 0.22, rear + 0.05, rear + 0.27)
     for s in (-1, 1):
         out += block("black", (s * 0.12, top - 0.24, rear + 0.05), (s * 0.42, top, rear + 0.27))
+    return out
+
+
+def aperture(z, base, top=SIGHT_LINE, material="blued"):
+    """A rear sight to look through: a small square hole in a plate, on a block, with wings beside it."""
+    hole, out_ = 0.19, 0.36
+    a, b = z, z + 0.16
+    out = mid(material, 0.40, base, top - out_, z - 0.5, z + 0.4)
+    out += mid("black", out_, top - out_, top - hole, a, b) + mid("black", out_, top + hole, top + out_, a, b)
+    for s in (-1, 1):
+        out += block("black", (s * hole, top - hole, a), (s * out_, top + hole, b))
+        out += plate(material, [(z - 0.45, base), (z + 0.35, base), (z + 0.30, top + 0.2), (z - 0.20, top + 0.2)], 0.05, x=s * 0.44)
+    return out
+
+
+def curved(material, z0, z1, top, bottom, half, bend=0.0, lean=0.0, parts=5):
+    """A magazine's box from `top` to `bottom`; it leans, and bends more the further it is from the gun."""
+    at = lambda t: lean * t + bend * t * t
+    ts = np.linspace(0, 1, parts)
+    ys = top + (bottom - top) * ts
+    front = [(z0 + at(t), y) for t, y in zip(ts, ys)]
+    back = [(z1 + at(t), y) for t, y in zip(ts, ys)]
+    return plate(material, front + back[::-1], half)
+
+
+def ribs(material, z0, z1, top, bottom, half, bend=0.0, lean=0.0, count=2):
+    """Pressed ribs along the sides of a `curved` magazine."""
+    out, wide = [], z1 - z0
+    for k in range(count):
+        z = z0 + wide * (k + 1) / (count + 1)
+        for s in (-1, 1):
+            out += moved(curved(material, z - 0.09, z + 0.09, top, bottom, 0.03, bend, lean), (s * (half + 0.03), 0, 0))
+    return out
+
+
+def guard(z0, z1, top, low, material="blued"):
+    """A trigger guard from z0 to z1 that hangs down to `low`."""
+    path = [(0, top, z0), (0, low + 0.25, z0 + 0.05), (0, low, z0 + 0.45), (0, low, z1 - 0.5), (0, top, z1)]
+    m = (z0 + z1) / 2 + 0.2
+    pull = sweep("steel", [(0, top + 0.05, m), (0, (top + low) / 2, m + 0.12), (0, low + 0.25, m - 0.10)], [0.10, 0.09, 0.07], flat=1.6)
+    return sweep(material, path, 0.075, flat=2.4) + pull
+
+
+def handle(material, z, top, low, half=0.34, lean=1.3, wide=1.35):
+    """A pistol grip, raked back."""
+    y = top + (low - top) * 0.45
+    return plate(material, [(z, top), (z + wide, top), (z + wide + lean * 0.35, y), (z + wide + lean, low + 0.15), (z + wide + lean - 0.15, low), (z + lean, low), (z + lean * 0.42, y)], half)
+
+
+def dots(z0, z1, step, r, x, y=0.0, hole=0.16):
+    """Holes along both sides of a jacket."""
+    return [f for z in np.arange(z0, z1, step) for s in (-1, 1) for f in block("bore", (s * (x - 0.01), y - hole, z), (s * (x + 0.012), y + hole, z + r))]
+
+
+def bipod(z, y, long, spread=0.7):
+    """Folded back under the barrel."""
+    out = mid("blued", 0.55, y - 0.15, y + 0.35, z - 0.25, z + 0.25)
+    for s in (-1, 1):
+        out += sweep("blued", [(s * 0.45, y, z), (s * spread, y - 0.35, z + 1.4), (s * spread, y - 0.45, z + long)], 0.12)
+        out += block("steel", (s * (spread - 0.22), y - 0.68, z + long - 0.1), (s * (spread + 0.22), y - 0.25, z + long + 0.12))
     return out
 
 
@@ -192,10 +258,19 @@ RIFLE = {
     "load_at": (0.0, 0.0, 4.2),
     "load_dir": (0.0, 1.0, 0.0),
     "rack_left": False,
+    # How far to the right the sights stand.
+    "side": 0.0,
     # Where attachments go: the foot of a sight, the bayonet's lug and the magazine well.
     "rail": (0.95, 1.6),
     "lug": -1.0,
     "well": (-1.2, 1.7),
+    # Where the empty cases leave, and how fast; the depth a pan turns at; the hinge of a barrel that
+    # tips down, with its degrees; and the joints of a toggle. See Geometry in src/engine/spec.rs.
+    "port": (0.45, 0.45, 3.2),
+    "throws": (62.0, 46.0, 14.0),
+    "pan": None,
+    "breaks": None,
+    "toggle": None,
 }
 PISTOL = RIFLE | {
     "sight_line": 0.95,
@@ -211,6 +286,8 @@ PISTOL = RIFLE | {
     "load_dir": (0.0, -1.0, 0.25),
     "rack_left": True,
     "rail": (0.72, -0.2),
+    "port": (0.30, 0.50, 0.2),
+    "throws": (46.0, 52.0, 18.0),
 }
 
 LONG = {

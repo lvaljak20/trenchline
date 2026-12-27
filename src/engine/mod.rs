@@ -9,6 +9,7 @@ pub mod ballistics;
 pub mod cloud;
 pub mod craft;
 pub mod fit;
+pub mod litter;
 pub mod recoil;
 pub mod ski;
 pub mod spec;

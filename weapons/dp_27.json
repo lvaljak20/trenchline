@@ -1,0 +1,23 @@
+{
+  "id": "dp_27",
+  "name": "DP-27",
+  "country": "russia",
+  "category": "machine_gun",
+  "ammo": "rifle_round",
+  "magazine": 47,
+  "damage": 7.0,
+  "headshot_multiplier": 1.6,
+  "action": "self_loading",
+  "mechanism": ["open_bolt"],
+  "bolt_ticks": 2,
+  "draw_ticks": 18,
+  "whole_reload": true,
+  "automatic": true,
+  "reload": { "open_ticks": 12, "clip_rounds": 47, "clip_ticks": 50, "round_ticks": 0, "close_ticks": 12 },
+  "spread": { "hip": 5.5, "aim": 0.45, "moving": 3.0, "airborne": 5.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 1.15, "yaw": 0.5, "aim_multiplier": 0.55, "recovery": 0.4 },
+  "aim_seconds": 0.38,
+  "aim_zoom": 1.25,
+  "sounds": { "fire": "mg", "pitch": 0.92, "action": "slide" },
+  "recipe": { "iron_ingot": 18, "planks": 4, "copper_ingot": 5, "redstone": 4 }
+}

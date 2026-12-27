@@ -18,6 +18,8 @@ const GUN_SPRITE: &str = "trenchline:entity/gun_materials";
 const FLASH_SPRITE: &str = "trenchline:entity/muzzle_flash";
 const RETICLE_SPRITE: &str = "trenchline:entity/reticle";
 const FLASH_SECONDS: f64 = 0.05;
+/// From one round of a belt to the next, in model units.
+const BELT_STEP: f64 = 0.30;
 /// The arms are drawn smaller than vanilla's, to fit the gun, and longer, so their ends stay out of
 /// view.
 const ARM_SCALE: [f32; 3] = [0.30, 0.75, 0.30];
@@ -32,6 +34,9 @@ pub struct Shape {
     clip: Option<u32>,
     round: Option<u32>,
     magazine: Option<u32>,
+    front: Option<u32>,
+    link: Option<u32>,
+    belt: Option<u32>,
 }
 
 pub static KEPT: Shapes<Shape> = Shapes::new();
@@ -49,6 +54,9 @@ pub fn keep(host: &mut dyn ClientHost, m: &Model) -> Option<Shape> {
         clip: tree.part_index("clip"),
         round: tree.part_index("round"),
         magazine: tree.part_index("magazine"),
+        front: tree.part_index("front"),
+        link: tree.part_index("link"),
+        belt: tree.part_index("belt"),
     })
 }
 
@@ -132,12 +140,14 @@ fn draw(
     if view.through_scope {
         return true; // the scope's picture hides the gun
     }
-    let moving = anim::moving(view.doing, gun);
+    let moving = anim::moving(view.doing, gun, view.dry);
     let mut sway = view.sway;
     sway.work = moving.work;
     let mut pose = anim::pose(sway, gun);
     if view.left_handed {
-        pose.at[0] = -pose.at[0];
+        // The gun itself is no mirror image, so its sights stay on their side.
+        let side = gun.geometry.side * UNIT * crate::engine::recoil::ease(sway.aim);
+        pose.at[0] = -pose.at[0] - 2.0 * side;
         pose.yaw = -pose.yaw;
         pose.roll = -pose.roll;
     }
@@ -156,14 +166,52 @@ fn draw(
     let axis = gun.geometry.axis;
     let mut bolt = at([axis * sin, axis - axis * cos, moving.bolt_back]);
     bolt.z_rot = moving.bolt_lift.to_radians() as f32;
-    let load = at(moving.load.unwrap_or_default());
+    let mut link = PartPose::ZERO;
+    if let Some(joints) = gun.geometry.toggle {
+        let ([front, rear], _) = anim::knee(joints, moving.bolt_back);
+        let [y, z, _, end] = joints;
+        bolt = about([y, z], front);
+        bolt.z += moving.bolt_back as f32;
+        link = about([y, end], rear);
+    }
+    // What is on the barrel tips down with it.
+    let tip = |p: PartPose| {
+        let Some([y, z, _]) = gun.geometry.breaks else {
+            return p;
+        };
+        if moving.broken == 0.0 {
+            return p;
+        }
+        let by = [p.x, p.y, p.z].map(f64::from);
+        let mut turned = about([y - by[1], z - by[2]], -moving.broken.to_radians());
+        turned.x += p.x;
+        turned.y += p.y;
+        turned.z += p.z;
+        (turned.y_rot, turned.z_rot) = (p.y_rot, p.z_rot);
+        turned
+    };
+    let mut magazine = at(moving.magazine);
+    if let Some(z) = gun.geometry.pan {
+        let turn = -anim::pan(gun, view.rounds, view.doing).to_radians();
+        let (sin, cos) = turn.sin_cos();
+        magazine.x -= (z * sin) as f32;
+        magazine.z += (z - z * cos) as f32;
+        magazine.y_rot = turn as f32;
+    }
+    let moved = anim::belt(view.doing, view.dry);
+    let mut belt = magazine;
+    belt.x += (moved.unwrap_or_default() * BELT_STEP) as f32;
+    let load = tip(at(moving.load.unwrap_or_default()));
     let loading = moving.load.is_some();
     let clip = matches!(view.doing, anim::Doing::Loading { clip: true, .. });
     let parts: Vec<PartOverride> = [
-        (shape.bolt, bolt, true),
+        (shape.bolt, tip(bolt), true),
+        (shape.front, tip(PartPose::ZERO), true),
+        (shape.link, link, true),
+        (shape.belt, belt, moved.is_some()),
         (shape.clip, load, loading && clip),
         (shape.round, load, loading && !clip),
-        (shape.magazine, at(moving.magazine), true),
+        (shape.magazine, magazine, true),
     ]
     .into_iter()
     .filter_map(|(part, pose, seen)| Some(PartOverride::new(part?, pose, seen)))
@@ -175,6 +223,10 @@ fn draw(
         };
         let mount = part.mount(gun).map(|v| (v / 16.0) as f32);
         draw.push();
+        if let Some([y, z, _]) = gun.geometry.breaks {
+            let hinge = [0.0, (y / 16.0) as f32, (z / 16.0) as f32];
+            draw.rotate_about([1.0, 0.0, 0.0], -moving.broken as f32, hinge);
+        }
         draw.translate(mount);
         draw.kept_model(shape.model, &[], GUN_SPRITE, 0xFFFFFF);
         if let (Overlay::Reflector, Some(height), true) =
@@ -183,6 +235,16 @@ fn draw(
             draw_reticle(draw, height);
         }
         draw.pop();
+    }
+    for (piece, at, [x, y]) in &view.litter {
+        if let Some(shape) = KEPT.get(&piece.model()) {
+            draw.push();
+            draw.translate(at.map(|v| (v / 16.0) as f32));
+            draw.rotate_about([0.0, 1.0, 0.0], *y as f32, [0.0; 3]);
+            draw.rotate_about([1.0, 0.0, 0.0], *x as f32, [0.0; 3]);
+            draw.kept_model(shape.model, &[], GUN_SPRITE, 0xFFFFFF);
+            draw.pop();
+        }
     }
     draw.set_shade(true);
     draw.pop();
@@ -212,6 +274,15 @@ fn draw(
         }
     }
     true
+}
+
+/// A part turned by `turn` radians about a line across the gun, at a height and depth.
+fn about([y, z]: [f64; 2], turn: f64) -> PartPose {
+    let (sin, cos) = turn.sin_cos();
+    let (dy, dz) = (y - (y * cos - z * sin), z - (y * sin + z * cos));
+    let mut pose = PartPose::ZERO.translated(0.0, dy as f32, dz as f32);
+    pose.x_rot = turn as f32;
+    pose
 }
 
 /// Draws an arm whose hand is at `hand`, coming from `shoulder`. `palm` is the middle of the arm in

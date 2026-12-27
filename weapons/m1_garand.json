@@ -1,0 +1,22 @@
+{
+  "id": "m1_garand",
+  "name": "M1 Garand",
+  "country": "united_states",
+  "category": "semi_auto_rifle",
+  "ammo": "rifle_round",
+  "magazine": 8,
+  "damage": 11.0,
+  "headshot_multiplier": 2.0,
+  "action": "self_loading",
+  "mechanism": ["holds_open"],
+  "bolt_ticks": 5,
+  "draw_ticks": 11,
+  "whole_reload": true,
+  "reload": { "open_ticks": 6, "clip_rounds": 8, "clip_ticks": 26, "round_ticks": 0, "close_ticks": 6 },
+  "spread": { "hip": 3.0, "aim": 0.14, "moving": 2.0, "airborne": 4.2, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 2.9, "yaw": 0.8, "aim_multiplier": 0.75, "recovery": 0.6 },
+  "aim_seconds": 0.24,
+  "aim_zoom": 1.35,
+  "sounds": { "fire": "rifle", "pitch": 1.04, "action": "slide", "last": "ping" },
+  "recipe": { "iron_ingot": 12, "planks": 5, "copper_ingot": 2, "redstone": 2 }
+}

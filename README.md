@@ -4,7 +4,9 @@ A WW1 and WW2 weapons mod for [Horizon](https://playhorizon.dev), the Rust rewri
 
 **Status:** early setup. The mod loads and greets players. There are no weapons yet.
 
-![The fourteen guns](docs/guns.png)
+![The guns of the First World War](docs/guns.png)
+
+![The guns of the Second World War](docs/guns_ww2.png)
 
 ## How to install
 
@@ -26,16 +28,18 @@ To play together, everyone needs the same version of Trenchline, and so does the
 
 Fourteen guns of the First World War, all made from vanilla materials:
 
-| Country | Guns |
+| Country | First World War | Second World War |
 |---|---|
-| Britain | Lee-Enfield, Webley Mk VI, Lewis |
-| Germany | Gewehr 98, Luger P08, MP 18 |
-| Russia | Mosin-Nagant M1891, Nagant M1895 |
-| United States | M1903 Springfield, M1911, M1897 trench gun |
-| France | Lebel M1886 |
-| Italy | Carcano M1891 |
-| Austria-Hungary | Mannlicher M1895 |
+| Britain | Lee-Enfield, Webley Mk VI, Lewis | Lee-Enfield No. 4, Sten Mk II, Bren |
+| Germany | Gewehr 98, Luger P08, MP 18 | Karabiner 98k, Walther P38, MP 40, StG 44, MG 42 |
+| Russia / USSR | Mosin-Nagant M1891, Nagant M1895 | Mosin-Nagant M91/30, Tokarev TT-33, PPSh-41, SVT-40, DP-27 |
+| United States | M1903 Springfield, M1911, M1897 trench gun | M1 Garand, M1 Carbine, M1A1 Thompson |
+| France | Lebel M1886 | |
+| Italy | Carcano M1891 | |
+| Austria-Hungary | Mannlicher M1895 | |
+| Japan | | Arisaka Type 38, Nambu Type 14 |
 
+- **Mechanisms like the real ones:** empty cases fly out of the side they really did. The Garand throws out its clip with a ping, the Carcano and Mannlicher drop theirs, pistols and Mausers stay open after the last round, submachine guns wait with the bolt back, the Luger's toggle folds up and the Webley breaks open.
 - **Weapon Station:** makes guns, ammunition and attachments, with a tab for each country.
 - **Attachment Bench:** hold a gun and use the bench to fit a reflector sight, a 2x or 5x scope, a bayonet, a trench magazine or a suppressor. Not every part fits every gun.
 

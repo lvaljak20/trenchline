@@ -24,7 +24,7 @@ import bake  # noqa: E402
 import cloth  # noqa: E402
 import sounds  # noqa: E402
 from models import artillery as placed
-from models import gear as shapes, uniform  # noqa: E402
+from models import gear as shapes, spent, uniform  # noqa: E402
 import artillery
 import trench  # noqa: E402
 from models.attachments import HEIGHTS, MODELS as ATTACHMENT_MODELS  # noqa: E402
@@ -66,6 +66,8 @@ def bake_all(name):
     """One model's parts, baked. By name, so that each can be worked out by its own process."""
     if name.startswith("fitted_"):
         return {"all": bake.bake(ATTACHMENT_MODELS[name.removeprefix("fitted_")])}
+    if name.startswith("spent_"):
+        return {"all": bake.bake(spent.PIECES[name.removeprefix("spent_")])}
     if name.startswith("worn_"):
         return {k: bake.bake(v, **bake.UNIFORM) for k, v in raised()[name.removeprefix("worn_")].items()}
     if name.startswith("placed_"):
@@ -272,11 +274,12 @@ PIECES, SHELLS = json.loads((ROOT / "weapons/artillery.json").read_text("utf-8")
 COUNTRIES = {
     "britain": "Britain",
     "france": "France",
-    "russia": "Russia",
+    "russia": "Russia / USSR",
     "united_states": "United States",
     "italy": "Italy",
     "germany": "Germany",
     "austria_hungary": "Austria-Hungary",
+    "japan": "Japan",
 }
 # "Any planks" and "any wool". A recipe names these; the rest are vanilla items.
 WOODS = "oak spruce birch jungle acacia dark_oak mangrove cherry pale_oak bamboo crimson warped".split()
@@ -408,9 +411,19 @@ def rust_recipes(guns, attachments, ammo, grenades, gear):
     return "\n".join(out + ["];", ""])
 
 
+MECHANISMS = ("open_bolt", "holds_open", "fixed_handle", "drops_clip")
+
+
+def mechanism(g):
+    has = g.get("mechanism", [])
+    assert set(has) <= set(MECHANISMS), g["id"]
+    return "\n    ".join(f"{m}: {str(m in has).lower()}," for m in MECHANISMS)
+
+
 def rust_geometry(g):
     f = lambda v: repr(float(v))
     p = lambda v: "[" + ", ".join(f(x) for x in v) + "]"
+    some = lambda v, write: "None" if v is None else f"Some({write(v)})"
     return f"""Geometry {{
         muzzle: {p(g['muzzle'])},
         knob: {p(g['knob'])},
@@ -425,9 +438,15 @@ def rust_geometry(g):
         load_at: {p(g['load_at'])},
         load_dir: {p(g['load_dir'])},
         rack_left: {str(g['rack_left']).lower()},
+        side: {f(g['side'])},
         rail: {p(g['rail'])},
         lug: {f(g['lug'])},
         well: {p(g['well'])},
+        port: {p(g['port'])},
+        throws: {p(g['throws'])},
+        pan: {some(g['pan'], f)},
+        breaks: {some(g['breaks'], p)},
+        toggle: {some(g['toggle'], p)},
     }}"""
 
 
@@ -485,6 +504,8 @@ def rust_weapons(guns, geometry):
     sight_line: {f(geometry[g['id']]['sight_line'])},
     overlay: Overlay::None,
     quiet: false,
+    pings: {str("last" in g["sounds"]).lower()},
+    {mechanism(g)}
     stab: 0.0,
     geometry: {rust_geometry(geometry[g['id']])},
 }};
@@ -799,7 +820,7 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
         f"screen.{MOD}.craft_many": "Shift: craft up to 8",
         f"hud.{MOD}.reloading": "Reloading",
         f"hud.{MOD}.reload": "Reload",
-        f"hud.{MOD}.no_ammo": "Out of ammunition",
+        f"hud.{MOD}.no_ammo": "No ammo",
         **{f"stat.{MOD}.{k}": v for k, v in {
             "zoom": "Zoom", "magazine": "Magazine", "stab": "Stab damage", "aim_seconds": "Aim time", "aim_spread": "Aimed spread",
             "recoil": "Recoil", "range": "Range", "reload": "Reload time", "quiet": "Quiet, no flash", "damage": "Damage",
@@ -855,7 +876,7 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
                 "arm_pose": "crossbow_hold",
             },
         )
-        held = [k for k in models[gid] if k in ("body", "bolt", "magazine")]
+        held = [k for k in models[gid] if k in ("body", "bolt", "magazine", "front", "link", "belt")]
         write_json(ASSETS / f"models/item/{gid}.json", item_model([f"{gid}/{k}" for k in held], displays[gid]))
         icon([models[gid][k] for k in held], 64).save(item / f"{gid}_icon.png")
         write_json(
@@ -935,6 +956,10 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
                 family = f"{g['sounds']['action']}_{event}"
             pitch = g["sounds"]["pitch"] if event.startswith("fire") else 1.0
             events[f"gun.{gid}.{event}"] = ([(f, pitch) for f in sounds.files(family)], key)
+        if "last" in g["sounds"]:
+            key = f"subtitles.{MOD}.gun.{gid}.last"
+            lang[key] = f"{g['name']}'s clip pings"
+            events[f"gun.{gid}.last"] = ([(f, 1.0) for f in sounds.files(g["sounds"]["last"])], key)
     write_json(
         ASSETS / "sounds.json",
         {k: {"subtitle": sub, "sounds": [{"name": f"{MOD}:{f}", "pitch": p} if p != 1 else f"{MOD}:{f}" for f, p in files]} for k, (files, sub) in events.items()},
@@ -948,7 +973,7 @@ SLOTS = ["sight", "muzzle", "barrel", "magazine", "stock"]
 def mount(g, slot):
     """Where a slot's part goes on a gun. src/engine/fit.rs says the same."""
     return {
-        "sight": (0, *g["rail"]),
+        "sight": (g["side"], *g["rail"]),
         "muzzle": g["muzzle"],
         "barrel": (0, g["lug"], g["muzzle"][2]),
         "magazine": (0, *g["well"]),
@@ -1017,6 +1042,7 @@ def main():
     gear |= ghillies() | horses() | artillery.gear(SHELLS)
     names = [*modules, *(f"fitted_{k}" for k in ATTACHMENT_MODELS)]
     names += [f"gear_{k}" for k in (*shapes.GRENADES, "flare_pistol", *headgear())]
+    names += [f"spent_{k}" for k in spent.PIECES]
     names += [f"worn_{k}" for k in raised()]
     names += [f"gear_{k}" for k in SHELLS] + [f"placed_{k}" for k in PIECES]
     with ProcessPoolExecutor(4) as pool:

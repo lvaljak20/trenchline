@@ -1,0 +1,22 @@
+{
+  "id": "nambu_14",
+  "name": "Nambu Type 14",
+  "country": "japan",
+  "category": "pistol",
+  "ammo": "pistol_round",
+  "magazine": 8,
+  "damage": 5.6,
+  "headshot_multiplier": 2.0,
+  "action": "self_loading",
+  "mechanism": ["holds_open"],
+  "bolt_ticks": 4,
+  "draw_ticks": 6,
+  "whole_reload": true,
+  "reload": { "open_ticks": 7, "clip_rounds": 8, "clip_ticks": 21, "round_ticks": 0, "close_ticks": 8 },
+  "spread": { "hip": 1.9, "aim": 0.36, "moving": 1.1, "airborne": 3.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 1.9, "yaw": 0.6, "aim_multiplier": 0.8, "recovery": 0.7 },
+  "aim_seconds": 0.14,
+  "aim_zoom": 1.15,
+  "sounds": { "fire": "pistol", "pitch": 1.18, "action": "slide" },
+  "recipe": { "iron_ingot": 4, "planks": 2, "copper_ingot": 2 }
+}

@@ -8,6 +8,7 @@
   "damage": 5.0,
   "headshot_multiplier": 1.6,
   "action": "self_loading",
+  "mechanism": ["open_bolt"],
   "bolt_ticks": 3,
   "draw_ticks": 10,
   "whole_reload": true,

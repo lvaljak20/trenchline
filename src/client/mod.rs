@@ -21,6 +21,7 @@ use crate::engine::action::STAB_TICKS;
 use crate::engine::anim::{self, Doing, Sway};
 use crate::engine::ballistics::{Rng, Stance, spread};
 use crate::engine::fit::Attachment;
+use crate::engine::litter::{self, Flying, Litter};
 use crate::engine::recoil::{Recoil, ease};
 use crate::engine::spec::{GunSpec, Overlay};
 use crate::engine::thrown::Effect;
@@ -82,6 +83,9 @@ struct State {
     /// Rounds carried; none in creative, where they do not run out.
     reserve: Option<u32>,
     left_handed: bool,
+    /// Whether the gun was empty when the reload began.
+    dry: bool,
+    litter: Vec<Litter>,
     hit: Option<(f64, Hit)>,
     hit_sound: bool,
     rng: Rng,
@@ -104,6 +108,8 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
         recoil: Recoil::default(),
         reserve: Some(0),
         left_handed: false,
+        dry: false,
+        litter: Vec::new(),
         hit: None,
         hit_sound: false,
         rng: Rng::new(0x303),
@@ -249,6 +255,7 @@ pub fn tick(host: &mut dyn ClientHost) {
         if !same {
             draw = true;
             st.phase = None;
+            st.litter.clear();
             st.pulled = None;
             st.holding = false;
             let bolt = st.held.as_ref().map_or(0.0, |h| h.ready_at);
@@ -337,7 +344,10 @@ pub fn frame(host: &mut dyn ClientHost) {
             ] {
                 if h.bolt_sounds == n && now >= h.last_shot + at * bolt {
                     h.bolt_sounds += 1;
-                    sounds.push((event(h.gun, name), 1.0));
+                    // After the last round it stays open.
+                    if n == 0 || h.rounds > 0 {
+                        sounds.push((event(h.gun, name), 1.0));
+                    }
                 }
             }
             if st.pulled.is_some_and(|at| now - at > EAGER) {
@@ -363,13 +373,18 @@ pub fn frame(host: &mut dyn ClientHost) {
                     // a frame with each shot.
                     let late = now - h.ready_at;
                     h.ready_at = now + bolt - if late < TICK { late } else { 0.0 };
-                    // The last case stays in the gun until the reload opens it.
-                    let worked = h.rounds > 0 && spec.action.by_hand();
+                    // The last case stays in most guns until the reload opens them.
+                    let worked = (h.rounds > 0 || spec.holds_open) && spec.action.by_hand();
+                    st.litter
+                        .extend(litter::after_shot(spec, h.rounds, now, &mut st.rng));
                     h.bolt_sounds = if worked { 0 } else { 2 };
                     let side = st.rng.unit() * 2.0 - 1.0;
                     st.recoil.shoot(&spec.recoil, aiming, side);
                     let sound = if spec.quiet { "fire_quiet" } else { "fire" };
                     sounds.push((event(h.gun, sound), 0.97 + 0.06 * st.rng.unit() as f32));
+                    if h.rounds == 0 && spec.pings {
+                        sounds.push((event(h.gun, "last"), 1.0));
+                    }
                     shoot = Some((h.slot as u8, st.aim > 0.8));
                 }
             }
@@ -378,6 +393,7 @@ pub fn frame(host: &mut dyn ClientHost) {
         toward(&mut st.aim, aiming, dt / seconds);
         toward(&mut st.sprint, st.sprinting && st.phase.is_none(), dt / 0.2);
         turn = st.recoil.step(dt);
+        st.litter.retain(|l| !l.over(now));
     }
     for (sound, pitch) in &sounds {
         host.play_local_sound(&SoundPlay::ui(sound).with_volume(0.8).with_pitch(*pitch), 0);
@@ -426,15 +442,32 @@ pub fn on_hit(hit: &Hit) {
 
 pub fn on_reload_phase(m: &ReloadPhase) {
     let mut st = state();
+    let st = &mut *st;
     if m.phase == net::PHASE_DONE {
         st.phase = None;
         return;
+    }
+    let lasts = f64::from(m.ticks) * TICK;
+    if let Some(h) = &st.held {
+        let (spec, now, rng) = (&h.spec, st.now, &mut st.rng);
+        let fallen = match m.phase {
+            net::PHASE_OPEN => {
+                st.dry = h.rounds == 0;
+                litter::on_open(spec, h.rounds, now, lasts, rng)
+            }
+            net::PHASE_LOAD => {
+                let clip = spec.reload.at_once(m.count.into());
+                litter::on_load(spec, clip, now, lasts, rng)
+            }
+            _ => Vec::new(),
+        };
+        st.litter.extend(fallen);
     }
     st.phase = Some(Phase {
         phase: m.phase,
         count: m.count,
         began: st.now,
-        lasts: f64::from(m.ticks) * TICK,
+        lasts,
     });
 }
 
@@ -476,6 +509,10 @@ struct View {
     left_handed: bool,
     /// Seconds since the last shot.
     since_shot: f64,
+    rounds: u32,
+    /// Empty, or it was when the reload began.
+    dry: bool,
+    litter: Vec<Flying>,
 }
 
 fn view() -> Option<View> {
@@ -496,7 +533,7 @@ fn view() -> Option<View> {
         }
         None => {
             let t = since / (h.spec.bolt_ticks as f64 * TICK);
-            if t < 1.0 && h.rounds > 0 {
+            if t < 1.0 {
                 Doing::Bolting(t)
             } else {
                 Doing::Nothing
@@ -520,6 +557,13 @@ fn view() -> Option<View> {
         through_scope: through_scope(&st),
         left_handed: st.left_handed,
         since_shot: since,
+        rounds: h.rounds,
+        dry: if st.phase.is_some() {
+            st.dry
+        } else {
+            h.rounds == 0
+        },
+        litter: st.litter.iter().filter_map(|l| l.at(st.now)).collect(),
     })
 }
 

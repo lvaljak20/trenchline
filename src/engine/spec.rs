@@ -37,9 +37,32 @@ pub struct GunSpec {
     pub overlay: Overlay,
     /// Suppressed: heard only near by, and no flash.
     pub quiet: bool,
+    /// Its clip leaves it with a ping after the last shot.
+    pub pings: bool,
+    /// Ready to fire, its bolt waits at the back.
+    pub open_bolt: bool,
+    /// The bolt stays back after the last shot.
+    pub holds_open: bool,
+    /// The handle only draws the bolt: it stays in front while the gun fires.
+    pub fixed_handle: bool,
+    /// Its clip falls out below as the last round goes into the barrel.
+    pub drops_clip: bool,
     /// The bayonet's damage; 0 without one.
     pub stab: f64,
     pub geometry: Geometry,
+}
+
+impl GunSpec {
+    /// Whether a reload has to open the action first. `dry`: the gun was empty.
+    pub fn opens(&self, dry: bool) -> bool {
+        self.geometry.feed != Feed::Top || !(dry && self.holds_open)
+    }
+
+    /// Whether the action moves at the end of a reload. With a new magazine it only does when the
+    /// gun was empty: there is a round in the barrel else, or the bolt waits behind it.
+    pub fn closes(&self, dry: bool) -> bool {
+        self.geometry.feed != Feed::Magazine || dry && !(self.open_bolt && self.holds_open)
+    }
 }
 
 /// How a gun gets its next round into the barrel.
@@ -101,10 +124,22 @@ pub struct Geometry {
     pub load_dir: [f64; 3],
     /// The left hand works the action after a reload.
     pub rack_left: bool,
+    /// How far to the right the sights stand: a magazine on top is in the way of some.
+    pub side: f64,
     /// The height and depth of a sight's foot, the bayonet's height, and the magazine well.
     pub rail: [f64; 2],
     pub lug: f64,
     pub well: [f64; 2],
+    /// Where the empty cases leave, and how fast: units a second.
+    pub port: [f64; 3],
+    pub throws: [f64; 3],
+    /// The depth a flat magazine on top turns at as it empties.
+    pub pan: Option<f64>,
+    /// The height and depth of the hinge the barrel tips down on, and by how many degrees.
+    pub breaks: Option<[f64; 3]>,
+    /// A bolt that folds up at its knee: the height of its three joints, then the depth of each from
+    /// the front.
+    pub toggle: Option<[f64; 4]>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -1,6 +1,6 @@
 # The arsenal: everything Trenchline could have
 
-The full list of what Trenchline will have. Only the Lee-Enfield is built so far. The order of work is in [PLAN.md](../PLAN.md).
+The full list of what Trenchline will have. The Core guns of both wars are built; the README says what else is. The order of work is in [PLAN.md](../PLAN.md).
 
 ## Decisions (27 December 2026)
 

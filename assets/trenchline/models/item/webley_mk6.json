@@ -2,6 +2,7 @@
   "loader": "trenchline:mesh",
   "mesh": [
     "webley_mk6/body",
+    "webley_mk6/front",
     "webley_mk6/bolt"
   ],
   "at": [

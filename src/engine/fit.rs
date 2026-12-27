@@ -63,7 +63,7 @@ impl Attachment {
     pub fn mount(&self, gun: &GunSpec) -> [f64; 3] {
         let g = &gun.geometry;
         match self.slot {
-            Slot::Sight => [0.0, g.rail[0], g.rail[1]],
+            Slot::Sight => [g.side, g.rail[0], g.rail[1]],
             Slot::Muzzle => g.muzzle,
             Slot::Barrel => [0.0, g.lug, g.muzzle[2]],
             Slot::Magazine => [0.0, g.well[0], g.well[1]],

@@ -23,7 +23,7 @@ type Rect = [f32; 4];
 const LEAST: [f32; 2] = [312.0, 212.0];
 const MOST_WIDE: f32 = 384.0;
 const ROW: f32 = 18.0;
-const TAB_ROW: f32 = 16.0;
+const TAB_ROW: f32 = 15.0;
 const TABS_WIDTH: f32 = 94.0;
 const TOP: f32 = 24.0;
 /// The boxes for what is fitted to a gun.
@@ -419,7 +419,7 @@ fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
         );
         let words = page.words_of("tab", tab);
         let colour = if chosen { TEXT } else { FAINT };
-        page.line(&words, [x + 11.0, rect[1] + 4.0], TABS_WIDTH - 7.0, colour);
+        page.line(&words, [x + 11.0, rect[1] + 3.0], TABS_WIDTH - 7.0, colour);
     }
 
     let list = station_list(x, y, w, height);

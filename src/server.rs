@@ -1,7 +1,7 @@
 //! The server's side. It holds the truth: whether a gun can fire, where the bullet goes, what it
 //! does, and how rounds move from the inventory into the gun.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock};
 
 use mod_api::item::item_stack::ItemStack;
@@ -35,6 +35,8 @@ struct State {
     players: HashMap<u128, Hands>,
     /// The bolt heard by others, some ticks after the shot.
     later: Vec<(i64, u128, String)>,
+    /// Whose gun was empty when the last reload began.
+    dry: HashSet<u128>,
     rng: Rng,
 }
 
@@ -43,6 +45,7 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
         now: 0,
         players: HashMap::new(),
         later: Vec::new(),
+        dry: HashSet::new(),
         rng: Rng::new(0x1907),
     })
 });
@@ -164,7 +167,10 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
         1.0,
         Some(player),
     );
-    if rounds > 1 && spec.action.by_hand() {
+    if rounds == 1 && spec.pings {
+        play_near(host, player, &event(gun, "last"), Some(player));
+    }
+    if (rounds > 1 || spec.holds_open) && spec.action.by_hand() {
         let mut st = state();
         let at = st.now + spec.bolt_ticks / 4;
         st.later.push((at, player.uuid(), event(gun, "bolt")));
@@ -224,7 +230,7 @@ pub fn wound(
 ) {
     let by = Some(player.entity());
     // Without this, a target hurt by anything in the last half second takes less.
-    target.set_invulnerable_time(host, 0);
+    target.set_damage_cooldown_time(host, 0);
     if target.hurt(host, kind, amount as f32, by, by) != Some(true) {
         return;
     }
@@ -378,6 +384,11 @@ pub fn reload(host: &mut dyn ServerHost, player: PlayerRef, ask: &Reload) {
         }
     });
     if let Some(step) = step {
+        if ask.start && rounds == 0 {
+            state().dry.insert(player.uuid());
+        } else if ask.start {
+            state().dry.remove(&player.uuid());
+        }
         tell(host, player, gun, &spec, step);
     }
 }
@@ -513,7 +524,15 @@ fn tell(host: &mut dyn ServerHost, player: PlayerRef, gun: &Gun, spec: &GunSpec,
     if let Some(ch) = net::channels() {
         let _ = ch.reload_phase.send(host, player, &message);
     }
-    play_near(host, player, &event(gun, sound), None);
+    let dry = state().dry.contains(&player.uuid());
+    let still = match phase {
+        net::PHASE_OPEN => !spec.opens(dry),
+        net::PHASE_CLOSE => !spec.closes(dry),
+        _ => false,
+    };
+    if !still {
+        play_near(host, player, &event(gun, sound), None);
+    }
 }
 
 fn play_near(host: &mut dyn ServerHost, player: PlayerRef, sound: &str, except: Option<PlayerRef>) {
@@ -536,7 +555,9 @@ pub fn event(gun: &Gun, name: &str) -> String {
 }
 
 pub fn logged_out(player: u128) {
-    state().players.remove(&player);
+    let mut st = state();
+    st.players.remove(&player);
+    st.dry.remove(&player);
 }
 
 #[cfg(test)]
@@ -560,6 +581,9 @@ mod tests {
                 let event = format!("\"gun.{}.{name}\"", gun.id);
                 assert!(sounds.contains(&event), "{event} is not in sounds.json");
             }
+        }
+        for gun in GUNS.iter().filter(|g| g.pings) {
+            assert!(sounds.contains(&format!("\"gun.{}.last\"", gun.id)));
         }
         assert!(sounds.contains("\"gun.dry_fire\""));
     }

@@ -1,0 +1,23 @@
+{
+  "id": "mg_42",
+  "name": "MG 42",
+  "country": "germany",
+  "category": "machine_gun",
+  "ammo": "rifle_round",
+  "magazine": 50,
+  "damage": 4.6,
+  "headshot_multiplier": 1.5,
+  "action": "self_loading",
+  "mechanism": ["open_bolt", "fixed_handle"],
+  "bolt_ticks": 1,
+  "draw_ticks": 20,
+  "whole_reload": true,
+  "automatic": true,
+  "reload": { "open_ticks": 16, "clip_rounds": 50, "clip_ticks": 58, "round_ticks": 0, "close_ticks": 16 },
+  "spread": { "hip": 6.5, "aim": 0.7, "moving": 3.4, "airborne": 6.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 0.95, "yaw": 0.55, "aim_multiplier": 0.6, "recovery": 0.35 },
+  "aim_seconds": 0.42,
+  "aim_zoom": 1.25,
+  "sounds": { "fire": "mg", "pitch": 1.2, "action": "slide" },
+  "recipe": { "iron_ingot": 20, "planks": 2, "copper_ingot": 8, "redstone": 6 }
+}

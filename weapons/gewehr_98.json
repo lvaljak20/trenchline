@@ -8,6 +8,7 @@
   "damage": 14.0,
   "headshot_multiplier": 2.0,
   "action": "turn_bolt",
+  "mechanism": ["holds_open"],
   "bolt_ticks": 23,
   "draw_ticks": 10,
   "reload": { "open_ticks": 8, "clip_rounds": 5, "clip_ticks": 28, "round_ticks": 12, "close_ticks": 10 },

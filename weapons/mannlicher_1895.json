@@ -8,6 +8,7 @@
   "damage": 13.0,
   "headshot_multiplier": 2.0,
   "action": "straight_bolt",
+  "mechanism": ["drops_clip"],
   "bolt_ticks": 16,
   "draw_ticks": 10,
   "whole_reload": true,

@@ -1,0 +1,21 @@
+{
+  "id": "arisaka_38",
+  "name": "Arisaka Type 38",
+  "country": "japan",
+  "category": "bolt_action_rifle",
+  "ammo": "rifle_round",
+  "magazine": 5,
+  "damage": 12.5,
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "mechanism": ["holds_open"],
+  "bolt_ticks": 22,
+  "draw_ticks": 11,
+  "reload": { "open_ticks": 8, "clip_rounds": 5, "clip_ticks": 28, "round_ticks": 12, "close_ticks": 10 },
+  "spread": { "hip": 3.2, "aim": 0.05, "moving": 2.0, "airborne": 4.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 2.6, "yaw": 0.6, "aim_multiplier": 0.72, "recovery": 0.65 },
+  "aim_seconds": 0.26,
+  "aim_zoom": 1.35,
+  "sounds": { "fire": "rifle", "pitch": 1.08, "action": "bolt" },
+  "recipe": { "iron_ingot": 8, "planks": 6, "copper_ingot": 2, "gold_nugget": 3 }
+}

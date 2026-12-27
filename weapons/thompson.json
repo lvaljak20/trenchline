@@ -1,0 +1,23 @@
+{
+  "id": "thompson",
+  "name": "M1A1 Thompson",
+  "country": "united_states",
+  "category": "submachine_gun",
+  "ammo": "pistol_round",
+  "magazine": 30,
+  "damage": 4.7,
+  "headshot_multiplier": 1.8,
+  "action": "self_loading",
+  "mechanism": ["open_bolt", "holds_open"],
+  "bolt_ticks": 2,
+  "draw_ticks": 10,
+  "whole_reload": true,
+  "automatic": true,
+  "reload": { "open_ticks": 8, "clip_rounds": 30, "clip_ticks": 34, "round_ticks": 0, "close_ticks": 8 },
+  "spread": { "hip": 3.0, "aim": 0.8, "moving": 1.4, "airborne": 3.5, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 1.05, "yaw": 0.45, "aim_multiplier": 0.72, "recovery": 0.45 },
+  "aim_seconds": 0.2,
+  "aim_zoom": 1.2,
+  "sounds": { "fire": "smg", "pitch": 0.9, "action": "slide" },
+  "recipe": { "iron_ingot": 13, "planks": 4, "copper_ingot": 2, "redstone": 2 }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "ppsh_41",
+  "name": "PPSh-41",
+  "country": "russia",
+  "category": "submachine_gun",
+  "ammo": "pistol_round",
+  "magazine": 71,
+  "damage": 2.9,
+  "headshot_multiplier": 1.7,
+  "action": "self_loading",
+  "mechanism": ["open_bolt"],
+  "bolt_ticks": 1,
+  "draw_ticks": 12,
+  "whole_reload": true,
+  "automatic": true,
+  "reload": { "open_ticks": 11, "clip_rounds": 71, "clip_ticks": 48, "round_ticks": 0, "close_ticks": 11 },
+  "spread": { "hip": 3.6, "aim": 1.05, "moving": 1.7, "airborne": 3.8, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 0.55, "yaw": 0.38, "aim_multiplier": 0.75, "recovery": 0.4 },
+  "aim_seconds": 0.24,
+  "aim_zoom": 1.2,
+  "sounds": { "fire": "smg", "pitch": 1.18, "action": "slide" },
+  "recipe": { "iron_ingot": 13, "planks": 4, "copper_ingot": 4, "redstone": 2 }
+}

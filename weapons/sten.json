@@ -1,0 +1,23 @@
+{
+  "id": "sten",
+  "name": "Sten Mk II",
+  "country": "britain",
+  "category": "submachine_gun",
+  "ammo": "pistol_round",
+  "magazine": 32,
+  "damage": 4.8,
+  "headshot_multiplier": 1.8,
+  "action": "self_loading",
+  "mechanism": ["open_bolt"],
+  "bolt_ticks": 2,
+  "draw_ticks": 9,
+  "whole_reload": true,
+  "automatic": true,
+  "reload": { "open_ticks": 8, "clip_rounds": 32, "clip_ticks": 34, "round_ticks": 0, "close_ticks": 8 },
+  "spread": { "hip": 3.2, "aim": 0.95, "moving": 1.4, "airborne": 3.5, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 0.95, "yaw": 0.55, "aim_multiplier": 0.75, "recovery": 0.45 },
+  "aim_seconds": 0.18,
+  "aim_zoom": 1.2,
+  "sounds": { "fire": "smg", "pitch": 1.05, "action": "slide" },
+  "recipe": { "iron_ingot": 9, "copper_ingot": 1, "redstone": 1 }
+}

@@ -60,7 +60,7 @@ Each one ends with something playable.
 7. **WW1 helmets and uniforms (built, not tested in the game).** Soldier, officer and general for seven countries, and ghillie suits for five kinds of terrain, with raised 3D parts.
 8. **Trench life (built, not tested in the game).** Trench blocks, flags, messenger pigeons, horse armour, and skis for mountain troops.
 9. **Artillery (built, not tested in the game).** Five field and mountain guns, an infantry gun, two mortars and a siege howitzer, with ten shells.
-10. **WW2 Core guns.** 18 guns.
+10. **WW2 Core guns (built, being tested).** 18 guns, with Japan as a new country and the ping of the Garand's clip.
 11. **The rest of the Full list,** faction by faction, then submission to the Horizon registry.
 12. **Heavy weapons.** Mounted machine guns and flamethrower.
 

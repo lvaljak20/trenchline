@@ -1,0 +1,20 @@
+{
+  "id": "mosin_nagant_m91_30",
+  "name": "Mosin-Nagant M91/30",
+  "country": "russia",
+  "category": "bolt_action_rifle",
+  "ammo": "rifle_round",
+  "magazine": 5,
+  "damage": 14.0,
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "bolt_ticks": 23,
+  "draw_ticks": 10,
+  "reload": { "open_ticks": 8, "clip_rounds": 5, "clip_ticks": 28, "round_ticks": 12, "close_ticks": 10 },
+  "spread": { "hip": 3.1, "aim": 0.07, "moving": 2.0, "airborne": 4.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 3.7, "yaw": 0.9, "aim_multiplier": 0.75, "recovery": 0.6 },
+  "aim_seconds": 0.24,
+  "aim_zoom": 1.35,
+  "sounds": { "fire": "rifle", "pitch": 0.92, "action": "bolt" },
+  "recipe": { "iron_ingot": 8, "planks": 6, "copper_ingot": 2, "gold_nugget": 3 }
+}

@@ -2,7 +2,7 @@
   "reflector_sight": {
     "name": "Reflector Sight",
     "slot": "sight",
-    "categories": ["pistol", "submachine_gun", "shotgun", "bolt_action_rifle", "machine_gun"],
+    "categories": ["pistol", "submachine_gun", "shotgun", "bolt_action_rifle", "machine_gun", "assault_rifle", "semi_auto_rifle"],
     "zoom": 1.25,
     "overlay": "reflector",
     "aim_spread": 0.9,
@@ -13,7 +13,7 @@
   "trench_scope": {
     "name": "Trench Scope",
     "slot": "sight",
-    "categories": ["bolt_action_rifle", "machine_gun"],
+    "categories": ["bolt_action_rifle", "machine_gun", "assault_rifle", "semi_auto_rifle"],
     "zoom": 2.0,
     "overlay": "scope",
     "aim_spread": 0.6,
@@ -24,7 +24,7 @@
   "sniper_scope": {
     "name": "Sniper Scope",
     "slot": "sight",
-    "categories": ["bolt_action_rifle"],
+    "categories": ["bolt_action_rifle", "semi_auto_rifle"],
     "zoom": 5.0,
     "overlay": "scope",
     "aim_spread": 0.3,
@@ -35,7 +35,7 @@
   "suppressor": {
     "name": "Suppressor",
     "slot": "muzzle",
-    "categories": ["pistol", "submachine_gun", "bolt_action_rifle"],
+    "categories": ["pistol", "submachine_gun", "bolt_action_rifle", "assault_rifle", "semi_auto_rifle"],
     "guns_except": ["webley_mk6"],
     "quiet": true,
     "range": 0.8,
@@ -46,7 +46,7 @@
   "bayonet": {
     "name": "Bayonet",
     "slot": "barrel",
-    "categories": ["bolt_action_rifle", "shotgun"],
+    "categories": ["bolt_action_rifle", "shotgun", "semi_auto_rifle"],
     "stab": 9.0,
     "aim_seconds": 1.12,
     "note": "Stab with the bayonet key. Harder at a sprint",
@@ -56,7 +56,7 @@
     "name": "Trench Magazine",
     "slot": "magazine",
     "categories": ["bolt_action_rifle"],
-    "guns_only": ["lee_enfield", "gewehr_98", "springfield_1903"],
+    "guns_only": ["lee_enfield", "gewehr_98", "springfield_1903", "lee_enfield_no4", "karabiner_98k"],
     "magazine": 25,
     "reload": 1.15,
     "aim_seconds": 1.1,

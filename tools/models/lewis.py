@@ -61,5 +61,7 @@ GEOMETRY = RIFLE | {
     "load_at": (-1.8, 1.4, 2.4),
     "load_dir": (-0.35, 1.0, 0.0),
     "rail": (1.62, 5.7),
+    "port": (0.6, -0.2, 3.4),
+    "pan": 2.4,
 }
 DISPLAY = LONG
