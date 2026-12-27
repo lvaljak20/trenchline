@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "trenchline:block/corrugated_iron",
+    "top": "trenchline:block/corrugated_iron",
+    "side": "trenchline:block/corrugated_iron"
+  }
+}

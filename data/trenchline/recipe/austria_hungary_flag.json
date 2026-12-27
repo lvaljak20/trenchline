@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "Kr",
+    "Kw",
+    "Kg"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "g": "minecraft:green_wool",
+    "r": "minecraft:red_wool",
+    "w": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "trenchline:austria_hungary_flag",
+    "count": 1
+  }
+}

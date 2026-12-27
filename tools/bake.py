@@ -74,6 +74,10 @@ MATERIALS = {
     "black_leather": ((42, 39, 40), "plain"),
     "riding_leather": ((82, 47, 28), "plain"),
     "gold": ((218, 172, 72), "metal"),
+    "white_cloth": ((216, 220, 220), "cloth"),
+    "ski_wood": ((178, 128, 72), "plain"),
+    "pigeon": ((132, 140, 156), "plain"),
+    "pigeon_dark": ((78, 84, 100), "plain"),
 }
 ORDER = list(MATERIALS)
 

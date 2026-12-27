@@ -128,6 +128,9 @@ pub static NOTED: &[&str] = &[
     "red_flare",
     "green_flare",
     "gas_mask",
+    "skis",
+    "ski_pole",
+    "messenger_pigeon",
     "ghillie_woodland_hood",
     "ghillie_woodland_smock",
     "ghillie_woodland_trousers",
@@ -143,6 +146,14 @@ pub static NOTED: &[&str] = &[
     "ghillie_jungle_hood",
     "ghillie_jungle_smock",
     "ghillie_jungle_trousers",
+    "britain_horse_armor",
+    "france_horse_armor",
+    "russia_horse_armor",
+    "united_states_horse_armor",
+    "italy_horse_armor",
+    "germany_horse_armor",
+    "austria_hungary_horse_armor",
+    "horse_gas_mask",
 ];
 
 /// What is worn on the body and legs, and has raised parts.
@@ -197,6 +208,8 @@ pub static CLOTHES: &[&str] = &[
     "austria_hungary_general_trousers",
     "austria_hungary_boots",
     "officer_boots",
+    "mountain_soldier_tunic",
+    "mountain_soldier_trousers",
     "ghillie_woodland_smock",
     "ghillie_woodland_trousers",
     "ghillie_desert_smock",
@@ -207,4 +220,5 @@ pub static CLOTHES: &[&str] = &[
     "ghillie_autumn_trousers",
     "ghillie_jungle_smock",
     "ghillie_jungle_trousers",
+    "skis",
 ];

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "TST",
+    "SSS",
+    "TST"
+  ],
+  "key": {
+    "S": "minecraft:sand",
+    "T": "minecraft:string"
+  },
+  "result": {
+    "id": "trenchline:sandbags",
+    "count": 8
+  }
+}

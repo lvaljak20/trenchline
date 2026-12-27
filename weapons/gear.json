@@ -3,5 +3,8 @@
   "white_flare": {"name": "White Flare", "note": "Drifts down slowly and lights the ground.", "tab": "ammunition", "stack": 16, "count": 4, "recipe": {"paper": 2, "gunpowder": 1, "glowstone_dust": 2, "copper_ingot": 1}},
   "red_flare": {"name": "Red Flare", "note": "A signal that is seen from far away.", "tab": "ammunition", "stack": 16, "count": 4, "recipe": {"paper": 2, "gunpowder": 1, "red_dye": 1, "copper_ingot": 1}},
   "green_flare": {"name": "Green Flare", "note": "A signal that is seen from far away.", "tab": "ammunition", "stack": 16, "count": 4, "recipe": {"paper": 2, "gunpowder": 1, "green_dye": 1, "copper_ingot": 1}},
-  "gas_mask": {"name": "Gas Mask", "note": "Stops every gas. Its filter lasts 5 minutes in gas.", "tab": "equipment", "wear": "head", "armor": 1, "durability": 300, "recipe": {"leather": 3, "glass_pane": 2, "charcoal": 2, "iron_ingot": 1}}
+  "gas_mask": {"name": "Gas Mask", "note": "Stops every gas. Its filter lasts 5 minutes in gas.", "tab": "equipment", "wear": "head", "armor": 1, "durability": 300, "recipe": {"leather": 3, "glass_pane": 2, "charcoal": 2, "iron_ingot": 1}},
+  "skis": {"name": "Skis", "note": "Glide over snow. Walk to push, look to steer, sneak to brake. Downhill is fast.", "tab": "equipment", "wear": "feet", "armor": 1, "durability": 200, "recipe": {"planks": 4, "leather": 3, "iron_nugget": 4}},
+  "ski_pole": {"name": "Ski Pole", "note": "Held in either hand, it pushes skis along faster.", "tab": "equipment", "stack": 1, "recipe": {"stick": 3, "leather": 1, "iron_nugget": 1}},
+  "messenger_pigeon": {"name": "Messenger Pigeon", "note": "Use it on a Pigeon Loft to give it a home. Let it go with a letter in your other hand and it flies there.", "tab": "equipment", "stack": 1, "recipe": {"feather": 4, "wheat_seeds": 8, "copper_ingot": 1}}
 }

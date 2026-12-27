@@ -51,6 +51,7 @@ KIT = {
     "italy": ("italian", "italian", "canvas", "italian"),
     "germany": ("black_leather", "leather", "fur", "feldgrau"),
     "austria_hungary": ("leather", "leather", "leather", "pike_grey"),
+    "mountain": ("leather", "leather", "canvas", "pike_grey"),
 }
 
 
@@ -135,6 +136,16 @@ def boots(kind, cloth):
         leg += b(hide, -3.25, 9.0, -3.25, 3.25, 9.6, 3.25)
         if kind == "riding":
             leg += b("steel", -3.4, 10.6, 2.9, 3.4, 11.1, 3.5) + b("gold", -0.3, 10.5, 3.4, 0.3, 11.2, 4.5)
+    return both({"right_leg": leg})
+
+
+def skis():
+    """Ankle boots strapped to a long ski under each foot, its tip bent up."""
+    leg = b("leather", -2.9, 9.0, -2.9, 2.9, 11.4, 2.9) + b("leather", -2.8, 10.6, -4.0, 2.8, 11.4, -2.8)
+    leg += b("ski_wood", -1.8, 11.4, -9.5, 1.8, 12.0, 8.5)
+    leg += b("ski_wood", -1.6, 10.9, -11.0, 1.6, 11.6, -9.3) + b("ski_wood", -1.3, 10.0, -12.2, 1.3, 11.1, -10.8) + b("ski_wood", -0.9, 9.0, -12.9, 0.9, 10.2, -12.0)
+    leg += b("steel", -2.2, 10.9, -1.6, -1.8, 11.9, 0.6) + b("steel", 1.8, 10.9, -1.6, 2.2, 11.9, 0.6)
+    leg += b("black_leather", -3.05, 10.1, -2.0, 3.05, 10.7, -1.0) + b("black_leather", -3.05, 9.6, 1.2, 3.05, 10.2, 3.05)
     return both({"right_leg": leg})
 
 

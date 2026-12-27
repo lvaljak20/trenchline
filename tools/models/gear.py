@@ -56,7 +56,31 @@ def cartridge_(tip):
     return upright_round("brass", [(-1.3, 0.72), (-1.1, 0.72)]) + upright_round("brass", [(-1.1, 0.6), (-0.4, 0.6)]) + upright_round(tip, [(-0.4, 0.58), (1.3, 0.58)])
 
 
+def pigeon():
+    """Wings out, a message tube on one leg. It flies towards -z."""
+    wing = lambda s: box("pigeon", s * 1.0, 0.5, -1.4, s * 3.4, 0.9, 1.2) + box("pigeon_dark", s * 3.4, 0.6, -1.0, s * 5.4, 0.9, 1.0)
+    return [
+        *box("pigeon", -1.1, -0.9, -2.0, 1.1, 1.0, 1.8),
+        *box("pigeon_dark", -0.8, -0.2, 1.8, 0.8, 0.3, 3.9),
+        *box("signal_green", -0.85, 0.2, -2.7, 0.85, 1.3, -1.7),
+        *box("pigeon_dark", -0.8, 0.9, -3.4, 0.8, 2.3, -1.9),
+        *box("white", -0.35, 1.3, -4.0, 0.35, 1.7, -3.4),
+        *[f for s in (-1, 1) for f in box("flame", s * 0.75, 1.6, -3.0, s * 0.95, 2.0, -2.6)],
+        *wing(-1), *wing(1),
+        *[f for s in (-1, 1) for f in box("red", s * 0.45, -1.7, -0.3, s * 0.75, -0.9, 0.0)],
+        *box("brass", 0.3, -1.6, -0.5, 0.9, -1.1, 0.4),
+    ]
+
+
+def ski_pole():
+    basket = box("leather", -1.4, -7.6, -0.3, 1.4, -7.1, 0.3) + box("leather", -0.3, -7.6, -1.4, 0.3, -7.1, 1.4)
+    grip = box("leather", -0.45, 5.0, -0.45, 0.45, 7.6, 0.45) + sweep("leather", [(0, 7.0, 0.4), (0, 6.3, 1.4), (0, 5.2, 0.4)], 0.14)
+    return box("ski_wood", -0.3, -8.4, -0.3, 0.3, 7.6, 0.3) + box("steel", -0.16, -9.6, -0.16, 0.16, -8.4, 0.16) + basket + grip
+
+
 GRENADES = {
+    "messenger_pigeon": pigeon(),
+    "ski_pole": ski_pole(),
     "mills_bomb": pineapple("helmet_green", "black", 4, 1.25) + upright_round("brass", [(1.5, 0.5), (1.9, 0.5)]) + upright_round("brass", [(-1.9, 0.55), (-1.5, 0.55)]) + lever(),
     "f1_grenade": pineapple("helmet_blue", "black", 5, 1.12) + upright_round("copper", [(1.5, 0.5), (2.4, 0.4)]) + lever(),
     "stick_grenade": stick(),
@@ -230,6 +254,20 @@ def ghillie_hood(main, dark, light):
     return worn(*out)
 
 
+def mountain_cap(cloth):
+    """A field cap with snow goggles pushed up on it."""
+    lens = lambda s: box("steel", s * 0.5, 2.4, -5.5, s * 3.3, 4.6, -4.6) + box("glass", s * 0.9, 2.8, -5.7, s * 2.9, 4.2, -5.4)
+    return worn(
+        box(cloth, -4.5, 1.6, -4.5, 4.5, 5.5, 4.5),
+        box(cloth, -4.8, -2.4, -2.6, -4.2, 3.2, 4.8),
+        box(cloth, 4.2, -2.4, -2.6, 4.8, 3.2, 4.8),
+        box(cloth, -4.8, -2.4, 4.2, 4.8, 3.2, 4.8),
+        box("black", -3.9, 1.2, -6.6, 3.9, 1.7, -4.4),
+        box("leather", -4.95, 3.0, -4.7, 4.95, 3.9, 4.95),
+        lens(-1), lens(1), box("steel", -0.5, 3.2, -5.2, 0.5, 3.7, -4.6),
+    )
+
+
 HELMET = {"khaki": "helmet_green", "olive": "olive", "horizon_blue": "helmet_blue", "italian": "italian"}
 
 
@@ -246,7 +284,7 @@ def hat(kind, cloth, rank):
         top = "felt_red" if general and cloth == "horizon_blue" else cloth
         band = {"horizon_blue": "navy"}.get(cloth, "felt_red") if general else cloth
         return kepi(top, band, "brass")
-    if kind in ("field_cap", "papakha", "campaign"):
+    if kind in ("field_cap", "papakha", "campaign", "mountain_cap"):
         return globals()[kind](cloth)
     return {"stahlhelm": stahlhelm, "pickelhaube": pickelhaube}[kind]()
 

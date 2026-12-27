@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "trenchline:block/wattle_fence_inventory"
+  }
+}

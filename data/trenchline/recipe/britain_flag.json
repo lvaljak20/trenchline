@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "Krb",
+    "Kwr"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "b": "minecraft:blue_wool",
+    "r": "minecraft:red_wool",
+    "w": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "trenchline:britain_flag",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "K",
+    "K",
+    "K"
+  ],
+  "key": {
+    "K": "minecraft:stick"
+  },
+  "result": {
+    "id": "trenchline:flagpole",
+    "count": 3
+  }
+}

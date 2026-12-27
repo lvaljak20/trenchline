@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "trenchline:corrugated_iron",
+      "required": false
+    },
+    {
+      "id": "trenchline:corrugated_iron_slab",
+      "required": false
+    },
+    {
+      "id": "trenchline:barbed_wire",
+      "required": false
+    },
+    {
+      "id": "trenchline:wire_fence",
+      "required": false
+    }
+  ]
+}

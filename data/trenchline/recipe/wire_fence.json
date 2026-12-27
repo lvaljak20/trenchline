@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "KNK",
+    "KNK"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "N": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "trenchline:wire_fence",
+    "count": 8
+  }
+}

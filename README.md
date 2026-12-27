@@ -26,11 +26,18 @@ Fourteen guns of the First World War, all made from vanilla materials:
 - **Grenades:** six explosive ones, smoke and fire, and tear gas, chlorine, phosgene and mustard gas. Gas sinks into trenches. A gas mask stops it while its filter lasts.
 - **Flares:** a white flare lights the ground, and red and green ones are signals.
 - **Uniforms:** soldier, officer and general for each of the seven countries. Packs, pouches, belts, collars and coat skirts are 3D and move with the body. Ranks differ in looks only.
+- **Trench blocks:** sandbags (block, slab and wall), barbed wire, wire and wattle fences, knife rests, trench boards, corrugated iron, duckboards, trench ladders and ammo crates. Wire and knife rests slow and cut whatever walks into them.
+- **Flags** of the seven countries, and flagpoles to raise them on. Use one flag on another to replace it.
+- **Messenger pigeons:** use a pigeon on a Pigeon Loft to give it a home. Let it go with a letter or map in your other hand and it flies there. It can be shot down.
+- **Horse armor** for each country, and a gas mask for horses.
+- **Mountain troops:** a white uniform, skis and a ski pole. Walk to push, look to steer, sneak to brake.
 - **Ghillie suits:** woodland, desert, snow, autumn and jungle. Mobs notice the wearer from less far away.
 
 ![Grenades, flares and headgear](docs/gear.png)
 
 ![Uniforms and ghillie suits, front and back](docs/uniforms.png)
+
+![Trench blocks, flags, pigeons, horse armor and skis](docs/field.png)
 
 Grenades do not break blocks. To change that, set `explosions_break_blocks = true` in `config/trenchline-server.toml`.
 

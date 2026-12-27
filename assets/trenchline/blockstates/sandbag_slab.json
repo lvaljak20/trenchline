@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "trenchline:block/sandbag_slab"
+    },
+    "type=top": {
+      "model": "trenchline:block/sandbag_slab_top"
+    },
+    "type=double": {
+      "model": "trenchline:block/sandbags"
+    }
+  }
+}

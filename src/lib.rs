@@ -8,10 +8,12 @@ mod bench;
 mod client;
 mod config;
 mod engine;
+mod field;
 mod grenades;
 mod items;
 mod models;
 mod net;
+mod pigeon;
 mod recipes;
 mod server;
 mod thrown;
@@ -21,12 +23,12 @@ use mod_api::{
     self, BakeModelLoaderEvent, CalculatePlayerTurnEvent, ClientHost, ClientTickPostEvent,
     ComputeFovEvent, ConfigLoadingEvent, ConfigReloadingEvent, Flow, GuiLayerPreEvent,
     GuiRenderPostEvent, Hooks, HostSide, InteractionAttempt, InteractionKey,
-    InteractionKeyMappingTriggeredEvent, ItemTooltipEvent, LivingVisibilityEvent,
-    PlayerLoggedOutEvent, RegisterConfigsEvent, RegisterEntityLayersEvent,
-    RegisterModelLoadersEvent, Registrar, RegistrationContext, RenderFramePreEvent,
-    RenderHandEvent, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent,
-    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ServerHost, ServerStoppingEvent,
-    ServerTickEvent, ServerTickPhase,
+    InteractionKeyMappingTriggeredEvent, ItemTooltipEvent, LevelTickPostEvent,
+    LivingVisibilityEvent, PlayerLoggedOutEvent, PlayerTickPreEvent, RegisterConfigsEvent,
+    RegisterEntityLayersEvent, RegisterModelLoadersEvent, Registrar, RegistrationContext,
+    RenderFramePreEvent, RenderHandEvent, ScreenKeyPressedPreEvent,
+    ScreenMouseButtonPressedPreEvent, ScreenMouseScrolledPreEvent, ScreenRenderPostEvent,
+    ServerHost, ServerStoppingEvent, ServerTickEvent, ServerTickPhase,
 };
 
 pub const ID: &str = "trenchline";
@@ -41,6 +43,8 @@ impl Hooks for Mod {
         items::register(r);
         server::register(r);
         thrown::register(r);
+        field::register(r);
+        pigeon::register(r);
         bench::register(r);
         client::register(r);
         net::register(r);
@@ -50,6 +54,7 @@ impl Hooks for Mod {
         if matches!(event.phase, ServerTickPhase::ServerTickStart { .. }) {
             server::tick(host);
             thrown::tick(host);
+            pigeon::tick(host);
         }
     }
 
@@ -60,6 +65,19 @@ impl Hooks for Mod {
 
     fn server_stopping(&self, _: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
         thrown::stop();
+        pigeon::stop();
+    }
+
+    fn level_tick_post(&self, host: HostSide, event: &mut LevelTickPostEvent) {
+        if let HostSide::Server(host) = host {
+            pigeon::arrive(host, event.level);
+        }
+    }
+
+    fn player_tick_pre(&self, host: HostSide, event: &mut PlayerTickPreEvent) {
+        if let HostSide::Client(host) = host {
+            client::ski::tick(host, event.player);
+        }
     }
 
     fn living_visibility(&self, host: &dyn mod_api::Host, event: &mut LivingVisibilityEvent) {

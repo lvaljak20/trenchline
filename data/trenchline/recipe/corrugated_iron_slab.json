@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "CCC"
+  ],
+  "key": {
+    "C": "trenchline:corrugated_iron"
+  },
+  "result": {
+    "id": "trenchline:corrugated_iron_slab",
+    "count": 6
+  }
+}

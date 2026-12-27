@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/germany_flag"
+    },
+    "facing=east": {
+      "model": "trenchline:block/germany_flag",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/germany_flag",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/germany_flag",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "Kk",
+    "Kw",
+    "Kr"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "k": "minecraft:black_wool",
+    "r": "minecraft:red_wool",
+    "w": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "trenchline:germany_flag",
+    "count": 1
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BBB",
+    "BBB"
+  ],
+  "key": {
+    "B": "trenchline:sandbags"
+  },
+  "result": {
+    "id": "trenchline:sandbag_wall",
+    "count": 6
+  }
+}

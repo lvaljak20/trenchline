@@ -45,6 +45,7 @@ pub struct Gear {
     pub flare_pistol: ItemKey,
     pub flares: [Flare; 3],
     pub mask: ItemKey,
+    pub horse_mask: ItemKey,
     /// The hoods, the smocks and the trousers, for every terrain.
     pub ghillie: [Vec<ItemKey>; 3],
 }
@@ -111,6 +112,7 @@ pub fn register(r: &mut dyn Registrar) {
         flare_pistol: r.item_key(&ours("flare_pistol")),
         flares,
         mask: r.item_key(&ours("gas_mask")),
+        horse_mask: r.item_key(&ours("horse_gas_mask")),
         ghillie: ["_hood", "_smock", "_trousers"].map(|piece| {
             let suits = NOTED.iter().filter(|id| id.starts_with("ghillie_"));
             let ours = suits.filter(|id| id.ends_with(piece));
@@ -183,6 +185,17 @@ impl Component for CustomData {
 
     fn encode(&self, value: Compound) -> Tag {
         Tag::Compound(value)
+    }
+}
+
+/// What mods keep in an item.
+pub fn data(stack: &ItemStack) -> Compound {
+    stack.get(&CustomData).unwrap_or_default()
+}
+
+pub fn set_data(stack: &mut ItemStack, data: Compound) {
+    if let Err(e) = stack.set(&CustomData, data) {
+        eprintln!("trenchline: could not write an item's data: {e:?}");
     }
 }
 

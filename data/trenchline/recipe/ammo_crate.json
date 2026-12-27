@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PIP",
+    "PHP",
+    "PPP"
+  ],
+  "key": {
+    "H": "minecraft:chest",
+    "I": "minecraft:iron_ingot",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "trenchline:ammo_crate",
+    "count": 1
+  }
+}

@@ -226,7 +226,7 @@ fn release(host: &mut dyn ServerHost, player: PlayerRef, primed: &Primed, motion
 }
 
 /// One of `stack` as a thing in the world that nobody can pick up.
-fn launch(
+pub fn launch(
     host: &mut dyn ServerHost,
     level: LevelRef,
     stack: &ItemStack,
@@ -571,6 +571,10 @@ fn touch(
 
 /// Whether a gas mask keeps the gas out. It wears its filter.
 fn masked(host: &mut dyn ServerHost, living: LivingRef, worn: &mut HashSet<EntityRef>) -> bool {
+    let horse = living.equipment(host, EquipmentSlot::Body);
+    if horse.is_some_and(|s| items::catalog().is_some_and(|c| s.item() == c.gear.horse_mask)) {
+        return true;
+    }
     let Some(mut mask) = living.equipment(host, EquipmentSlot::Head) else {
         return false;
     };

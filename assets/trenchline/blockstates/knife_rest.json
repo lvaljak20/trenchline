@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/knife_rest"
+    },
+    "facing=east": {
+      "model": "trenchline:block/knife_rest",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/knife_rest",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/knife_rest",
+      "y": 270
+    }
+  }
+}

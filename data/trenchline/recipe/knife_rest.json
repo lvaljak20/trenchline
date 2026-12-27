@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "KNK",
+    "PPP",
+    "KNK"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "N": "minecraft:iron_nugget",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "trenchline:knife_rest",
+    "count": 3
+  }
+}

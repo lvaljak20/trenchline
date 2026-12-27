@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/duckboards"
+    },
+    "facing=east": {
+      "model": "trenchline:block/duckboards",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/duckboards",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/duckboards",
+      "y": 270
+    }
+  }
+}

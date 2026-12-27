@@ -1,0 +1,25 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/pigeon_loft"
+    },
+    "facing=east": {
+      "model": "trenchline:block/pigeon_loft",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/pigeon_loft",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/pigeon_loft",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "trenchline:block/pigeon_loft"
+    },
+    "facing=down": {
+      "model": "trenchline:block/pigeon_loft"
+    }
+  }
+}

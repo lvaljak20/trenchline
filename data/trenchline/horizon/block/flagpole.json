@@ -1,0 +1,22 @@
+{
+  "template": "minecraft:smooth_stone",
+  "properties": {
+    "hardness": 1.0,
+    "explosion_resistance": 3.0,
+    "sounds": "minecraft:oak_planks",
+    "requires_tool": false,
+    "occludes": false
+  },
+  "shapes": {
+    "default": [
+      [
+        0.4375,
+        0,
+        0.4375,
+        0.5625,
+        1,
+        0.5625
+      ]
+    ]
+  }
+}

@@ -226,7 +226,8 @@ mod tests {
                 assert!(!part.faces.is_empty(), "{id}/{}", part.name);
                 for c in part.faces.iter().flat_map(|f| f.corners) {
                     // Nothing hangs far off the body it is on.
-                    assert!(c[0].abs() < 7.5 && c[2].abs() < 7.5, "{id} {c:?}");
+                    let far = if *id == "skis" { 14.0 } else { 7.5 };
+                    assert!(c[0].abs() < 7.5 && c[2].abs() < far, "{id} {c:?}");
                     assert!((-4.5..15.0).contains(&-c[1]), "{id} {c:?}");
                 }
             }

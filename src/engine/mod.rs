@@ -9,5 +9,6 @@ pub mod cloud;
 pub mod craft;
 pub mod fit;
 pub mod recoil;
+pub mod ski;
 pub mod spec;
 pub mod thrown;

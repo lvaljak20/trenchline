@@ -58,9 +58,26 @@ Each one ends with something playable.
 5. **WW1 Core guns and v0.1 (built, being tested).** The other 13, balanced, with a GitHub download.
 6. **Grenades, gas and flares (built, not tested in the game).** Still to come: sticky bombs, rifle grenades, mines, dynamite, and spotting and trip flares.
 7. **WW1 helmets and uniforms (built, not tested in the game).** Soldier, officer and general for seven countries, and ghillie suits for five kinds of terrain, with raised 3D parts.
-8. **WW2 Core guns.** 18 guns.
-9. **The rest of the Full list,** faction by faction, then submission to the Horizon registry.
-10. **Heavy weapons.** Mounted machine guns, mortar and flamethrower.
+8. **Trench life (built, not tested in the game).** Trench blocks, flags, messenger pigeons, horse armour, and skis for mountain troops.
+9. **WW2 Core guns.** 18 guns.
+10. **The rest of the Full list,** faction by faction, then submission to the Horizon registry.
+11. **Heavy weapons.** Mounted machine guns, mortar and flamethrower.
+
+### Ideas for later (agreed 27 December 2026, not started)
+
+In the order we would build them. Enemy soldiers come first, because everything else gets better with someone to fight.
+
+1. **Enemy soldiers.** Patrols from the seven countries in our uniforms, with cover, rifles and grenades. An officer leads them; without the officer they fall apart.
+2. **Trenches in the world.** Old battlefields with dugouts, craters, wire and loot, some still held.
+3. **Capture the flag post.** Raise your country's flag to claim an area and hold it against waves or players. Builds on the flags.
+4. **Officer's whistle.** Teammates nearby run faster for a few seconds.
+5. **General's field telephone.** Mark a spot through binoculars and call in shells, with a warning whistle.
+6. **Medals** for deeds such as a 150-block hit, shown on the 3D tunic.
+7. **Near misses.** Bullets crack past your head, and heavy fire shakes your view.
+8. **Mud and weather.** Rain dirties a gun until it is cleaned, and wind pushes gas.
+9. **Gas alarm bell.**
+10. **Helmet on a stick** to fool a sniper.
+11. **Christmas truce.** On 25 December enemy soldiers throw snowballs.
 
 ## Repository layout
 

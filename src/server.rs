@@ -15,6 +15,7 @@ use crate::engine::ballistics::{self, Rng, Stance, V3};
 use crate::engine::spec::GunSpec;
 use crate::items::{self, Gun};
 use crate::net::{self, Hit, Reload, ReloadPhase, Shoot};
+use crate::pigeon;
 
 const DAMAGE_TYPE: &str = "trenchline:bullet";
 /// A sound's volume over 1 is how many times 16 blocks it carries.
@@ -177,8 +178,14 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     // All of a shot's pellets that meet one body hurt it once, together.
     let mut hurt: Vec<(EntityRef, f64, bool)> = Vec::new();
     let chips = if dirs.len() > 1 { 3 } else { 10 };
+    let mut ends = Vec::new();
     for dir in dirs {
-        match trace(host, level, player, eye, dir, spec.range) {
+        let end = trace(host, level, player, eye, dir, spec.range);
+        ends.push(match &end {
+            End::Body { at, .. } | End::Block { at, .. } => *at,
+            End::Air => ballistics::along(eye, dir, spec.range),
+        });
+        match end {
             End::Body { target, at, head } => {
                 let amount = ballistics::damage(spec, distance(eye, at), head);
                 match hurt.iter_mut().find(|(e, ..)| *e == target) {
@@ -198,6 +205,9 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
             }
             End::Air => {}
         }
+    }
+    for end in ends {
+        pigeon::shot(host, level, eye, end);
     }
     for (target, amount, head) in hurt {
         wound(host, player, target, DAMAGE_TYPE, amount, head);

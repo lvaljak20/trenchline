@@ -24,6 +24,7 @@ import bake  # noqa: E402
 import cloth  # noqa: E402
 import sounds  # noqa: E402
 from models import gear as shapes, uniform  # noqa: E402
+import trench  # noqa: E402
 from models.attachments import HEIGHTS, MODELS as ATTACHMENT_MODELS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -105,6 +106,24 @@ def uniforms():
         r = data["ranks"]["soldier"]
         out[f"{land}_boots"] = {"name": f"{c['name']} Boots", "slot": "feet", "armor": r["armor"][3], "durability": r["durability"][3], "land": land, "rank": "soldier", "cloth": c["cloth"], "boots": c["boots"]}
     out["officer_boots"] = {"name": "Officer's Boots", "slot": "feet", "armor": r["armor"][3], "durability": r["durability"][3], "land": None, "rank": "officer", "cloth": "khaki", "boots": "riding"}
+    r, white = data["ranks"]["soldier"], {"land": "mountain", "rank": "soldier", "cloth": "white_cloth"}
+    for i, (slot, piece, name) in enumerate((("head", "headgear", "Cap"), ("chest", "tunic", "Smock"), ("legs", "trousers", "Trousers"))):
+        out[f"mountain_soldier_{piece}"] = {"name": f"Mountain Troop {name}", "slot": slot, "armor": r["armor"][i], "durability": r["durability"][i], **white} | ({"hat": "mountain_cap"} if slot == "head" else {})
+    return out
+
+
+def horses():
+    """The horse armour, as weapons/gear.json would have it. The game keeps it whole: it does not wear."""
+    out = {}
+    for land, c in read("uniforms.json")["countries"].items():
+        out[f"{land}_horse_armor"] = {
+            "name": f"{c['name']} Horse Armor", "note": "Cavalry cloth for a horse.", "tab": land, "land": land, "cloth": c["cloth"],
+            "armor": 5, "recipe": {"wool": 5, "leather": 4, "iron_ingot": 2},
+        }
+    out["horse_gas_mask"] = {
+        "name": "Horse Gas Mask", "note": "Keeps gas from a horse. It never wears out.", "tab": "equipment", "land": "gas", "cloth": "canvas",
+        "armor": 1, "recipe": {"leather": 4, "wool": 2, "charcoal": 3},
+    }
     return out
 
 
@@ -148,7 +167,7 @@ def raised():
     for name, g in ghillies().items():
         if g["wear"] != "head":
             out[name] = uniform.ghillie(g["wear"], g["colours"])
-    return out
+    return out | {"skis": uniform.skis()}
 
 
 def headgear():
@@ -319,6 +338,8 @@ def rust_grenades(grenades, gear):
     return "\n".join(out)
 
 
+# These are in the creative tab of the trench's blocks.
+FIELD = ("messenger_pigeon", "ski_pole")
 TABS = ["ammunition", "explosives", "equipment", "attachments", *COUNTRIES]
 
 
@@ -353,7 +374,7 @@ def rust_recipes(guns, attachments, ammo, grenades, gear):
     for g in guns:
         add(g["id"], 1, g["country"], g["recipe"])
     for name, u in uniforms().items():
-        add(name, 1, u["land"] or "equipment", uniform_recipe(u))
+        add(name, 1, u["land"] if u["land"] in COUNTRIES else "equipment", uniform_recipe(u))
     return "\n".join(out + ["];", ""])
 
 
@@ -482,7 +503,7 @@ def layered(name, mesh, display):
     )
 
 
-def wearable(name, slot, armor, durability, asset=None, overlay=None, repair="minecraft:leather"):
+def wearable(name, slot, armor, durability, asset=None, overlay=None, repair="minecraft:leather", also=None):
     """An item worn in a slot. With no picture of its own (`asset`), the game draws its model on the head."""
     template = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "boots"}[slot]
     equippable = {"slot": slot, "equip_sound": "minecraft:item.armor.equip_leather"}
@@ -494,7 +515,10 @@ def wearable(name, slot, armor, durability, asset=None, overlay=None, repair="mi
     components = {
         "minecraft:max_damage": durability,
         "minecraft:equippable": equippable,
-        "minecraft:attribute_modifiers": [modifier],
+        "minecraft:attribute_modifiers": [
+            modifier,
+            *({"type": f"minecraft:{k}", "id": f"{MOD}:{name}.{k}", "amount": v, "operation": "add_value", "slot": slot} for k, v in (also or {}).items()),
+        ],
         "minecraft:repairable": {"items": repair},
     }
     write_json(DATA / f"horizon/item/{name}.json", {"template": f"minecraft:iron_{template}", "components": components})
@@ -515,6 +539,18 @@ def flat_item(name, picture):
     write_json(ASSETS / f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{name}"}})
 
 
+MESSAGES = {
+    "flag_raised": "%s raised: %s",
+    "pigeon_home": "This pigeon now lives in this loft.",
+    "pigeon_lost": "This pigeon has no home yet. Use it on a Pigeon Loft first.",
+    "pigeon_far": "Its loft is in another dimension.",
+    "pigeon_sent": "The pigeon flies home with your message.",
+    "pigeon_empty": "The pigeon flies home without a message.",
+    "pigeon_landed": "A pigeon landed in the loft at %s, %s, %s.",
+    "pigeon_shot": "A pigeon was shot down.",
+}
+
+
 def outfit(models, grenades, gear, lang):
     """The grenades, flares, masks and uniforms."""
     item = ASSETS / "textures/item"
@@ -523,7 +559,7 @@ def outfit(models, grenades, gear, lang):
     for name, g in (grenades | gear).items():
         lang[f"item.{MOD}.{name}"] = g["name"]
         lang[f"tooltip.{MOD}.{name}"] = g["note"]
-        if "wear" in g:
+        if "wear" in g or "land" in g:
             continue
         if name == "flare_pistol":
             show(name, (-90, 0, 45))
@@ -539,6 +575,12 @@ def outfit(models, grenades, gear, lang):
     folder.mkdir(parents=True, exist_ok=True)
     cloth.lenses().save(folder / "gas_mask.png")
     wearable("gas_mask", "head", gear["gas_mask"]["armor"], gear["gas_mask"]["durability"], overlay="misc/gas_mask")
+    s = gear["skis"]
+    asset("skis", {"humanoid": cloth.boots("puttees", "pike_grey", 77)})
+    # Skis step up a whole block of snow, and land softly.
+    wearable("skis", "feet", s["armor"], s["durability"], asset="skis", repair="#minecraft:planks", also={"step_height": 0.5, "safe_fall_distance": 4.0})
+    flat_item("skis", outline(trench.ski_icon()))
+    trench.horses(ROOT, write_json, horses())
     for name, g in ghillies().items():
         slot, kind = g["wear"], f"ghillie_{g['terrain']}"
         if slot == "head":
@@ -587,6 +629,10 @@ def outfit(models, grenades, gear, lang):
         },
     )
     lang[f"itemGroup.{MOD}.uniforms"] = "Trenchline: Uniforms"
+    field = [*trench.BLOCKS, *FIELD, *horses()]
+    write_json(DATA / f"horizon/creative_tab/field.json", {"title": f"itemGroup.{MOD}.field", "icon": f"{MOD}:sandbags", "items": [f"{MOD}:{n}" for n in field]})
+    lang[f"itemGroup.{MOD}.field"] = "Trenchline: Field"
+    lang |= {f"message.{MOD}.{k}": v for k, v in MESSAGES.items()}
     for kind, note in {"grenade": "was blown up", "gas": "was gassed"}.items():
         lang[f"death.attack.{MOD}.{kind}"] = f"%1$s {note}"
         lang[f"death.attack.{MOD}.{kind}.player"] = lang[f"death.attack.{MOD}.{kind}.item"] = f"%1$s {note} by %2$s"
@@ -736,7 +782,7 @@ def content(guns, models, displays, geometry, attachments, ammo, grenades, gear)
         shown = ICON_FROM.get(name, (-90, 0, 45))
         icon(models[f"fitted_{name}"].values(), 32, shown).save(item / f"{name}.png")
         flat(name, 16)
-    blocks()
+    blocks(trench.write(ROOT, write_json, lang))
     outfit(models, grenades, gear, lang)
     for g in guns:
         gid = g["id"]
@@ -794,7 +840,7 @@ def content(guns, models, displays, geometry, attachments, ammo, grenades, gear)
         {
             "title": f"itemGroup.{MOD}.{MOD}",
             "icon": f"{MOD}:{guns[0]['id']}",
-            "items": [f"{MOD}:{n}" for n in ["weapon_station", "attachment_bench", *(g["id"] for g in guns), *ammo, *attachments, *grenades, *(k for k, g in gear.items() if "wear" not in g)]],
+            "items": [f"{MOD}:{n}" for n in ["weapon_station", "attachment_bench", *(g["id"] for g in guns), *ammo, *attachments, *grenades, *(k for k, g in gear.items() if "wear" not in g and "land" not in g and k not in FIELD)]],
         },
     )
     write_json(
@@ -847,7 +893,7 @@ def mount(g, slot):
     }[slot]
 
 
-def blocks():
+def blocks(wooden):
     folder = ASSETS / "textures/block"
     folder.mkdir(parents=True, exist_ok=True)
     recipes = {
@@ -893,7 +939,7 @@ def blocks():
                 "result": {"id": f"{MOD}:{name}", "count": 1},
             },
         )
-    write_json(ROOT / "data/minecraft/tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in recipes]})
+    write_json(ROOT / "data/minecraft/tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in [*recipes, *wooden]]})
 
 
 def main():
@@ -905,7 +951,7 @@ def main():
     displays = {k: m.DISPLAY for k, m in modules.items()}
     geometry = {k: m.GEOMETRY for k, m in modules.items()}
     attachments, ammo, grenades, gear = (read(f"{n}.json") for n in ("attachments", "ammo", "grenades", "gear"))
-    gear |= ghillies()
+    gear |= ghillies() | horses()
     names = [*modules, *(f"fitted_{k}" for k in ATTACHMENT_MODELS)]
     names += [f"gear_{k}" for k in (*shapes.GRENADES, "flare_pistol", *headgear())]
     names += [f"worn_{k}" for k in raised()]

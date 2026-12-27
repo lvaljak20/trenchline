@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "KKK",
+    "Y Y"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "Y": "#minecraft:wooden_slabs"
+  },
+  "result": {
+    "id": "trenchline:duckboards",
+    "count": 6
+  }
+}

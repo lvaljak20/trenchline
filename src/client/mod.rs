@@ -3,6 +3,7 @@
 
 pub mod bench;
 pub mod hand;
+pub mod ski;
 pub mod throw;
 pub mod worn;
 
@@ -110,6 +111,7 @@ fn state() -> MutexGuard<'static, State> {
 }
 
 pub fn register(r: &mut dyn Registrar) {
+    ski::register(r);
     r.register_key_mapping(
         KeyRegistration::new(RELOAD_KEY, "key.keyboard.r").label("key.trenchline.reload"),
     );

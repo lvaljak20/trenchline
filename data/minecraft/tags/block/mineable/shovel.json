@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "trenchline:sandbags",
+      "required": false
+    },
+    {
+      "id": "trenchline:sandbag_slab",
+      "required": false
+    },
+    {
+      "id": "trenchline:sandbag_wall",
+      "required": false
+    }
+  ]
+}

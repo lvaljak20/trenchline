@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "Kgw",
+    "K r"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "g": "minecraft:green_wool",
+    "r": "minecraft:red_wool",
+    "w": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "trenchline:italy_flag",
+    "count": 1
+  }
+}

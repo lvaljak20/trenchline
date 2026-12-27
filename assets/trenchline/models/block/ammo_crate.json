@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "trenchline:block/ammo_crate_top",
+    "bottom": "trenchline:block/ammo_crate_side",
+    "side": "trenchline:block/ammo_crate_side"
+  }
+}

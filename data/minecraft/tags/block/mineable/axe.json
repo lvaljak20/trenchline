@@ -1,6 +1,21 @@
 {
   "values": [
     "trenchline:weapon_station",
-    "trenchline:attachment_bench"
+    "trenchline:attachment_bench",
+    "trenchline:wattle_fence",
+    "trenchline:knife_rest",
+    "trenchline:trench_boards",
+    "trenchline:duckboards",
+    "trenchline:trench_ladder",
+    "trenchline:ammo_crate",
+    "trenchline:pigeon_loft",
+    "trenchline:flagpole",
+    "trenchline:britain_flag",
+    "trenchline:france_flag",
+    "trenchline:russia_flag",
+    "trenchline:united_states_flag",
+    "trenchline:italy_flag",
+    "trenchline:germany_flag",
+    "trenchline:austria_hungary_flag"
   ]
 }

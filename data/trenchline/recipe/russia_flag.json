@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "Kw",
+    "Kb",
+    "Kr"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "b": "minecraft:blue_wool",
+    "r": "minecraft:red_wool",
+    "w": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "trenchline:russia_flag",
+    "count": 1
+  }
+}
