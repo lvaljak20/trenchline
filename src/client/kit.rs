@@ -162,7 +162,10 @@ pub fn tick(host: &mut dyn ClientHost) {
         (opens, lets_go)
     };
     let Some(ch) = net::channels() else { return };
-    if pressed {
+    let radio = state().worn.iter().any(|id| id == "field_radio");
+    if pressed && radio && !sneak && free {
+        super::radio::ask_open(false);
+    } else if pressed {
         // In creative the inventory is another screen, without the column.
         let pack = !sneak && player.is_creative(host) != Some(true);
         let _ = ch.gear.send(host, &OpenGear { pack });
@@ -420,7 +423,7 @@ pub fn column(host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         Some(id) => Text::translate(format!("item.{ID}.{id}"), Vec::new()),
         None => Text::translate(format!("slot.{ID}.gear.{}", SLOTS[slot]), Vec::new()),
     }];
-    if id.is_some() && SLOTS[slot] == "backpack" {
+    if id.is_some_and(|id| id == "backpack") {
         lines.push(Text::translate("screen.trenchline.right_opens", Vec::new()));
     }
     let _ = draw.gui_tooltip(&lines, event.screen.mouse);

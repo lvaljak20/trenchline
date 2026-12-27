@@ -34,6 +34,8 @@
     "trenchline:ammo_shelf",
     "trenchline:field_bed",
     "trenchline:map_table",
+    "trenchline:field_telephone",
+    "trenchline:radio_set",
     "trenchline:firestep",
     "trenchline:shooting_target"
   ]

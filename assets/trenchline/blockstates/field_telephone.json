@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/field_telephone"
+    },
+    "facing=east": {
+      "model": "trenchline:block/field_telephone",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/field_telephone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/field_telephone",
+      "y": 270
+    }
+  }
+}

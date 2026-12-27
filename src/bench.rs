@@ -64,14 +64,19 @@ fn at_bench(host: &dyn ServerHost, player: PlayerRef, pos: [i32; 3], bench: bool
         })
 }
 
-fn carried(host: &dyn ServerHost, player: PlayerRef, items: &[ItemKey]) -> u32 {
+pub fn carried(host: &dyn ServerHost, player: PlayerRef, items: &[ItemKey]) -> u32 {
     let slots = player.inventory_slots(host).unwrap_or_default();
     let ours = slots.iter().filter(|(_, s)| items.contains(&s.item()));
     ours.map(|(_, s)| s.count()).sum()
 }
 
 /// Takes `count` of `items` from the player. False, with some perhaps taken, if a slot refuses.
-fn take(host: &mut dyn ServerHost, player: PlayerRef, items: &[ItemKey], mut count: u32) -> bool {
+pub fn take(
+    host: &mut dyn ServerHost,
+    player: PlayerRef,
+    items: &[ItemKey],
+    mut count: u32,
+) -> bool {
     for (slot, stack) in player.inventory_slots(host).unwrap_or_default() {
         if count == 0 {
             break;

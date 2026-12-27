@@ -600,6 +600,34 @@ fn tick_shells(host: &mut dyn ServerHost, now: i64) {
     state().flying.append(&mut still);
 }
 
+/// A shell from guns that are far away comes down out of the sky.
+pub fn rain(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    shell: &str,
+    from: V3,
+    speed: f64,
+    gunner: u128,
+) {
+    let Some(shell) = SHELLS.iter().find(|s| s.id == shell) else {
+        return;
+    };
+    let whistle = "minecraft:entity.firework_rocket.launch";
+    sound(host, level, whistle, from, 6.0, 0.5);
+    let mut st = state();
+    let born = st.now;
+    st.flying.push(Flying {
+        level,
+        shell,
+        gunner,
+        at: from,
+        motion: [0.0, -speed, 0.0],
+        born,
+        entity: None,
+        whistled: true,
+    });
+}
+
 fn burst(host: &mut dyn ServerHost, f: &Flying, at: V3, dir: V3) {
     match f.shell.load {
         Load::Blast { damage, radius } => {

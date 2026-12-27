@@ -19,6 +19,7 @@ use mod_api::{
 };
 
 use crate::engine::ballistics::V3;
+use crate::tunes::TUNES;
 use crate::{ID, client, items, thrown};
 
 type Pos = [i32; 3];
@@ -93,6 +94,10 @@ pub static RACKS: [Rack; 5] = [
     },
 ];
 
+/// Of a radio set: which of `TUNES` it plays, from 1.
+const TUNE: &str = "tune";
+const TUNE_VOLUME: f32 = 2.5;
+
 /// Of the block entities: what a rack holds, and a lamp's or a siren's state.
 const HELD: &str = "held";
 const ON: &str = "on";
@@ -132,6 +137,8 @@ struct Keys {
     lamp: BlockKey,
     siren: BlockKey,
     bell: BlockKey,
+    phone: BlockKey,
+    set: BlockKey,
     crate_block: BlockKey,
     target: BlockKey,
     stand: ItemKey,
@@ -148,6 +155,8 @@ struct State {
     lights: HashMap<(LevelRef, Pos), Vec<Pos>>,
     /// When each siren that is on began its last howl.
     howls: HashMap<(LevelRef, Pos), i64>,
+    /// The tune that each radio set plays, and since when.
+    plays: HashMap<(LevelRef, Pos), (usize, i64)>,
     /// The lamp that each player turns.
     turning: HashMap<u128, (LevelRef, Pos)>,
 }
@@ -201,6 +210,9 @@ pub fn clicked(host: HostSide, event: &mut RightClickBlockEvent<'_>) -> Flow {
     let block = player.level(host).and_then(|l| l.block(host, click.pos));
     let sneaks = player.entity().is_shift_key_down(host) == Some(true);
     if block.is_some_and(|b| is_used(b) && (is_switch(b) || !sneaks)) {
+        if KEYS.get().map(|k| k.phone) == block {
+            client::radio::ask_open(true);
+        }
         *event.cancellation_result = InteractionResult::Success;
         event.cancelled = true;
         return Flow::Cancel;
@@ -210,7 +222,7 @@ pub fn clicked(host: HostSide, event: &mut RightClickBlockEvent<'_>) -> Flow {
 
 fn is_switch(block: BlockKey) -> bool {
     KEYS.get()
-        .is_some_and(|k| [k.lamp, k.siren, k.bell].contains(&block))
+        .is_some_and(|k| [k.lamp, k.siren, k.bell, k.phone, k.set].contains(&block))
 }
 
 /// Degrees clockwise from north of a block's front.
@@ -686,6 +698,87 @@ impl BlockEntityPart for Siren {
     }
 }
 
+struct RadioSet;
+
+/// The tune a radio set is tuned to, from 0. None when it is off.
+fn tuned(data: &Compound) -> Option<usize> {
+    match data.get(&TUNE.into()) {
+        Some(Tag::Int(n)) => usize::try_from(*n).ok()?.checked_sub(1),
+        _ => None,
+    }
+    .filter(|n| *n < TUNES.len())
+}
+
+#[mod_api::horizon_part]
+impl BlockPart for RadioSet {
+    /// Each use turns it on to the next tune, and after the last one off.
+    fn use_without_item(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut UseWithoutItemEvent<'_>,
+    ) -> Option<InteractionResult> {
+        let player = host.player(event.click.player)?;
+        let level = player.level(host)?;
+        let entity = host.block_entity(level, event.click.pos)?;
+        let off = player.entity().is_shift_key_down(host) == Some(true);
+        let next = tuned(&entity.data(host)?).map_or(0, |n| n + 1);
+        let next = Some(next).filter(|n| *n < TUNES.len() && !off);
+        let tune = Tag::Int(next.map_or(0, |n| n as i32 + 1));
+        let _ = entity.merge_data(host, Compound::from([(TUNE.into(), tune)]));
+        let line = match next {
+            Some(n) => {
+                let name = Text::translate(format!("tune.{ID}.{}", TUNES[n].0), Vec::new());
+                message("tuned", vec![name])
+            }
+            None => message("radio_off", Vec::new()),
+        };
+        tell(host, player, line);
+        sound(
+            host,
+            level,
+            "minecraft:block.lever.click",
+            event.click.pos,
+            0.5,
+        );
+        Some(InteractionResult::Success)
+    }
+}
+
+#[mod_api::horizon_part]
+impl BlockEntityPart for RadioSet {
+    fn block_entity_ticks(&self, _: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
+        event.ticks = true;
+    }
+}
+
+fn hush(host: &mut dyn ServerHost, level: LevelRef, tune: usize) {
+    let name = format!("{ID}:radio.{}", TUNES[tune].0);
+    for player in level.online_players(host).unwrap_or_default() {
+        player.stop_sound(host, Some(&name), Some(SoundSource::Records));
+    }
+}
+
+/// Starts, changes, repeats and ends the music.
+fn play(host: &mut dyn ServerHost, sets: &[((LevelRef, Pos), usize)], now: i64) {
+    let plays: Vec<_> = state().plays.iter().map(|(k, v)| (*k, *v)).collect();
+    for (key, (tune, _)) in plays {
+        if !sets.contains(&(key, tune)) {
+            state().plays.remove(&key);
+            hush(host, key.0, tune);
+        }
+    }
+    for (key, tune) in sets {
+        let since = state().plays.get(key).map(|(_, since)| *since);
+        if since.is_none_or(|at| now - at > TUNES[*tune].1 + 40) {
+            state().plays.insert(*key, (*tune, now));
+            let at = key.1.map(|v| f64::from(v) + 0.5);
+            let name = format!("{ID}:radio.{}", TUNES[*tune].0);
+            key.0
+                .play_sound(host, &name, at, SoundSource::Records, TUNE_VOLUME, 1.0);
+        }
+    }
+}
+
 struct Bell;
 
 #[mod_api::horizon_part]
@@ -739,16 +832,20 @@ fn tick_lights(host: &mut dyn ServerHost, now: i64) {
         levels.extend(player.level(host).filter(|l| !levels.contains(l)));
     }
     let Some(keys) = KEYS.get() else { return };
-    let (mut lamps, mut howling) = (Vec::new(), Vec::new());
+    let (mut lamps, mut howling, mut sets) = (Vec::new(), Vec::new(), Vec::new());
     for pos in ticked {
         for level in &levels {
             let Some(block) = level.block(host, pos) else {
                 continue;
             };
-            if block != keys.lamp && block != keys.siren {
+            if ![keys.lamp, keys.siren, keys.set].contains(&block) {
                 continue;
             }
             let data = host.block_entity(*level, pos).and_then(|e| e.data(host));
+            if block == keys.set {
+                sets.extend(data.and_then(|d| Some(((*level, pos), tuned(&d)?))));
+                continue;
+            }
             let Some((on, aim)) = data.map(|d| shining(&d)) else {
                 continue;
             };
@@ -759,6 +856,7 @@ fn tick_lights(host: &mut dyn ServerHost, now: i64) {
             }
         }
     }
+    play(host, &sets, now);
     let dark: Vec<_> = {
         let mut st = state();
         st.howls.retain(|k, _| howling.contains(k));
@@ -1090,7 +1188,7 @@ pub fn register(r: &mut dyn Registrar) {
     }
     let kind = r
         .block_entity_type("switched")
-        .blocks(&["searchlight", "siren"])
+        .blocks(&["searchlight", "siren", "radio_set"])
         .build();
     if let Err(e) = r.block_entity_part(&kind, Ticks) {
         eprintln!("trenchline: searchlights and sirens will not work: {e:?}");
@@ -1116,12 +1214,20 @@ pub fn register(r: &mut dyn Registrar) {
     );
     r.block_part(bell, Bell);
     r.block_part(figure, Figure);
-    used.extend([lamp, siren, bell]);
+    let (phone, set) = (
+        r.block_key(&ours("field_telephone")),
+        r.block_key(&ours("radio_set")),
+    );
+    r.block_part(set, RadioSet);
+    r.block_entity_part_on_block(set, RadioSet);
+    used.extend([lamp, siren, bell, phone, set]);
     let _ = KEYS.set(Keys {
         used,
         lamp,
         siren,
         bell,
+        phone,
+        set,
         crate_block: r.block_key(&ours("ammo_crate")),
         target: r.block_key(&ours("shooting_target")),
         stand: r.item_key(&ours("uniform_stand")),

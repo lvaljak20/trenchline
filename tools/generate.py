@@ -25,6 +25,7 @@ import bake  # noqa: E402
 import cloth  # noqa: E402
 import sounds  # noqa: E402
 import synth  # noqa: E402
+import tunes  # noqa: E402
 from models import artillery as placed
 from models import gear as shapes, kit, spent, uniform, ww2 as later  # noqa: E402
 import artillery
@@ -649,6 +650,12 @@ def flat_item(name, picture):
     write_json(ASSETS / f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{name}"}})
 
 
+# What is said over the radio, in the orders of `WORDS` and `MISSIONS` in src/radio.rs.
+RADIO = {
+    "enemy": "Enemy sighted!", "help": "Need help here!", "medic": "Medic!", "ammo": "Need ammunition!", "attack": "Attack!", "hold": "Hold the line!",
+    "fall_back": "Fall back!", "clear": "All clear.", "barrage": "Artillery barrage", "smoke": "Smoke screen", "supplies": "Supply drop",
+}
+
 MESSAGES = {
     "target_hit": "%s  ·  %s m  ·  %s damage",
     "ring_gold": "Bullseye!", "ring_red": "Red", "ring_blue": "Blue", "ring_black": "Black", "ring_white": "White", "ring_none": "Edge",
@@ -658,6 +665,14 @@ MESSAGES = {
     "rack_full": "It is full.",
     "crate_gave": "Ammo crate: %s × %s",
     "light_off": "Searchlight out",
+    "radio": "[Radio] %s: %s",
+    "radio_where": "[Radio] %s: %s (%s m %s)",
+    "radio_needed": "Only a field radio reaches the guns.",
+    "radio_waits": "Not ready for another %s s.",
+    "radio_no_target": "Nothing there to aim at.",
+    "radio_costs": "That takes %s × %s.",
+    "radio_off": "Radio off",
+    "tuned": "♪ %s",
     "light_held": "It turns with your eyes. Sneak to let go.",
     "light_left": "Searchlight left as it is",
     "charge_linked": "Charge linked. %s on this Blasting Machine.",
@@ -712,6 +727,13 @@ def gear_window(item, gear, lang):
         f"message.{MOD}.over_the_top": "Over the top!",
         f"subtitles.{MOD}.whistle": "Whistle blows",
         f"subtitles.{MOD}.siren": "Siren howls",
+        **{f"subtitles.{MOD}.{k}": v for k, v in (("morse", "Morse beeps"), ("ring", "Telephone rings"), ("incoming", "Shells come down"), ("music", "Radio plays"))},
+        **{f"tune.{MOD}.{k}": v[0] for k, v in tunes.TUNES.items()},
+        **{f"radio.{MOD}.{k}": v for k, v in RADIO.items()},
+        **{f"compass.{MOD}.{k}": k.replace("north", "north-").replace("south", "south-").strip("-") for k in ("north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest")},
+        f"screen.{MOD}.radio_words": "Say",
+        f"screen.{MOD}.radio_missions": "Call in",
+        f"screen.{MOD}.radio_hint": "It comes where you look.",
         f"subtitles.{MOD}.bell": "Gas bell rings",
         f"subtitles.{MOD}.canopy": "Parachute opens",
     }
@@ -1059,6 +1081,10 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
     events = {
         **{f"artillery.fire_{k}": ([(sounds.files(f)[0], p)], f"subtitles.{MOD}.artillery.fire") for k, f, p in (("small", "fire_cannon", 1.5), ("field", "fire_cannon", 1.0), ("mortar", "fire_mortar", 1.0), ("heavy", "fire_cannon", 0.7))},
         "artillery.load": ([(f, 0.7) for f in sounds.files("bolt_bolt_close")], f"subtitles.{MOD}.artillery.load"),
+        "radio.morse": ([("radio/morse", 1.0)], f"subtitles.{MOD}.morse"),
+        "radio.ring": ([("radio/ring", 1.0)], f"subtitles.{MOD}.ring"),
+        "radio.incoming": ([("radio/incoming", 1.0)], f"subtitles.{MOD}.incoming"),
+        **{f"radio.{k}": ([(f"radio/{k}", 1.0)], f"subtitles.{MOD}.music") for k in tunes.TUNES},
         "base.siren": ([("base/siren", 1.0)], f"subtitles.{MOD}.siren"),
         "base.bell": ([("base/bell", 1.0)], f"subtitles.{MOD}.bell"),
         "kit.whistle": ([("kit/whistle", 1.0)], f"subtitles.{MOD}.whistle"),
@@ -1190,6 +1216,10 @@ def main():
     subprocess.run(["rustfmt", "--edition", "2024", *written], check=True)
     content(guns, models, sheets, displays, geometry, attachments, ammo, grenades, gear)
     synth.write(ASSETS / "sounds")
+    rows = "".join(f'    ("{k}", {tunes.ticks(k)}),\n' for k in tunes.TUNES)
+    head = "//! Written by tools/generate.py from tools/tunes.py. Do not edit.\n\n"
+    note = "/// The tunes of a radio set, and how long each is, in ticks.\n"
+    write_text(ROOT / "src/tunes.rs", f"{head}{note}pub const TUNES: [(&str, i64); {len(tunes.TUNES)}] = [\n{rows}];\n")
     if not args.no_sound:
         sounds.write(ASSETS / "sounds")
 

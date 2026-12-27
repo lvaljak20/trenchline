@@ -3,6 +3,7 @@
 import numpy as np
 from scipy.signal import butter, sosfilt
 
+import tunes
 from sounds import RATE, save
 
 
@@ -60,7 +61,50 @@ def bell():
     return ends(x, 0.001, 0.3)
 
 
-SOUNDS = {"base/siren": (0.7, siren), "base/bell": (0.8, bell), "kit/whistle": (0.6, whistle), "kit/canopy": (0.7, canopy)}
+def morse(text, tone=640, dit=0.062):
+    """Dots and dashes through a headphone. A stroke is `-`, a letter ends with a space."""
+    parts = []
+    for one in text:
+        n = {".": 1, "-": 3, " ": 2}[one]
+        t = seconds(n * dit)
+        beep = np.sin(2 * np.pi * tone * t) + 0.25 * np.sin(4 * np.pi * tone * t)
+        parts += [ends(beep, 0.004, 0.006) if one != " " else np.zeros(len(t)), np.zeros(int(dit * RATE))]
+    x = np.concatenate(parts)
+    return x + 0.05 * noise(len(x) / RATE + 0.01, 500, 2600)[: len(x)]
+
+
+def ring():
+    """A field telephone's crank bell, twice."""
+    t = seconds(0.7)
+    strikes = 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 19 * t))
+    one = ends((np.sin(2 * np.pi * 1870 * t) + 0.7 * np.sin(2 * np.pi * 2310 * t) + 0.3 * np.sin(2 * np.pi * 4650 * t)) * strikes, 0.01, 0.12)
+    return np.concatenate([one, np.zeros(int(0.3 * RATE)), one])
+
+
+def incoming():
+    """A shell on its way down."""
+    n = 2.3
+    t = seconds(n)
+    turn = 2 * np.pi * np.cumsum(1750 - 1050 * (t / n) ** 1.6) / RATE
+    grows = 0.12 + 0.88 * (t / n) ** 2
+    return ends((np.sin(turn) + 0.3 * np.sin(2 * turn) + 0.7 * noise(n, 600, 3000)) * grows, 0.1, 0.05)
+
+
+def tuned(key):
+    """A tune through the small loudspeaker of an old set, with its crackle."""
+    x = tunes.play(key)
+    x = x / np.abs(x).max()
+    x = sosfilt(butter(2, (260, 3600), "bandpass", fs=RATE, output="sos"), np.tanh(1.7 * x))
+    r = np.random.default_rng(len(key))
+    pops = np.zeros(len(x))
+    pops[r.integers(0, len(x), len(x) // RATE * 5)] = r.uniform(-0.5, 0.5, len(x) // RATE * 5)
+    hiss = noise(len(x) / RATE + 0.01, 700, 3500, 5)[: len(x)]
+    return ends(x + 0.03 * hiss + 0.5 * sosfilt(butter(1, 3000, fs=RATE, output="sos"), pops), 0.3, 0.4)
+
+
+SOUNDS = {
+    "radio/morse": (0.4, lambda: morse("- .-.. --")), "radio/ring": (0.6, ring), "radio/incoming": (0.8, incoming),
+} | {f"radio/{k}": (0.6, lambda k=k: tuned(k)) for k in tunes.TUNES} | {"base/siren": (0.7, siren), "base/bell": (0.8, bell), "kit/whistle": (0.6, whistle), "kit/canopy": (0.7, canopy)}
 
 
 def write(folder):

@@ -433,6 +433,7 @@ def write(root, write_json, lang):
         pattern, count = RECIPES[name]
         keys = {k: KEYS[k] for k in sorted(set("".join(pattern)) - {" "})}
         write_json(data / f"recipe/{name}.json", {"type": "minecraft:crafting_shaped", "category": "building", "pattern": pattern, "key": keys, "result": {"id": f"{MOD}:{name}", "count": count}})
+    item("supply_drop", "block/supply_drop")  # no item of the game: src/radio.rs shows it in the air
     tag = lambda path, names: write_json(root / f"data/minecraft/tags/block/{path}.json", {"values": [{"id": f"{MOD}:{n}", "required": False} for n in names]})
     tag("mineable/shovel", ["sandbags", "sandbag_slab", "sandbag_wall"])
     tag("mineable/pickaxe", ["corrugated_iron", "corrugated_iron_slab", "barbed_wire", "wire_fence", *(n for n, b in base.BLOCKS.items() if b[4] in (METAL, base.STONE, "minecraft:iron_bars"))])

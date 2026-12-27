@@ -26,6 +26,8 @@ BLOCKS = {
     "trench_lantern": ("Trench Lantern", "lantern", 0.8, 3, METAL),
     "searchlight": ("Searchlight", TURNED, 2.0, 6, METAL),
     "siren": ("Air Raid Siren", TURNED, 2.0, 6, METAL),
+    "field_telephone": ("Field Telephone", TURNED, 1.0, 4, WOOD),
+    "radio_set": ("Radio Set", TURNED, 1.0, 4, WOOD),
     "gas_bell": ("Gas Bell", TURNED, 1.0, 4, METAL),
     "firestep": ("Firestep", "oak_stairs", 1.8, 5, WOOD),
     "bunker_concrete": ("Bunker Concrete", PLAIN, 6.0, 60, STONE),
@@ -46,6 +48,8 @@ SHAPES = {
     "ammo_shelf": [[0, 0, 0.5, 1, 1, 1]],
     "searchlight": [[0.15, 0, 0.15, 0.85, 1, 0.85]],
     "siren": [[0.15, 0, 0.15, 0.85, 0.95, 0.85]],
+    "field_telephone": [[0.15, 0, 0.27, 0.95, 0.67, 0.78]],
+    "radio_set": [[0.1, 0, 0.26, 0.9, 0.84, 0.82]],
     "gas_bell": [[0.1, 0, 0.35, 0.9, 1, 0.65]],
     "bunker_slit": [[0, 0, 0, 1, 0.5, 1], [0, 0.72, 0, 1, 1, 1]],
     "tank_trap": [[0.1, 0, 0.1, 0.9, 0.9, 0.9]],
@@ -63,6 +67,8 @@ NOTES = {
     "ammo_shelf": "Shows six stacks of anything.",
     "searchlight": "Use it and it turns with your eyes until you sneak. Sneak and use it to put it out.",
     "siren": "Use it to start or stop it. Redstone starts it too.",
+    "field_telephone": "Speaks to everyone on your side with a radio or near a telephone. It rings when they call.",
+    "radio_set": "Plays old music. Use it for the next tune, and sneak and use it to turn it off.",
     "gas_bell": "Ring it when gas comes. It is heard far away.",
     "shooting_target": "Shoot it to read the ring, the distance and the damage.",
     "ammo_crate": "Put ammunition in it. Whoever stands near with a gun is given rounds for it.",
@@ -85,6 +91,8 @@ RECIPES = {
     "trench_lantern": (["NIN", "vtv", "NIN"], 2),
     "searchlight": (["III", "vLI", " I "], 1),
     "siren": (["III", "ROR", " I "], 1),
+    "field_telephone": (["PcP", "PRP", "PIP"], 1),
+    "radio_set": (["PPP", "OcR", "PPP"], 1),
     "gas_bell": (["KKK", "KcK", "K K"], 1),
     "firestep": (["K  ", "PK ", "PPK"], 4),
     "bunker_concrete": (["AVA", "SIS", "AVA"], 8),
@@ -166,13 +174,13 @@ def textures(grain):
         "bunker_concrete": concrete, "army_green": grain("olive", olive, 0.05), "dark_steel": grain("dark", dark, 0.06),
         "bare_steel": grain("steel", steel, 0.06), "brass": grain("brass", (206, 164, 78), 0.07), "lamp_glass": glass, "lens": lens,
         "lens_off": lens * (0.5, 0.54, 0.6), "light_beam": beam, "target_face": rings(), "war_map": war_map(), "coil": coil,
-        "canvas": canvas, "blanket": blanket, "pillow": grain("pillow", (206, 198, 176), 0.04), "red_paint": grain("red", (156, 48, 40), 0.07),
+        "canvas": canvas, "canopy_cloth": grain("silk", (226, 222, 206), 0.03), "blanket": blanket, "pillow": grain("pillow", (206, 198, 176), 0.04), "red_paint": grain("red", (156, 48, 40), 0.07),
     } | {n: net(tones, i) for i, (n, (_, tones)) in enumerate(NETS.items())}
 
 
 def models(box, thing, tex):
     wood = tex(all="timber", particle="timber", dark="dark_steel", steel="bare_steel")
-    iron = tex(all="army_green", particle="army_green", dark="dark_steel", brass="brass", glass="lamp_glass", red="red_paint", wood="timber")
+    iron = tex(steel="bare_steel", all="army_green", particle="army_green", dark="dark_steel", brass="brass", glass="lamp_glass", red="red_paint", wood="timber")
     m = {}
     pegs = [b for y in (4, 9.5) for x in (2.6, 12.4) for b in (box(x, y, 11, x + 1, y + 1, 14.5), box(x, y, 10, x + 1, y + 2.2, 11))]
     m["gun_rack"] = thing([box(0, 2, 14.5, 16, 14, 16), *pegs], wood)
@@ -202,6 +210,25 @@ def models(box, thing, tex):
     m["searchlight_inventory"] = thing([*m["searchlight"]["elements"], box(3.4, 5, 4.4, 12.6, 14, 11.6), box(4.2, 5.8, 4, 11.8, 13.2, 4.4, "glass")], iron)
     horn = lambda z, s: [box(5.4, 6.4, z, 10.6, 11.6, z + 1.6, "red"), box(4.4, 5.4, z + 1.6 * s, 11.6, 12.6, z + 1.6 * s + 1.6, "red"), box(3.2, 4.2, z + 3.2 * s, 12.8, 13.8, z + 3.2 * s + 1.4, "red")]
     m["siren"] = thing([box(4, 0, 4, 12, 1.4, 12), box(6.8, 1.4, 6.8, 9.2, 6.4, 9.2, "dark"), box(6, 7, 5.6, 10, 11, 10.4), *horn(4, -1), *horn(10.4, 1), box(7.4, 7.6, 0.5, 8.6, 10.4, 0.9, "dark"), box(10, 8.4, 7.4, 12.6, 9.4, 8.6, "dark"), box(12.6, 6, 7.4, 13.6, 9.4, 8.6, "wood")], iron)
+    m["field_telephone"] = thing([
+        box(3, 0, 5, 13, 7, 12, "wood"), box(2.6, 7, 4.6, 13.4, 8, 12.4, "wood"), box(4, 2, 4.6, 7, 5, 5, "dark"), box(9.4, 2.6, 4.4, 11.8, 5, 5, "brass"),
+        box(13, 3, 7.6, 14.6, 4, 8.6, "steel"), box(14.2, 3, 7.6, 15, 6, 8.6, "steel"), box(5.4, 8, 7.6, 6.4, 9.4, 9.4, "dark"), box(9.6, 8, 7.6, 10.6, 9.4, 9.4, "dark"),
+        box(4, 9.4, 7.7, 12, 10.6, 9.3, "dark"), box(3, 8.4, 7.2, 5, 10.8, 9.8, "dark"), box(11, 8.4, 7.2, 13, 10.8, 9.8, "dark"),
+    ], iron)
+    m["radio_set"] = thing([
+        box(1.6, 0, 4.4, 14.4, 1, 13, "wood"), box(2, 1, 5, 14, 11, 12.4, "wood"), box(3, 11, 5, 13, 12.4, 12.4, "wood"), box(4.6, 12.4, 5, 11.4, 13.4, 12.4, "wood"),
+        box(4.4, 5, 4.7, 11.6, 11.4, 5, "canvas"), box(7.6, 5, 4.5, 8.4, 11.4, 4.8, "wood"), box(4.4, 7.8, 4.5, 11.6, 8.6, 4.8, "wood"),
+        box(5.6, 2.8, 4.7, 10.4, 4.4, 5, "glass"), box(3.2, 2.6, 4.2, 4.8, 4.2, 5, "brass"), box(11.2, 2.6, 4.2, 12.8, 4.2, 5, "brass"),
+    ], tex(all="timber", particle="timber", wood="timber", canvas="canvas", glass="lamp_glass", brass="brass"))
+    # A supply crate and its parachute, drawn at twice this size.
+    cloth = tex(all="canopy_cloth", particle="canopy_cloth", rope="canvas", crate="ammo_crate_side", lid="ammo_crate_top")
+    lines = [box(x, -3, z, x + 0.25, 11.4, z + 0.25, "rope", (axis, turn)) for x, z, axis, turn in ((7.9, 7.9, "x", 22.5), (7.9, 7.9, "x", -22.5), (7.9, 7.9, "z", 22.5), (7.9, 7.9, "z", -22.5))]
+    for one in lines:  # they spread from the crate's lid
+        one["rotation"]["origin"] = [8, -2, 8]
+    load = box(4, -10, 4, 12, -2, 12, "crate")
+    for side, face in load["faces"].items():
+        face |= {"uv": [0, 0, 16, 16], "texture": "#lid" if side in ("up", "down") else "#crate"}
+    m["supply_drop"] = thing([box(1, 12, 1, 15, 13.4, 15), box(-2, 10.4, 1, 1, 12.4, 15), box(15, 10.4, 1, 18, 12.4, 15), box(1, 10.4, -2, 15, 12.4, 1), box(1, 10.4, 15, 15, 12.4, 18), load, *lines], cloth)
     m["gas_bell"] = thing([box(1.6, 0, 7, 3.2, 16, 9, "wood"), box(12.8, 0, 7, 14.4, 16, 9, "wood"), box(1.6, 14.4, 6.8, 14.4, 16, 9.2, "wood"), box(7.7, 12, 7.7, 8.3, 14.4, 8.3, "dark"), box(6, 5, 6, 10, 12, 10, "brass"), box(5.6, 4.4, 5.6, 10.4, 5.4, 10.4, "brass"), box(12, 5, 5.6, 12.8, 11, 6.4, "dark")], iron)
     plank = tex(bottom="trench_boards", top="timber", side="trench_boards", particle="timber")
     for end, parent in (("", "stairs"), ("_inner", "inner_stairs"), ("_outer", "outer_stairs")):

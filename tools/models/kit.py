@@ -16,6 +16,17 @@ def backpack():
     )
 
 
+def radio():
+    knob = lambda x, y, r: moved(lathe("smooth_black", [(-0.7, r), (0.0, r)], sides=10), (x, y, -1.9))
+    return (
+        box("helmet_green", -3.2, -4.2, -1.9, 3.2, 3.8, 1.9) + box("olive", -3.4, 3.4, -2.1, 3.4, 4.2, 2.1) + box("black", -2.7, 0.9, -2.05, 0.4, 2.8, -1.85)
+        + knob(1.7, 2.0, 0.75) + knob(-1.8, -0.4, 0.6) + knob(0.0, -0.4, 0.6) + knob(1.8, -0.4, 0.6) + box("black", -2.4, -3.4, -2.05, 2.4, -1.8, -1.85)
+        + box("steel", 2.3, 4.2, 0.6, 2.7, 13.0, 1.0) + box("brass", 2.2, 13.0, 0.5, 2.8, 13.6, 1.1)
+        + box("black", -4.4, -2.4, -0.7, -3.2, 2.8, 0.7) + box("black", -4.7, -2.8, -0.9, -3.4, -1.4, 0.9) + box("black", -4.7, 1.8, -0.9, -3.4, 3.2, 0.9)
+        + sweep("black", [(-4.0, -2.8, 0), (-3.8, -4.4, -0.4), (-2.6, -4.6, -1.2), (-2.2, -3.6, -1.9)], 0.16)
+    )
+
+
 def pouch():
     one = lambda x: box("leather", x, -1.8, -0.9, x + 2.2, 1.6, 0.9) + box("riding_leather", x - 0.1, 0.4, -1.1, x + 2.3, 1.9, 1.0) + box("brass", x + 0.8, 0.1, -1.25, x + 1.4, 0.7, -1.0)
     return one(-3.6) + one(-1.1) + one(1.4) + box("riding_leather", -4.4, 0.9, 0.9, 4.4, 1.7, 1.2)
@@ -132,6 +143,7 @@ def medal(ribbon, stripe, metal, shape):
 
 ITEMS = {
     "backpack": backpack(),
+    "field_radio": radio(),
     "ammo_pouch": pouch(),
     "binoculars": binoculars(),
     "trench_periscope": periscope(),
@@ -156,7 +168,7 @@ ITEMS = {
 TURNS = (
     {k: (0, 0, -45) for k in ("trench_club", "trench_knife", "officers_sword", "digging_spade", "morphine")}
     | {k: (180, 0, 0) for k in (*MEDALS, "dog_tag")}
-    | {k: (160, 20, 0) for k in ("backpack", "medkit", "ammo_pouch")}
+    | {k: (160, 20, 0) for k in ("backpack", "medkit", "ammo_pouch", "field_radio")}
     | {"binoculars": (40, 150, 0), "officers_whistle": (20, 60, 0)}
 )
 
@@ -190,6 +202,9 @@ def canopy():
 
 
 WORN = {
+    "field_radio": b("helmet_green", -4.2, -1.6, 3.0, 4.2, 9.4, 7.2) + b("olive", -4.4, -2.0, 2.9, 4.4, -0.8, 7.4) + b("black", -3.4, 1.0, 7.1, 0.4, 3.4, 7.35) + b("black", 1.4, 1.2, 7.1, 3.2, 3.0, 7.7)
+    + b("black", -3.2, 5.0, 7.1, -1.6, 6.6, 7.6) + b("black", 1.4, 5.0, 7.1, 3.0, 6.6, 7.6) + b("steel", 3.2, -14.0, 5.6, 3.6, -2.0, 6.0) + b("brass", 3.1, -14.6, 5.5, 3.7, -14.0, 6.1)
+    + b("black", -5.4, 0.6, 4.2, -4.2, 6.0, 5.6) + pair("leather", 2.6, -1.3, -3.5, 3.9, 8.4, -3.1) + pair("leather", 2.6, -1.5, -3.5, 3.9, -1.0, 3.2),
     "backpack": b("canvas", -4.2, -0.2, 3.0, 4.2, 8.8, 6.6) + b("webbing", -4.4, -0.4, 3.0, 4.4, 3.4, 6.9) + b("khaki", -4.7, -2.6, 3.2, 4.7, -0.3, 5.6) + pair("leather", 1.8, 2.6, 6.8, 2.8, 5.6, 7.15) + pair("brass", 1.7, 4.6, 7.0, 2.9, 5.4, 7.3) + pair("leather", 2.6, -1.3, -3.5, 3.9, 7.4, -3.1) + pair("leather", 2.6, -1.5, -3.5, 3.9, -1.0, 3.2),
     "ammo_pouch": pair("riding_leather", 1.0, 8.6, -5.2, 2.9, 11.6, -3.2) + pair("riding_leather", 3.0, 8.6, -5.2, 4.9, 11.6, -3.2) + pair("leather", 0.9, 8.4, -5.4, 5.0, 9.6, -3.2) + pair("brass", 1.7, 9.5, -5.55, 2.2, 10.0, -5.2) + pair("brass", 3.7, 9.5, -5.55, 4.2, 10.0, -5.2),
     "binoculars": pair("black", 0.35, 4.6, -5.4, 1.9, 7.4, -3.7) + pair("steel", 0.25, 7.2, -5.5, 2.0, 7.7, -3.6) + b("black", -0.5, 5.2, -5.0, 0.5, 6.2, -4.0) + slanted("black_leather", -3.0, -1.0, -1.1, 5.0, 3.35, 3.65, 0.5) + slanted("black_leather", 3.0, -1.0, 1.1, 5.0, 3.35, 3.65, 0.5),

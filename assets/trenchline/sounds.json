@@ -42,6 +42,66 @@
       }
     ]
   },
+  "radio.morse": {
+    "subtitle": "subtitles.trenchline.morse",
+    "sounds": [
+      "trenchline:radio/morse"
+    ]
+  },
+  "radio.ring": {
+    "subtitle": "subtitles.trenchline.ring",
+    "sounds": [
+      "trenchline:radio/ring"
+    ]
+  },
+  "radio.incoming": {
+    "subtitle": "subtitles.trenchline.incoming",
+    "sounds": [
+      "trenchline:radio/incoming"
+    ]
+  },
+  "radio.silent_night": {
+    "subtitle": "subtitles.trenchline.music",
+    "sounds": [
+      "trenchline:radio/silent_night"
+    ]
+  },
+  "radio.auld_lang_syne": {
+    "subtitle": "subtitles.trenchline.music",
+    "sounds": [
+      "trenchline:radio/auld_lang_syne"
+    ]
+  },
+  "radio.blue_danube": {
+    "subtitle": "subtitles.trenchline.music",
+    "sounds": [
+      "trenchline:radio/blue_danube"
+    ]
+  },
+  "radio.ode_to_joy": {
+    "subtitle": "subtitles.trenchline.music",
+    "sounds": [
+      "trenchline:radio/ode_to_joy"
+    ]
+  },
+  "radio.fur_elise": {
+    "subtitle": "subtitles.trenchline.music",
+    "sounds": [
+      "trenchline:radio/fur_elise"
+    ]
+  },
+  "radio.greensleeves": {
+    "subtitle": "subtitles.trenchline.music",
+    "sounds": [
+      "trenchline:radio/greensleeves"
+    ]
+  },
+  "radio.marseillaise": {
+    "subtitle": "subtitles.trenchline.music",
+    "sounds": [
+      "trenchline:radio/marseillaise"
+    ]
+  },
   "base.siren": {
     "subtitle": "subtitles.trenchline.siren",
     "sounds": [

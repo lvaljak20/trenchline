@@ -11,6 +11,19 @@
       "iron_nugget": 2
     }
   },
+  "field_radio": {
+    "name": "Field Radio",
+    "note": "Speaks to your side, and calls in shells, smoke and supplies where you look. Use it in your hand, or wear it in place of a backpack and press H.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "backpack",
+    "recipe": {
+      "iron_ingot": 5,
+      "copper_ingot": 3,
+      "redstone": 3,
+      "leather": 2
+    }
+  },
   "ammo_pouch": {
     "name": "Ammo Pouch",
     "note": "Goes in your gear: you reload a fifth faster.",

@@ -974,6 +974,33 @@ pub static RECIPES: &[Recipe] = &[
         ],
     },
     Recipe {
+        result: "field_radio",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 5,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:redstone"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
         result: "ammo_pouch",
         count: 1,
         tab: 2,

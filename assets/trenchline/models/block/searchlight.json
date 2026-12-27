@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
+    "steel": "trenchline:block/bare_steel",
     "all": "trenchline:block/army_green",
     "particle": "trenchline:block/army_green",
     "dark": "trenchline:block/dark_steel",

@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 
 use mod_api::{IPayloadContext, PayloadCodec, PayloadId, Registrar, ToClient, ToServer};
 
-use crate::{artillery, bench, client, kit, server, thrown};
+use crate::{artillery, bench, client, kit, radio, server, thrown};
 
 /// The gun in `slot` was taken in hand, so its draw time starts.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -162,6 +162,12 @@ pub const PHASE_OPEN: u8 = 1;
 pub const PHASE_LOAD: u8 = 2;
 pub const PHASE_CLOSE: u8 = 3;
 
+/// Over the radio: one of `radio::WORDS`, or after those, of `radio::MISSIONS`.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Call {
+    pub what: u8,
+}
+
 pub struct Channels {
     pub draw: ToServer<Draw>,
     pub shoot: ToServer<Shoot>,
@@ -178,6 +184,7 @@ pub struct Channels {
     pub gear: ToServer<OpenGear>,
     pub gear_click: ToServer<GearClick>,
     pub chute: ToServer<Chute>,
+    pub call: ToServer<Call>,
     pub crew: ToClient<Crew>,
     pub open: ToClient<Open>,
     pub hit: ToClient<Hit>,
@@ -203,7 +210,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("6");
+    let mut v = payloads.registrar("7");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -249,6 +256,9 @@ pub fn register(r: &mut dyn Registrar) {
     let chute = v.play_to_server_typed::<Chute>(id("chute"), |m, cx| {
         on_server(cx, |_, player| kit::pulled(player, m.open))
     });
+    let call = v.play_to_server_typed::<Call>(id("call"), |m, cx| {
+        on_server(cx, |_, player| radio::asked(player, m))
+    });
     let crew = v.play_to_client_typed::<Crew>(id("crew"), |m, _| {
         client::guns::on_crew(m.on);
         Ok(())
@@ -280,6 +290,7 @@ pub fn register(r: &mut dyn Registrar) {
         gear,
         gear_click,
         chute,
+        call,
         crew,
         open,
         hit,

@@ -38,7 +38,7 @@ pub const OPEN_PACK: i32 = 1;
 
 /// The items that go into each kind of slot.
 pub const FITS: [(&str, &[&str]); 6] = [
-    ("backpack", &["backpack"]),
+    ("backpack", &["backpack", "field_radio"]),
     ("pouch", &["ammo_pouch"]),
     ("optic", &["binoculars", "trench_periscope"]),
     ("chute", &["parachute"]),
@@ -491,6 +491,11 @@ fn key(player: PlayerRef) -> u64 {
 
 // ---------------------------------------------------------------- the windows
 
+/// The other thing for the back is the radio, which holds nothing.
+fn is_pack(worn: &Option<ItemStack>) -> bool {
+    worn.as_ref().and_then(name) == Some("backpack")
+}
+
 /// Opens the gear window, or the backpack if one is worn.
 pub fn open(host: &mut dyn ServerHost, player: PlayerRef, pack: bool) {
     let alive = LivingRef::new(player.entity()).health(host);
@@ -502,7 +507,7 @@ pub fn open(host: &mut dyn ServerHost, player: PlayerRef, pack: bool) {
     };
     let key = key(player);
     let worn = contents(host, &roll);
-    let pack = pack && worn.get(BACKPACK).is_some_and(Option::is_some);
+    let pack = pack && worn.get(BACKPACK).is_some_and(is_pack);
     let (menu, title, provider, slots) = match pack {
         true => (
             PACK_MENU,
@@ -574,7 +579,7 @@ fn click(host: &mut dyn ServerHost, player: PlayerRef, ask: &GearClick) {
             return;
         };
         let carried = menu.carried(host).flatten();
-        if ask.right && slot == BACKPACK && carried.is_none() && here.is_some() {
+        if ask.right && slot == BACKPACK && carried.is_none() && is_pack(&here) {
             open(host, player, true);
             return;
         }

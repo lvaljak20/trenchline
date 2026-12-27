@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "OcR",
+    "PPP"
+  ],
+  "key": {
+    "O": "minecraft:note_block",
+    "P": "#minecraft:planks",
+    "R": "minecraft:redstone",
+    "c": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "trenchline:radio_set",
+    "count": 1
+  }
+}

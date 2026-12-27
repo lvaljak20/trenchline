@@ -18,11 +18,13 @@ mod models;
 mod net;
 mod pieces;
 mod pigeon;
+mod radio;
 mod recipes;
 mod server;
 mod skis;
 mod thrown;
 mod traps;
+mod tunes;
 mod weapons;
 
 use mod_api::{
@@ -58,6 +60,7 @@ impl Hooks for Mod {
         traps::register(r);
         kit::register(r);
         base::register(r);
+        radio::register(r);
         bench::register(r);
         client::register(r);
         net::register(r);
@@ -73,6 +76,7 @@ impl Hooks for Mod {
             traps::tick(host);
             kit::tick(host);
             base::tick(host);
+            radio::tick(host);
         }
     }
 
@@ -92,6 +96,7 @@ impl Hooks for Mod {
         skis::stop();
         traps::stop();
         base::stop();
+        radio::stop();
         kit::stop();
     }
 
@@ -335,7 +340,11 @@ impl Hooks for Mod {
 
     fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         if host.mod_screen() == Some(ID) {
-            client::bench::draw(host, event);
+            if client::radio::is_open() {
+                client::radio::draw(host, event);
+            } else {
+                client::bench::draw(host, event);
+            }
         } else {
             client::kit::column(host, event);
         }
@@ -365,7 +374,11 @@ impl Hooks for Mod {
             }
             return Flow::Continue;
         }
-        client::bench::click(event.screen.mouse, event.button, event.modifiers);
+        if client::radio::is_open() {
+            client::radio::click(event.screen.mouse, event.button);
+        } else {
+            client::bench::click(event.screen.mouse, event.button, event.modifiers);
+        }
         event.cancelled = true;
         Flow::Cancel
     }
@@ -391,6 +404,7 @@ impl Hooks for Mod {
     ) -> Flow {
         if host.mod_screen() == Some(ID) && client::bench::closes(host, event.key) {
             client::bench::ask_close();
+            client::radio::ask_close();
             event.cancelled = true;
             return Flow::Cancel;
         }

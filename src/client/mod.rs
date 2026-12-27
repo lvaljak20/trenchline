@@ -8,6 +8,7 @@ pub mod hand;
 pub mod hud;
 pub mod keep;
 pub mod kit;
+pub mod radio;
 pub mod ski;
 pub mod throw;
 pub mod worn;
@@ -188,6 +189,7 @@ pub fn tick(host: &mut dyn ClientHost) {
     hand::keep_arms(host);
     keep::tick(host);
     bench::tick(host);
+    radio::tick(host);
     throw::tick(host);
     kit::tick(host);
     worn::tick(host);
