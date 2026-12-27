@@ -6,6 +6,22 @@ A WW1 and WW2 weapons mod for [Horizon](https://playhorizon.dev), the Rust rewri
 
 ![The fourteen guns](docs/guns.png)
 
+## How to install
+
+1. Install Minecraft: Java Edition 26.4.1 with the official launcher and start it once. You need a Microsoft account that owns the game.
+2. Download the Horizon launcher from [playhorizon.dev](https://playhorizon.dev). In it, install the newest version, choose **Prepare**, sign in and press **Play** once. Then close the game.
+3. Download `trenchline.hmod` from the [latest release](https://github.com/lvaljak20/trenchline/releases/latest).
+4. Open the game folder. On Windows, press Win+R and enter `%APPDATA%\horizon`. If you play a separate instance, open its folder inside `instances` there. The right folder is the one with `options.txt` in it.
+5. Put `trenchline.hmod` in the `horizon-mods` folder. Make that folder if it is not there.
+6. Open `horizon-mods.txt`, beside `options.txt`, and add this line. Make the file if it is not there. Without the line the mod stays off.
+
+   ```
+   mod.trenchline:true
+   ```
+7. Start the game. Trenchline should be in the list under **Mods** on the title screen. In creative, its items have their own tabs. In survival, craft a Weapon Station first.
+
+To play together, everyone needs the same version of Trenchline, and so does the server.
+
 ## What works now
 
 Fourteen guns of the First World War, all made from vanilla materials:
