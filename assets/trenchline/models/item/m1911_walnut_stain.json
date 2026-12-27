@@ -1,0 +1,87 @@
+{
+  "loader": "trenchline:mesh",
+  "mesh": [
+    "m1911/body",
+    "m1911/bolt",
+    "m1911/magazine"
+  ],
+  "at": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "textures": {
+    "materials": "trenchline:item/gun_materials_walnut_stain",
+    "particle": "trenchline:item/gun_materials_walnut_stain"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3.6,
+        1.6
+      ],
+      "scale": [
+        0.85,
+        0.85,
+        0.85
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3.6,
+        1.6
+      ],
+      "scale": [
+        0.85,
+        0.85,
+        0.85
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    }
+  }
+}

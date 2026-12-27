@@ -21,7 +21,7 @@ type Rect = [f32; 4];
 
 /// The least and the most a screen takes, where the window has the room.
 const LEAST: [f32; 2] = [312.0, 212.0];
-const MOST_WIDE: f32 = 384.0;
+const MOST_WIDE: f32 = 404.0;
 const ROW: f32 = 18.0;
 const TAB_ROW: f32 = 15.0;
 const TABS_WIDTH: f32 = 94.0;
@@ -520,9 +520,9 @@ fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
 /// A row of what a recipe costs.
 const COST: f32 = 17.0;
 
-/// Where the list of recipes is: it takes half of what a wide screen has over.
+/// Where the list of recipes is: it takes most of what a wide screen has over.
 fn station_list(x: f32, y: f32, w: f32, height: f32) -> Rect {
-    let wide = 98.0 + ((w - LEAST[0]) / 2.0).floor();
+    let wide = 98.0 + ((w - LEAST[0]) * 0.6).floor();
     [x + TABS_WIDTH + 11.0, y + TOP, wide, height]
 }
 
@@ -570,6 +570,25 @@ fn changes(a: &Attachment, magazine: u32) -> Vec<(&'static str, String, bool)> {
             out.push((key, format!("{percent:+}%"), (percent > 0.0) == more));
         }
     }
+    if a.hip_spread != 1.0 {
+        out.push((
+            "hip_spread",
+            format!("{:+.0}%", (a.hip_spread - 1.0) * 100.0),
+            true,
+        ));
+    }
+    if a.rest < 1.0 {
+        out.push(("rest", format!("{:+.0}%", (a.rest - 1.0) * 100.0), true));
+    }
+    for (key, is) in [
+        ("hides_flash", a.hides_flash),
+        ("lamp", a.lamp),
+        ("looks", a.slot == Slot::Finish),
+    ] {
+        if is {
+            out.push((key, String::new(), true));
+        }
+    }
     if a.lobs {
         out.push(("lobs", String::new(), true));
     }
@@ -594,7 +613,8 @@ fn attachments(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize
     };
     let on: Vec<&Attachment> = items::attachments(stack);
     let parts = catalog.parts.iter().enumerate();
-    let rows: Vec<_> = parts.filter(|(_, p)| p.spec.goes_on(gun.base)).collect();
+    let mut rows: Vec<_> = parts.filter(|(_, p)| p.spec.goes_on(gun.base)).collect();
+    rows.sort_by_key(|(_, p)| Slot::ALL.iter().position(|s| *s == p.spec.slot));
 
     // The gun, and a box for each place it has for something.
     page.well([x + 7.0, y + TOP + 1.0, 36.0, 36.0]);
@@ -765,6 +785,11 @@ mod tests {
             "reload",
             "quiet",
             "lobs",
+            "hip_spread",
+            "rest",
+            "hides_flash",
+            "lamp",
+            "looks",
             "damage",
         ] {
             assert!(

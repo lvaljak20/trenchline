@@ -102,7 +102,19 @@ def tuned(key):
     return ends(x + 0.03 * hiss + 0.5 * sosfilt(butter(1, 3000, fs=RATE, output="sos"), pops), 0.3, 0.4)
 
 
+def crack(k):
+    """A bullet faster than sound goes past: a dry snap, then the air closing behind it."""
+    n = 0.42
+    t = seconds(n)
+    snap = noise(n, 1400, 9000, 20 + k) * np.exp(-t * 210)
+    snap[: int(0.0006 * RATE)] += np.sign(0.5 - k % 2) * 6
+    whip = noise(n, 500, 3200, 40 + k) * np.exp(-t * (17 + 3 * k)) * (1 - np.exp(-t * 160))
+    fall = np.sin(2 * np.pi * np.cumsum(1500 * np.exp(-t * (6 + k)) + 260) / RATE) * np.exp(-t * 20)
+    return ends(3.2 * snap + 0.5 * whip + 0.16 * fall, 0.0004, 0.06)
+
+
 SOUNDS = {
+    **{f"gun/crack_{k}": (0.85, lambda k=k: crack(k)) for k in range(3)},
     "radio/morse": (0.4, lambda: morse("- .-.. --")), "radio/ring": (0.6, ring), "radio/incoming": (0.8, incoming),
 } | {f"radio/{k}": (0.6, lambda k=k: tuned(k)) for k in tunes.TUNES} | {"base/siren": (0.7, siren), "base/bell": (0.8, bell), "kit/whistle": (0.6, whistle), "kit/canopy": (0.7, canopy)}
 

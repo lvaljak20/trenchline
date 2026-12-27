@@ -11,8 +11,50 @@
           "on_shelf"
         ],
         "model": {
-          "type": "minecraft:model",
-          "model": "trenchline:item/tokarev_tt33_icon"
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/tokarev_tt33_bright_steel_icon"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/tokarev_tt33_field_grey_icon"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/tokarev_tt33_forest_paint_icon"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/tokarev_tt33_desert_paint_icon"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/tokarev_tt33_snow_paint_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/tokarev_tt33_icon"
+          }
         }
       }
     ],
@@ -20,8 +62,50 @@
       "type": "minecraft:composite",
       "models": [
         {
-          "type": "minecraft:model",
-          "model": "trenchline:item/tokarev_tt33"
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/tokarev_tt33_bright_steel"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/tokarev_tt33_field_grey"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/tokarev_tt33_forest_paint"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/tokarev_tt33_desert_paint"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/tokarev_tt33_snow_paint"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/tokarev_tt33"
+          }
         },
         {
           "type": "minecraft:select",
@@ -50,6 +134,23 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/tokarev_tt33/suppressor"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 5,
+          "cases": [
+            {
+              "when": "shoulder_stock",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/tokarev_tt33/shoulder_stock"
               }
             }
           ],

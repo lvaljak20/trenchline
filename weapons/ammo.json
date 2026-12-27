@@ -1,5 +1,11 @@
 {
   "rifle_round": {"name": "Rifle Round", "count": 10, "recipe": {"copper_ingot": 2, "gunpowder": 2, "iron_nugget": 3}},
+  "rifle_round_tracer": {"name": "Tracer Rifle Round", "count": 10, "recipe": {"copper_ingot": 2, "gunpowder": 2, "iron_nugget": 3, "glowstone_dust": 1}},
+  "rifle_round_piercing": {"name": "Piercing Rifle Round", "count": 10, "recipe": {"copper_ingot": 2, "gunpowder": 2, "iron_nugget": 3, "iron_ingot": 1}},
+  "rifle_round_incendiary": {"name": "Incendiary Rifle Round", "count": 10, "recipe": {"copper_ingot": 2, "gunpowder": 2, "iron_nugget": 3, "blaze_powder": 1}},
   "pistol_round": {"name": "Pistol Round", "count": 16, "recipe": {"copper_ingot": 2, "gunpowder": 1, "iron_nugget": 2}},
+  "pistol_round_tracer": {"name": "Tracer Pistol Round", "count": 16, "recipe": {"copper_ingot": 2, "gunpowder": 1, "iron_nugget": 2, "glowstone_dust": 1}},
+  "pistol_round_piercing": {"name": "Piercing Pistol Round", "count": 16, "recipe": {"copper_ingot": 2, "gunpowder": 1, "iron_nugget": 2, "iron_ingot": 1}},
+  "pistol_round_incendiary": {"name": "Incendiary Pistol Round", "count": 16, "recipe": {"copper_ingot": 2, "gunpowder": 1, "iron_nugget": 2, "blaze_powder": 1}},
   "shotgun_shell": {"name": "Shotgun Shell", "count": 8, "recipe": {"paper": 2, "copper_ingot": 1, "gunpowder": 2, "iron_nugget": 4}}
 }

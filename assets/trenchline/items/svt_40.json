@@ -11,8 +11,64 @@
           "on_shelf"
         ],
         "model": {
-          "type": "minecraft:model",
-          "model": "trenchline:item/svt_40_icon"
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_walnut_stain_icon"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_birch_wood_icon"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_bright_steel_icon"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_field_grey_icon"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_forest_paint_icon"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_desert_paint_icon"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_snow_paint_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/svt_40_icon"
+          }
         }
       }
     ],
@@ -20,8 +76,64 @@
       "type": "minecraft:composite",
       "models": [
         {
-          "type": "minecraft:model",
-          "model": "trenchline:item/svt_40"
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_walnut_stain"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_birch_wood"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_bright_steel"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_field_grey"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_forest_paint"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_desert_paint"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/svt_40_snow_paint"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/svt_40"
+          }
         },
         {
           "type": "minecraft:select",
@@ -48,6 +160,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/svt_40/sniper_scope"
               }
+            },
+            {
+              "when": "rifle_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/svt_40/rifle_scope"
+              }
             }
           ],
           "fallback": {
@@ -65,6 +184,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/svt_40/suppressor"
               }
+            },
+            {
+              "when": "flash_hider",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/svt_40/flash_hider"
+              }
             }
           ],
           "fallback": {
@@ -81,6 +207,54 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/svt_40/bayonet"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 4,
+          "cases": [
+            {
+              "when": "bipod",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/svt_40/bipod"
+              }
+            },
+            {
+              "when": "barrel_lamp",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/svt_40/barrel_lamp"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 5,
+          "cases": [
+            {
+              "when": "butt_boot",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/svt_40/butt_boot"
+              }
+            },
+            {
+              "when": "cheek_rest",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/svt_40/cheek_rest"
               }
             }
           ],

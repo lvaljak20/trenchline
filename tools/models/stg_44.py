@@ -29,6 +29,7 @@ PARTS = {
     + mid("steel", 0.39, -7.54, -7.38, -2.05, 0.25),
 }
 GEOMETRY = RIFLE | {
+    "well": (-1.35, 0.15),
     "sight_line": TOP,
     "muzzle": (0.0, 0.0, -12.0),
     "knob": (-1.4, 0.5, 2.95),

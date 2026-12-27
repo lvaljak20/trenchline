@@ -1,6 +1,8 @@
 //! What makes one gun different from another. `tools/generate.py` writes the values from
 //! `weapons/*.json` into `src/weapons.rs`.
 
+use super::load::Load;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct GunSpec {
     /// The item's path: `lee_enfield` for `trenchline:lee_enfield`.
@@ -51,6 +53,14 @@ pub struct GunSpec {
     pub stab: f64,
     /// Whether it has a cup for rifle grenades.
     pub lobs: bool,
+    /// Its flash is hidden, but not its bang.
+    pub hides_flash: bool,
+    /// The part of the heat it can take that one shot brings; 0 for a gun that stays cool.
+    pub heat: f64,
+    /// The rounds that are in it.
+    pub load: Load,
+    /// Lights what it points at.
+    pub lamp: bool,
     pub geometry: Geometry,
 }
 
@@ -132,6 +142,9 @@ pub struct Geometry {
     pub rail: [f64; 2],
     pub lug: f64,
     pub well: [f64; 2],
+    /// The same for what hangs under the barrel, and for the middle of the butt.
+    pub under: [f64; 2],
+    pub butt: [f64; 2],
     /// Where the empty cases leave, and how fast: units a second.
     pub port: [f64; 3],
     pub throws: [f64; 3],
@@ -172,6 +185,8 @@ pub struct SpreadSpec {
     pub moving: f64,
     pub airborne: f64,
     pub crouch_multiplier: f64,
+    /// What is left of the spread and the kick with the gun on its bipod; 1 without one.
+    pub rest: f64,
 }
 
 /// Degrees the view is kicked.

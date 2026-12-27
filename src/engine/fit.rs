@@ -3,22 +3,26 @@
 use super::spec::{GunSpec, Overlay};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code)] // no stock is made yet
 pub enum Slot {
     Sight,
     Muzzle,
     Barrel,
     Magazine,
+    Under,
     Stock,
+    /// How the wood and steel look. It changes nothing else.
+    Finish,
 }
 
 impl Slot {
-    pub const ALL: [Slot; 5] = [
+    pub const ALL: [Slot; 7] = [
         Slot::Sight,
         Slot::Muzzle,
         Slot::Barrel,
         Slot::Magazine,
+        Slot::Under,
         Slot::Stock,
+        Slot::Finish,
     ];
 
     pub fn name(self) -> &'static str {
@@ -27,7 +31,9 @@ impl Slot {
             Slot::Muzzle => "muzzle",
             Slot::Barrel => "barrel",
             Slot::Magazine => "magazine",
+            Slot::Under => "under",
             Slot::Stock => "stock",
+            Slot::Finish => "finish",
         }
     }
 }
@@ -54,7 +60,18 @@ pub struct Attachment {
     pub stab: f64,
     /// Fires rifle grenades.
     pub lobs: bool,
+    /// Multiplies the spread from the hip.
+    pub hip_spread: f64,
+    pub hides_flash: bool,
+    /// See `SpreadSpec::rest`.
+    pub rest: f64,
+    pub lamp: bool,
+    /// The left hand holds it.
+    pub held: bool,
 }
+
+/// How far below its mount the hand holds a grip.
+const HELD_BELOW: f64 = 1.2;
 
 impl Attachment {
     pub fn goes_on(&self, gun: &GunSpec) -> bool {
@@ -69,7 +86,9 @@ impl Attachment {
             Slot::Muzzle => g.muzzle,
             Slot::Barrel => [0.0, g.lug, g.muzzle[2]],
             Slot::Magazine => [0.0, g.well[0], g.well[1]],
-            Slot::Stock => [0.0; 3],
+            Slot::Under => [0.0, g.under[0], g.under[1]],
+            Slot::Stock => [0.0, g.butt[0], g.butt[1]],
+            Slot::Finish => [0.0; 3],
         }
     }
 }
@@ -103,6 +122,14 @@ pub fn fitted<'a>(gun: &GunSpec, parts: impl IntoIterator<Item = &'a Attachment>
         spec.quiet |= a.quiet;
         spec.stab = spec.stab.max(a.stab);
         spec.lobs |= a.lobs;
+        spec.spread.hip *= a.hip_spread;
+        spec.hides_flash |= a.hides_flash;
+        spec.spread.rest = spec.spread.rest.min(a.rest);
+        spec.lamp |= a.lamp;
+        if a.held {
+            let [y, z] = gun.geometry.under;
+            spec.geometry.fore = [-0.1, y - HELD_BELOW, z];
+        }
     }
     spec
 }

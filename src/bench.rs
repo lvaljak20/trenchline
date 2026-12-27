@@ -92,7 +92,7 @@ pub fn take(
     count == 0
 }
 
-fn give(host: &mut dyn ServerHost, player: PlayerRef, item: ItemKey, count: u32, most: u32) {
+pub fn give(host: &mut dyn ServerHost, player: PlayerRef, item: ItemKey, count: u32, most: u32) {
     for stack in items::stacks(item, count, most) {
         if let Err(e) = player.give_stack(host, stack) {
             eprintln!("trenchline: could not give an item: {e:?}");
@@ -156,6 +156,7 @@ pub fn fit(host: &mut dyn ServerHost, player: PlayerRef, ask: &Fit) {
     let Some(gun) = guns.iter().find(|g| g.item == stack.item()) else {
         return;
     };
+    let stack_was = stack.clone();
     let mut on = items::attachments(&stack);
     let fitted_now = on.iter().any(|a| a.id == part.spec.id);
     if fitted_now == ask.on || !part.spec.goes_on(gun.base) {
@@ -186,7 +187,10 @@ pub fn fit(host: &mut dyn ServerHost, player: PlayerRef, ask: &Fit) {
                 give(host, player, p.item, 1, 1);
             }
         }
-        give(host, player, gun.ammo, before - after, 64);
+        let load = items::fitted(&stack_was).map_or(Default::default(), |(_, s)| s.load);
+        if let Some(rounds) = gun.rounds_of(load) {
+            give(host, player, rounds, before - after, 64);
+        }
     }
     sound(host, player, "minecraft:item.armor.equip_iron");
 }

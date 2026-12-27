@@ -8,7 +8,9 @@ pub mod hand;
 pub mod hud;
 pub mod keep;
 pub mod kit;
+pub mod prone;
 pub mod radio;
+pub mod shots;
 pub mod ski;
 pub mod throw;
 pub mod worn;
@@ -22,14 +24,16 @@ use mod_api::{
 
 use crate::engine::action::STAB_TICKS;
 use crate::engine::anim::{self, Doing, Sway};
-use crate::engine::ballistics::{Rng, Stance, spread};
+use crate::engine::ballistics::{Rng, Stance, spread, steady};
 use crate::engine::fit::Attachment;
+use crate::engine::heat::Heat;
 use crate::engine::litter::{self, Flying, Litter};
+use crate::engine::load::Load;
 use crate::engine::recoil::{Recoil, ease};
 use crate::engine::spec::{GunSpec, Overlay};
 use crate::engine::thrown::Effect;
 use crate::items::{self, Gun};
-use crate::net::{self, Draw, Fire, Hit, Reload, ReloadPhase, Shoot, Stab};
+use crate::net::{self, Draw, Fire, Hit, Reload, ReloadPhase, Shoot, Stab, Swap};
 use crate::server::event;
 
 const TICK: f64 = 0.05;
@@ -42,6 +46,10 @@ const OWN_COLOUR: u32 = u32::MAX;
 const RELOAD_KEY: &str = "reload";
 const STAB_KEY: &str = "stab";
 const LOB_KEY: &str = "lob";
+const LOAD_KEY: &str = "load";
+const LOOK_KEY: &str = "look";
+/// Seconds in which a look at the gun is broken off.
+const LOOK_ENDS: f64 = 0.18;
 /// From here on, a scope's picture takes the place of the gun.
 const IN_SCOPE: f64 = 0.85;
 
@@ -81,6 +89,15 @@ struct State {
     aim: f64,
     sprinting: bool,
     sprint: f64,
+    heat: Heat,
+    /// When the gun was last looked over, and how much of that is seen.
+    looked: f64,
+    looks: f64,
+    /// What the stance leaves of the kick.
+    steady: f64,
+    /// Low and still, as a bipod wants it, and how far its legs are down.
+    low: bool,
+    stands: f64,
     /// Degrees a shot can stray, gliding to what it is now.
     strays: f64,
     recoil: Recoil,
@@ -108,6 +125,12 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
         aim: 0.0,
         sprinting: false,
         sprint: 0.0,
+        heat: Heat::default(),
+        looked: f64::NEG_INFINITY,
+        looks: 0.0,
+        steady: 1.0,
+        low: false,
+        stands: 0.0,
         strays: 0.0,
         recoil: Recoil::default(),
         reserve: Some(0),
@@ -137,6 +160,13 @@ pub fn register(r: &mut dyn Registrar) {
     r.register_key_mapping(
         KeyRegistration::new(LOB_KEY, "key.keyboard.g").label("key.trenchline.lob"),
     );
+    r.register_key_mapping(
+        KeyRegistration::new(LOAD_KEY, "key.keyboard.n").label("key.trenchline.load"),
+    );
+    r.register_key_mapping(
+        KeyRegistration::new(LOOK_KEY, "key.keyboard.i").label("key.trenchline.look"),
+    );
+    prone::register(r);
 }
 
 /// Whether what the player points at is used even with a gun in hand.
@@ -184,6 +214,14 @@ fn gun_in_hand(host: &dyn ClientHost) -> Option<InHand> {
     })
 }
 
+fn clicked(host: &mut dyn ClientHost, key: &str) -> bool {
+    let mut any = false;
+    while host.consume_click(crate::ID, key) {
+        any = true;
+    }
+    any
+}
+
 /// Once a tick: what is in hand, the keys held and the rounds carried.
 pub fn tick(host: &mut dyn ClientHost) {
     hand::keep_arms(host);
@@ -194,6 +232,8 @@ pub fn tick(host: &mut dyn ClientHost) {
     kit::tick(host);
     worn::tick(host);
     guns::tick(host);
+    shots::tick(host);
+    prone::tick(host);
     let Some(InHand {
         player,
         slot,
@@ -212,7 +252,7 @@ pub fn tick(host: &mut dyn ClientHost) {
             st.want_aim = false;
         }
         // Forget the keys, so they do nothing to the next gun taken in hand.
-        for key in [RELOAD_KEY, STAB_KEY, LOB_KEY] {
+        for key in [RELOAD_KEY, STAB_KEY, LOB_KEY, LOAD_KEY, LOOK_KEY] {
             while host.consume_click(crate::ID, key) {}
         }
         return;
@@ -227,23 +267,19 @@ pub fn tick(host: &mut dyn ClientHost) {
         moving: moves[0] * moves[0] + moves[2] * moves[2] > 0.0025,
         airborne: !host.local_is_on_ground(),
         crouching: player.entity().is_crouching(host) == Some(true),
+        lying: prone::lies(),
     };
-    let mut reload = false;
-    while host.consume_click(crate::ID, RELOAD_KEY) {
-        reload = true;
-    }
-    let mut thrust = false;
-    while host.consume_click(crate::ID, STAB_KEY) {
-        thrust = true;
-    }
-    let mut lob = false;
-    while host.consume_click(crate::ID, LOB_KEY) {
-        lob = true;
-    }
+    let reload = clicked(host, RELOAD_KEY);
+    let thrust = clicked(host, STAB_KEY);
+    let mut lob = clicked(host, LOB_KEY);
+    let mut swap = clicked(host, LOAD_KEY);
+    let look = clicked(host, LOOK_KEY);
     let count = {
         let st = state();
-        st.held.is_none() || st.ticks % 10 == 0
+        let changed = |h: &Held| h.spec.load != spec.load;
+        st.held.as_ref().is_none_or(changed) || st.ticks % 10 == 0
     };
+    let rounds_item = gun.rounds_of(spec.load);
     // The whole inventory crosses to the mod, so it is not read every tick.
     let carried = count.then(|| {
         let left = host.gui_options().main_hand_left;
@@ -251,7 +287,7 @@ pub fn tick(host: &mut dyn ClientHost) {
             return (None, left);
         }
         let stacks = player.inventory(host).unwrap_or_default();
-        let ours = stacks.iter().filter(|s| s.item() == gun.ammo);
+        let ours = stacks.iter().filter(|s| Some(s.item()) == rounds_item);
         (Some(ours.map(|s| s.count()).sum()), left)
     });
 
@@ -265,6 +301,8 @@ pub fn tick(host: &mut dyn ClientHost) {
         st.want_aim = aim;
         st.holding &= trigger;
         st.sprinting = sprinting;
+        st.low = (stance.lying || stance.crouching) && !stance.moving && !stance.airborne;
+        st.steady = steady(spec.spread.rest, stance);
         st.strays += (spread(&spec.spread, stance) - st.strays) * 0.45;
         if let Some((reserve, left)) = carried {
             st.reserve = reserve;
@@ -276,6 +314,9 @@ pub fn tick(host: &mut dyn ClientHost) {
             .is_some_and(|h| h.slot == slot && h.gun.item == gun.item);
         if !same {
             draw = true;
+            swap = false;
+            st.looks = 0.0;
+            st.looked = f64::NEG_INFINITY;
             st.phase = None;
             st.litter.clear();
             st.pulled = None;
@@ -302,7 +343,11 @@ pub fn tick(host: &mut dyn ClientHost) {
             h.spec = spec;
             let free = st.phase.is_none() && st.now >= h.ready_at;
             start = reload && free;
+            swap &= free && !start;
             lob &= free && !start && h.spec.lobs;
+            if look && free && !start {
+                st.looked = st.now;
+            }
             if thrust && free && !start && h.spec.stab > 0.0 {
                 stab = true;
                 h.last_stab = st.now;
@@ -320,6 +365,9 @@ pub fn tick(host: &mut dyn ClientHost) {
     }
     if lob && let Some([yaw, pitch]) = player.entity().rotation(host) {
         let _ = ch.lob.send(host, &Fire { slot, yaw, pitch });
+    }
+    if swap {
+        let _ = ch.swap.send(host, &Swap { slot });
     }
     if stab {
         let _ = ch.stab.send(host, &Stab { slot });
@@ -390,13 +438,16 @@ pub fn frame(host: &mut dyn ClientHost) {
                 }
             } else if wanted && st.phase.is_none() && now >= h.ready_at {
                 st.pulled = None;
-                if h.rounds == 0 {
+                if h.rounds == 0 || st.heat.stopped(spec.id, now) {
                     h.ready_at = now + 0.3;
                     st.holding = false;
                     sounds.push((format!("{}:gun.dry_fire", crate::ID), 1.0));
                 } else {
                     h.rounds -= 1;
                     h.last_shot = now;
+                    if st.heat.shot(spec.id, spec.heat, now) {
+                        st.holding = false;
+                    }
                     // Counted from when it was due, or a gun that keeps firing would lose a part of
                     // a frame with each shot.
                     let late = now - h.ready_at;
@@ -407,7 +458,10 @@ pub fn frame(host: &mut dyn ClientHost) {
                         .extend(litter::after_shot(spec, h.rounds, now, &mut st.rng));
                     h.bolt_sounds = if worked { 0 } else { 2 };
                     let side = st.rng.unit() * 2.0 - 1.0;
-                    st.recoil.shoot(&spec.recoil, aiming, side);
+                    let mut kick = spec.recoil.clone();
+                    kick.pitch *= st.steady;
+                    kick.yaw *= st.steady;
+                    st.recoil.shoot(&kick, aiming, side);
                     let sound = if spec.quiet { "fire_quiet" } else { "fire" };
                     sounds.push((event(h.gun, sound), 0.97 + 0.06 * st.rng.unit() as f32));
                     if h.rounds == 0 && spec.pings {
@@ -420,6 +474,21 @@ pub fn frame(host: &mut dyn ClientHost) {
         let seconds = st.held.as_ref().map_or(0.2, |h| h.spec.aim_seconds);
         toward(&mut st.aim, aiming, dt / seconds);
         toward(&mut st.sprint, st.sprinting && st.phase.is_none(), dt / 0.2);
+        toward(&mut st.stands, st.low, dt / 0.25);
+        let busy = |h: &Held| h.last_shot.max(h.last_stab).max(h.drawn_at) > st.looked;
+        let looking = now - st.looked < anim::LOOK
+            && st.phase.is_none()
+            && !aiming
+            && !st.sprinting
+            && !st.held.as_ref().is_none_or(busy);
+        if looking {
+            st.looks = 1.0;
+        } else {
+            toward(&mut st.looks, false, dt / LOOK_ENDS);
+            if st.looks == 0.0 {
+                st.looked = f64::NEG_INFINITY;
+            }
+        }
         turn = st.recoil.step(dt);
         st.litter.retain(|l| !l.over(now));
     }
@@ -519,9 +588,20 @@ pub fn hides_crosshair() -> bool {
     st.held.is_some() || kit::looks()
 }
 
-/// The name of the gun in hand.
+/// The name of the gun in hand, or of the special rounds in it.
 fn held_words(host: &dyn ClientHost) -> Option<String> {
-    let id = state().held.as_ref()?.spec.id;
+    let (id, load) = {
+        let st = state();
+        let spec = &st.held.as_ref()?.spec;
+        (spec.id, spec.load)
+    };
+    if load != Load::Ball {
+        return host.translate(&format!(
+            "hud.{}{}",
+            crate::ID,
+            load.suffix().replace('_', ".")
+        ));
+    }
     host.translate(&format!("item.{}.{id}", crate::ID))
 }
 
@@ -536,6 +616,8 @@ struct View {
     spec: GunSpec,
     parts: Vec<&'static Attachment>,
     through_scope: bool,
+    /// How far a bipod's legs are down.
+    stands: f64,
     left_handed: bool,
     /// Seconds since the last shot.
     since_shot: f64,
@@ -577,6 +659,8 @@ fn view() -> Option<View> {
         sprint: st.sprint,
         work: 0.0,
         lowered: 1.0 - ((st.now - h.drawn_at) / draw).clamp(0.0, 1.0),
+        look: ((st.now - st.looked) / anim::LOOK).clamp(0.0, 1.0),
+        looks: st.looks,
         stab: anim::thrust((st.now - h.last_stab) / (STAB_TICKS as f64 * TICK)),
     };
     Some(View {
@@ -585,6 +669,7 @@ fn view() -> Option<View> {
         spec: h.spec.clone(),
         parts: h.parts.clone(),
         through_scope: through_scope(&st),
+        stands: ease(st.stands),
         left_handed: st.left_handed,
         since_shot: since,
         rounds: h.rounds,
@@ -623,6 +708,9 @@ pub fn tooltip(stack: &ItemStack, lines: &mut Vec<(Text, u32)>) {
         if gun.stab > 0.0 {
             ours.push(line("stab", "gray", &[gun.stab]));
         }
+        if gun.load != Load::Ball {
+            ours.push(line(&format!("load{}", gun.load.suffix()), "yellow", &[]));
+        }
         for part in items::attachments(stack) {
             let mut text = Text::translate(format!("item.{}.{}", crate::ID, part.id), Vec::new());
             text.style.color = Some("blue".to_owned());
@@ -653,7 +741,16 @@ mod tests {
         let keys = keys.chain(ATTACHMENTS.iter().map(|a| a.id));
         let keys = keys.chain(crate::grenades::NOTED.iter().copied());
         for key in keys.chain([
-            "blast", "damage", "pellets", "range", "magazine", "rate", "stab",
+            "blast",
+            "damage",
+            "pellets",
+            "range",
+            "magazine",
+            "rate",
+            "stab",
+            "load_tracer",
+            "load_piercing",
+            "load_incendiary",
         ]) {
             let key = format!("\"tooltip.trenchline.{key}\"");
             assert!(lang.contains(&key), "{key}");

@@ -2,75 +2,495 @@
   "reflector_sight": {
     "name": "Reflector Sight",
     "slot": "sight",
-    "categories": ["pistol", "submachine_gun", "shotgun", "bolt_action_rifle", "machine_gun", "assault_rifle", "semi_auto_rifle"],
+    "categories": [
+      "pistol",
+      "submachine_gun",
+      "shotgun",
+      "bolt_action_rifle",
+      "machine_gun",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
     "zoom": 1.25,
     "overlay": "reflector",
     "aim_spread": 0.9,
     "aim_seconds": 1.0,
     "note": "A glowing ring, as patented in 1900",
-    "recipe": {"copper_ingot": 3, "glass_pane": 1, "glowstone_dust": 2, "iron_nugget": 4}
+    "recipe": {
+      "copper_ingot": 3,
+      "glass_pane": 1,
+      "glowstone_dust": 2,
+      "iron_nugget": 4
+    }
   },
   "trench_scope": {
     "name": "Trench Scope",
     "slot": "sight",
-    "categories": ["bolt_action_rifle", "machine_gun", "assault_rifle", "semi_auto_rifle"],
+    "categories": [
+      "bolt_action_rifle",
+      "machine_gun",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
     "zoom": 2.0,
     "overlay": "scope",
     "aim_spread": 0.6,
     "aim_seconds": 1.2,
     "note": "2x, after the Periscopic Prism and Aldis",
-    "recipe": {"copper_ingot": 3, "glass_pane": 2, "iron_ingot": 1}
+    "recipe": {
+      "copper_ingot": 3,
+      "glass_pane": 2,
+      "iron_ingot": 1
+    }
   },
   "sniper_scope": {
     "name": "Sniper Scope",
     "slot": "sight",
-    "categories": ["bolt_action_rifle", "semi_auto_rifle"],
+    "categories": [
+      "bolt_action_rifle",
+      "semi_auto_rifle"
+    ],
     "zoom": 5.0,
     "overlay": "scope",
     "aim_spread": 0.3,
     "aim_seconds": 1.45,
     "note": "5x, after the Winchester A5",
-    "recipe": {"copper_ingot": 4, "glass_pane": 3, "iron_ingot": 2, "amethyst_shard": 2}
+    "recipe": {
+      "copper_ingot": 4,
+      "glass_pane": 3,
+      "iron_ingot": 2,
+      "amethyst_shard": 2
+    }
   },
   "suppressor": {
     "name": "Suppressor",
     "slot": "muzzle",
-    "categories": ["pistol", "submachine_gun", "bolt_action_rifle", "assault_rifle", "semi_auto_rifle"],
-    "guns_except": ["webley_mk6"],
+    "categories": [
+      "pistol",
+      "submachine_gun",
+      "bolt_action_rifle",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
+    "guns_except": [
+      "webley_mk6"
+    ],
     "quiet": true,
     "range": 0.8,
     "recoil": 0.9,
     "note": "Quiet, with no flash",
-    "recipe": {"iron_ingot": 4, "wool": 2, "leather": 1}
+    "recipe": {
+      "iron_ingot": 4,
+      "wool": 2,
+      "leather": 1
+    }
   },
   "grenade_cup": {
     "name": "Grenade Cup",
     "slot": "muzzle",
-    "categories": ["bolt_action_rifle", "semi_auto_rifle"],
-    "guns_except": ["m1_carbine", "svt_40"],
+    "categories": [
+      "bolt_action_rifle",
+      "semi_auto_rifle"
+    ],
+    "guns_except": [
+      "m1_carbine",
+      "svt_40"
+    ],
     "lobs": true,
     "aim_seconds": 1.1,
     "note": "Fires rifle grenades with the rifle grenade key",
-    "recipe": {"iron_ingot": 4, "copper_ingot": 1}
+    "recipe": {
+      "iron_ingot": 4,
+      "copper_ingot": 1
+    }
   },
   "bayonet": {
     "name": "Bayonet",
     "slot": "barrel",
-    "categories": ["bolt_action_rifle", "shotgun", "semi_auto_rifle"],
+    "categories": [
+      "bolt_action_rifle",
+      "shotgun",
+      "semi_auto_rifle"
+    ],
     "stab": 9.0,
     "aim_seconds": 1.12,
     "note": "Stab with the bayonet key. Harder at a sprint",
-    "recipe": {"iron_ingot": 3, "planks": 1}
+    "recipe": {
+      "iron_ingot": 3,
+      "planks": 1
+    }
   },
   "trench_magazine": {
     "name": "Trench Magazine",
     "slot": "magazine",
-    "categories": ["bolt_action_rifle"],
-    "guns_only": ["lee_enfield", "gewehr_98", "springfield_1903", "lee_enfield_no4", "karabiner_98k"],
+    "categories": [
+      "bolt_action_rifle"
+    ],
+    "guns_only": [
+      "lee_enfield",
+      "gewehr_98",
+      "springfield_1903",
+      "lee_enfield_no4",
+      "karabiner_98k"
+    ],
     "magazine": 25,
     "reload": 1.15,
     "aim_seconds": 1.1,
     "note": "Holds 25 rounds",
-    "recipe": {"iron_ingot": 5, "copper_ingot": 1}
+    "recipe": {
+      "iron_ingot": 5,
+      "copper_ingot": 1
+    }
+  },
+  "rifle_scope": {
+    "name": "Rifle Scope",
+    "slot": "sight",
+    "categories": [
+      "bolt_action_rifle",
+      "semi_auto_rifle",
+      "assault_rifle",
+      "machine_gun"
+    ],
+    "zoom": 4.0,
+    "overlay": "scope",
+    "aim_spread": 0.4,
+    "aim_seconds": 1.32,
+    "note": "4x, after the PU and the Zielvier",
+    "recipe": {
+      "copper_ingot": 3,
+      "glass_pane": 3,
+      "iron_ingot": 2,
+      "amethyst_shard": 1
+    }
+  },
+  "long_scope": {
+    "name": "Long Scope",
+    "slot": "sight",
+    "categories": [
+      "bolt_action_rifle"
+    ],
+    "zoom": 8.0,
+    "overlay": "scope",
+    "aim_spread": 0.18,
+    "aim_seconds": 1.7,
+    "note": "8x, after the Unertl. Slow to raise",
+    "recipe": {
+      "copper_ingot": 5,
+      "glass_pane": 4,
+      "iron_ingot": 3,
+      "amethyst_shard": 4
+    }
+  },
+  "flash_hider": {
+    "name": "Flash Hider",
+    "slot": "muzzle",
+    "categories": [
+      "submachine_gun",
+      "bolt_action_rifle",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
+    "hides_flash": true,
+    "recoil": 0.88,
+    "note": "A steel funnel. No flash, but as loud as ever",
+    "recipe": {
+      "iron_ingot": 3
+    }
+  },
+  "drum_magazine": {
+    "name": "Drum Magazine",
+    "slot": "magazine",
+    "categories": [
+      "submachine_gun",
+      "assault_rifle"
+    ],
+    "guns_only": [
+      "thompson",
+      "stg_44"
+    ],
+    "magazine": 50,
+    "reload": 1.25,
+    "aim_seconds": 1.18,
+    "note": "Holds 50 rounds",
+    "recipe": {
+      "iron_ingot": 7,
+      "copper_ingot": 2
+    }
+  },
+  "snail_drum": {
+    "name": "Snail Drum",
+    "slot": "magazine",
+    "categories": [
+      "pistol"
+    ],
+    "guns_only": [
+      "luger_p08"
+    ],
+    "magazine": 32,
+    "reload": 1.4,
+    "aim_seconds": 1.25,
+    "note": "The trench drum of 1917. Holds 32 rounds",
+    "recipe": {
+      "iron_ingot": 5,
+      "copper_ingot": 2
+    }
+  },
+  "foregrip": {
+    "name": "Foregrip",
+    "slot": "under",
+    "categories": [
+      "submachine_gun",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
+    "guns_only": [
+      "thompson",
+      "sten",
+      "stg_44",
+      "mp18",
+      "m1_carbine"
+    ],
+    "held": true,
+    "hip_spread": 0.75,
+    "recoil": 0.85,
+    "note": "A turned wooden grip for the left hand",
+    "recipe": {
+      "planks": 2,
+      "iron_ingot": 1
+    }
+  },
+  "bipod": {
+    "name": "Bipod",
+    "slot": "under",
+    "categories": [
+      "bolt_action_rifle",
+      "semi_auto_rifle",
+      "assault_rifle"
+    ],
+    "rest": 0.4,
+    "aim_seconds": 1.12,
+    "note": "Steady while you crouch or lie still",
+    "recipe": {
+      "iron_ingot": 4,
+      "iron_nugget": 2
+    }
+  },
+  "barrel_lamp": {
+    "name": "Barrel Lamp",
+    "slot": "under",
+    "categories": [
+      "submachine_gun",
+      "shotgun",
+      "assault_rifle",
+      "bolt_action_rifle",
+      "semi_auto_rifle"
+    ],
+    "lamp": true,
+    "note": "Lights where you point. Sneak to darken it",
+    "recipe": {
+      "iron_ingot": 2,
+      "glass_pane": 1,
+      "redstone": 1,
+      "glowstone_dust": 2
+    }
+  },
+  "butt_boot": {
+    "name": "Butt Boot",
+    "slot": "stock",
+    "categories": [
+      "submachine_gun",
+      "shotgun",
+      "bolt_action_rifle",
+      "machine_gun",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
+    "guns_except": [
+      "mp40",
+      "sten",
+      "mg_42"
+    ],
+    "recoil": 0.8,
+    "note": "Laced leather over a felt pad",
+    "recipe": {
+      "leather": 3,
+      "wool": 1,
+      "string": 1
+    }
+  },
+  "cheek_rest": {
+    "name": "Cheek Rest",
+    "slot": "stock",
+    "categories": [
+      "bolt_action_rifle",
+      "semi_auto_rifle"
+    ],
+    "aim_spread": 0.7,
+    "aim_seconds": 0.92,
+    "note": "A leather pad for the cheek, for long shots",
+    "recipe": {
+      "leather": 2,
+      "wool": 2,
+      "string": 2
+    }
+  },
+  "shoulder_stock": {
+    "name": "Shoulder Stock",
+    "slot": "stock",
+    "categories": [
+      "pistol"
+    ],
+    "recoil": 0.65,
+    "aim_spread": 0.6,
+    "range": 1.15,
+    "aim_seconds": 1.25,
+    "note": "Makes a small carbine of a pistol",
+    "recipe": {
+      "planks": 3,
+      "iron_ingot": 1
+    }
+  },
+  "walnut_stain": {
+    "name": "Walnut Stain",
+    "slot": "finish",
+    "categories": [
+      "pistol",
+      "submachine_gun",
+      "shotgun",
+      "bolt_action_rifle",
+      "machine_gun",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
+    "guns_except": [
+      "mp40",
+      "sten",
+      "tokarev_tt33"
+    ],
+    "note": "Dark, oiled wood",
+    "recipe": {
+      "brown_dye": 2,
+      "iron_nugget": 2,
+      "paper": 1
+    }
+  },
+  "birch_wood": {
+    "name": "Pale Varnish",
+    "slot": "finish",
+    "categories": [
+      "pistol",
+      "submachine_gun",
+      "shotgun",
+      "bolt_action_rifle",
+      "machine_gun",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
+    "guns_except": [
+      "mp40",
+      "sten",
+      "tokarev_tt33"
+    ],
+    "note": "Light wood, freshly varnished",
+    "recipe": {
+      "honeycomb": 2,
+      "iron_nugget": 2,
+      "paper": 1
+    }
+  },
+  "bright_steel": {
+    "name": "Bright Steel",
+    "slot": "finish",
+    "categories": [
+      "pistol",
+      "submachine_gun",
+      "shotgun",
+      "bolt_action_rifle",
+      "machine_gun",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
+    "note": "Polished and nickelled, for parades",
+    "recipe": {
+      "quartz": 2,
+      "iron_nugget": 2,
+      "paper": 1
+    }
+  },
+  "field_grey": {
+    "name": "Field Grey",
+    "slot": "finish",
+    "categories": [
+      "pistol",
+      "submachine_gun",
+      "shotgun",
+      "bolt_action_rifle",
+      "machine_gun",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
+    "note": "Dull grey-green steel that does not shine",
+    "recipe": {
+      "gray_dye": 2,
+      "iron_nugget": 2,
+      "paper": 1
+    }
+  },
+  "forest_paint": {
+    "name": "Forest Camouflage",
+    "slot": "finish",
+    "categories": [
+      "pistol",
+      "submachine_gun",
+      "shotgun",
+      "bolt_action_rifle",
+      "machine_gun",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
+    "note": "Green and brown blots",
+    "recipe": {
+      "green_dye": 2,
+      "iron_nugget": 2,
+      "paper": 1
+    }
+  },
+  "desert_paint": {
+    "name": "Desert Camouflage",
+    "slot": "finish",
+    "categories": [
+      "pistol",
+      "submachine_gun",
+      "shotgun",
+      "bolt_action_rifle",
+      "machine_gun",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
+    "note": "Sand and dust",
+    "recipe": {
+      "yellow_dye": 2,
+      "iron_nugget": 2,
+      "paper": 1
+    }
+  },
+  "snow_paint": {
+    "name": "Snow Camouflage",
+    "slot": "finish",
+    "categories": [
+      "pistol",
+      "submachine_gun",
+      "shotgun",
+      "bolt_action_rifle",
+      "machine_gun",
+      "assault_rifle",
+      "semi_auto_rifle"
+    ],
+    "note": "Whitewash with grey streaks",
+    "recipe": {
+      "white_dye": 2,
+      "iron_nugget": 2,
+      "paper": 1
+    }
   }
 }

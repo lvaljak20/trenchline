@@ -9,6 +9,7 @@ use mod_api::{BlockKey, Compound, ItemKey, Registrar, Tag};
 use crate::attachments::ATTACHMENTS;
 use crate::engine::craft::Recipe;
 use crate::engine::fit::{self, Attachment, Slot};
+use crate::engine::load::Load;
 use crate::engine::spec::GunSpec;
 use crate::engine::thrown::Grenade;
 use crate::grenades::{CLOTHES, GRENADES, NOTED};
@@ -19,7 +20,15 @@ pub struct Gun {
     /// The gun with nothing on it. `fitted` gives what a stack's gun really does.
     pub base: &'static GunSpec,
     pub item: ItemKey,
-    pub ammo: ItemKey,
+    /// The items of the rounds it takes, in the order of `Load::ALL`.
+    loads: [Option<ItemKey>; 4],
+}
+
+impl Gun {
+    /// The item of these rounds, if they are made for this gun.
+    pub fn rounds_of(&self, load: Load) -> Option<ItemKey> {
+        self.loads[load as usize]
+    }
 }
 
 pub struct Part {
@@ -78,7 +87,11 @@ pub fn register(r: &mut dyn Registrar) {
     let guns = GUNS.iter().map(|base| Gun {
         base,
         item: r.item_key(&ours(base.id)),
-        ammo: r.item_key(&ours(base.ammo)),
+        loads: Load::ALL.map(|l| {
+            let id = format!("{}{}", base.ammo, l.suffix());
+            let made = RECIPES.iter().any(|r| r.result == id);
+            made.then(|| r.item_key(&ours(&id)))
+        }),
     });
     let guns = guns.collect();
     let parts = ATTACHMENTS.iter().map(|spec| Part {
@@ -166,10 +179,16 @@ pub fn flare(stack: &ItemStack) -> Option<&'static Flare> {
 /// The gun a stack is, with what is fitted to it.
 pub fn fitted(stack: &ItemStack) -> Option<(&'static Gun, GunSpec)> {
     let gun = gun(stack)?;
-    Some((gun, fit::fitted(gun.base, attachments(stack))))
+    let mut spec = fit::fitted(gun.base, attachments(stack));
+    let load = load(stack);
+    if gun.rounds_of(load).is_some() {
+        load.change(&mut spec);
+    }
+    Some((gun, spec))
 }
 
 const ROUNDS: &str = "trenchline_rounds";
+const LOAD: &str = "trenchline_load";
 const PARTS: &str = "trenchline_attachments";
 
 /// `minecraft:custom_data`. The game keeps and syncs it with the item, wherever the item goes.
@@ -203,6 +222,22 @@ pub fn set_data(stack: &mut ItemStack, data: Compound) {
     if let Err(e) = stack.set(&CustomData, data) {
         eprintln!("trenchline: could not write an item's data: {e:?}");
     }
+}
+
+/// The kind of round the gun is loaded with, or was last.
+fn load(stack: &ItemStack) -> Load {
+    match data(stack).get(&LOAD.into()) {
+        Some(Tag::Int(n)) => Load::from_number(*n),
+        _ => Load::Ball,
+    }
+}
+
+/// Empties the gun, to load it with these.
+pub fn set_load(stack: &mut ItemStack, load: Load) {
+    let mut data = data(stack);
+    data.insert(LOAD.into(), Tag::Int(load.number()));
+    data.insert(ROUNDS.into(), Tag::Int(0));
+    set_data(stack, data);
 }
 
 /// The rounds in the gun. A new gun is empty.

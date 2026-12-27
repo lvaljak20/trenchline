@@ -4,6 +4,7 @@
 use mod_api::{ClientHost, DrawContext, Text};
 
 use super::{RELOAD_KEY, STAB_KEY, TICK, held_words, state, through_scope};
+use crate::engine::load::Load;
 use crate::net::{self, Hit};
 
 /// The room the count takes in the corner. Nothing is drawn round it.
@@ -40,6 +41,10 @@ struct Seen {
     /// How much of the magazine is full while it is filled, 0 to 1.
     reload: Option<f64>,
     scope: bool,
+    /// How hot the gun is, and whether it has to cool down.
+    heat: f64,
+    stopped: bool,
+    special: bool,
     hit: Option<(f64, Hit)>,
 }
 
@@ -60,6 +65,9 @@ fn seen() -> Option<Seen> {
         since_shot: st.now - h.last_shot,
         reload,
         scope: through_scope(&st),
+        heat: st.heat.level(h.spec.id, st.now),
+        stopped: st.heat.stopped(h.spec.id, st.now),
+        special: h.spec.load != Load::Ball,
         hit: st.hit.as_ref().map(|(at, h)| (st.now - at, h.clone())),
     })
 }
@@ -158,6 +166,18 @@ fn panel(host: &dyn ClientHost, draw: &mut dyn DrawContext, seen: &Seen, [x, y]:
     draw.text(&carried, [x + STROKE + 5.0, base - 7.0], shade, true);
 
     line(draw, seen, [x, y + h - 1.0], colour);
+    if seen.heat > 0.03 {
+        // It runs from the right, and glows more the hotter the gun is.
+        let long = (w * seen.heat as f32).round();
+        let shade = if seen.stopped { EMPTY } else { warm(seen.heat) };
+        draw.fill([x + w - long, y + h + 1.0, long, 1.0], shade);
+    }
+}
+
+/// From a dull yellow to red.
+fn warm(heat: f64) -> u32 {
+    let green = 190.0 - 110.0 * heat.clamp(0.0, 1.0);
+    0xFF00_0000 | 0xFF << 16 | (green as u32) << 8 | 0x4A
 }
 
 fn line(draw: &mut dyn DrawContext, seen: &Seen, [x, y]: [f32; 2], colour: u32) {
@@ -214,8 +234,11 @@ fn label(host: &dyn ClientHost, seen: &Seen) -> (String, u32) {
     };
     let (text, colour) = if seen.reload.is_some() {
         (words("reloading"), EDGE)
+    } else if seen.stopped {
+        (words("too_hot"), EMPTY)
     } else if seen.rounds > 0 {
-        (held_words(host).unwrap_or_default(), FAINT)
+        let colour = if seen.special { EDGE } else { FAINT };
+        (held_words(host).unwrap_or_default(), colour)
     } else if seen.reserve == Some(0) {
         (words("no_ammo"), EMPTY)
     } else {
@@ -322,7 +345,15 @@ mod tests {
     #[test]
     fn it_has_words() {
         let lang = include_str!("../../assets/trenchline/lang/en_us.json");
-        for key in ["reloading", "reload", "no_ammo"] {
+        for key in [
+            "reloading",
+            "reload",
+            "no_ammo",
+            "too_hot",
+            "tracer",
+            "piercing",
+            "incendiary",
+        ] {
             assert!(lang.contains(&format!("\"hud.trenchline.{key}\"")), "{key}");
         }
     }

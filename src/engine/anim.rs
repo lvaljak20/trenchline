@@ -300,7 +300,13 @@ pub struct Sway {
     pub lowered: f64,
     /// 1 at the end of a bayonet's thrust.
     pub stab: f64,
+    /// How far looking the gun over has gone, and how much of it is seen, both 0 to 1.
+    pub look: f64,
+    pub looks: f64,
 }
+
+/// Seconds it takes to look a gun over.
+pub const LOOK: f64 = 3.6;
 
 /// How far a thrust has gone `t` of the way through it.
 pub fn thrust(t: f64) -> f64 {
@@ -319,15 +325,28 @@ pub fn pose(s: Sway, gun: &GunSpec) -> Pose {
     let steady = 1.0 - 0.7 * a;
     let sprint = ease(s.sprint) * (1.0 - a);
     let low = ease(s.lowered);
+    // First its left side, held up to the eye, then its right.
+    let shown = ease(s.looks) * (1.0 - a);
+    let left = (ramp(s.look, 0.0, 0.14) - ramp(s.look, 0.44, 0.60)) * shown;
+    let right = (ramp(s.look, 0.44, 0.60) - ramp(s.look, 0.86, 1.0)) * shown;
+    let up = left + right;
     Pose {
         at: [
-            mix(hip[0], sights[0]) - 0.05 * sprint - 0.04 * s.work - 0.08 * s.stab,
-            mix(hip[1], sights[1]) - 0.07 * sprint - 0.02 * s.work - 0.45 * low + 0.04 * s.stab,
-            mix(hip[2], sights[2]) + 0.07 * s.kick * steady - 0.42 * s.stab,
+            mix(hip[0], sights[0])
+                - 0.05 * sprint
+                - 0.04 * s.work
+                - 0.08 * s.stab
+                - 0.10 * left
+                - 0.16 * right,
+            mix(hip[1], sights[1]) - 0.07 * sprint - 0.02 * s.work - 0.45 * low
+                + 0.04 * s.stab
+                + 0.06 * up,
+            mix(hip[2], sights[2]) + 0.07 * s.kick * steady - 0.42 * s.stab - 0.10 * up,
         ],
-        yaw: mix(4.0, 0.0) + 38.0 * sprint + 8.0 * s.work,
-        pitch: mix(1.5, 0.0) + 5.0 * s.kick * steady - 10.0 * sprint + 6.0 * s.work - 30.0 * low,
-        roll: 14.0 * s.work + 6.0 * sprint,
+        yaw: mix(4.0, 0.0) + 38.0 * sprint + 8.0 * s.work - 52.0 * left + 58.0 * right,
+        pitch: mix(1.5, 0.0) + 5.0 * s.kick * steady - 10.0 * sprint + 6.0 * s.work - 30.0 * low
+            + 10.0 * up,
+        roll: 14.0 * s.work + 6.0 * sprint + 16.0 * left - 26.0 * right,
     }
 }
 

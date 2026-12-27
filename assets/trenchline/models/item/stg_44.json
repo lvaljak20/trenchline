@@ -2,8 +2,7 @@
   "loader": "trenchline:mesh",
   "mesh": [
     "stg_44/body",
-    "stg_44/bolt",
-    "stg_44/magazine"
+    "stg_44/bolt"
   ],
   "at": [
     0.0,

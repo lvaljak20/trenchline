@@ -1711,5 +1711,13 @@
       "trenchline:gun/bolt_round1",
       "trenchline:gun/bolt_round2"
     ]
+  },
+  "gun.crack": {
+    "subtitle": "subtitles.trenchline.gun.crack",
+    "sounds": [
+      "trenchline:gun/crack_0",
+      "trenchline:gun/crack_1",
+      "trenchline:gun/crack_2"
+    ]
   }
 }

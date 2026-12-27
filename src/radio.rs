@@ -14,6 +14,7 @@ use mod_api::{
 
 use crate::engine::ballistics::{Rng, V3};
 use crate::engine::cloud::Kind;
+use crate::engine::load::Load;
 
 use crate::net::Call;
 use crate::{ID, artillery, base, bench, client, items, kit, thrown};
@@ -331,8 +332,10 @@ fn goods(host: &dyn ServerHost, player: PlayerRef) -> Vec<ItemStack> {
     let slots = player.inventory_slots(host).unwrap_or_default();
     let mut rounds: Vec<ItemKey> = Vec::new();
     for gun in slots.iter().filter_map(|(_, s)| items::gun(s)) {
-        if !rounds.contains(&gun.ammo) {
-            rounds.push(gun.ammo);
+        if let Some(plain) = gun.rounds_of(Load::Ball)
+            && !rounds.contains(&plain)
+        {
+            rounds.push(plain);
         }
     }
     rounds.truncate(2);

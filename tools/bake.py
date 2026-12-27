@@ -114,6 +114,8 @@ MATERIALS = {
     "beret_sand": ((190, 164, 116), "cloth"),
     "camo_peas": ((124, 116, 72), ((66, 84, 48), (92, 62, 40))),
     "camo_patches": ((160, 138, 90), ((86, 108, 62), (126, 78, 48))),
+    "smooth_wood": ((112, 72, 44), "smooth"),
+    "smooth_leather": ((112, 70, 42), "smooth"),
 }
 ORDER = list(MATERIALS)
 
@@ -121,6 +123,47 @@ ORDER = list(MATERIALS)
 def unit(v):
     n = np.linalg.norm(v, axis=-1, keepdims=True)
     return v / np.where(n < 1e-9, 1, n)
+
+
+WOODS, METALS = ("wood", "wood_dark", "wood_red", "wood_light", "grip"), ("blued", "black")
+# What a finish makes of a gun's materials: a colour, or the colours of a camouflage. Bright and small
+# parts keep theirs.
+PAINT = {
+    "forest_paint": [(84, 92, 54), (52, 62, 38), (94, 70, 46)],
+    "desert_paint": [(186, 160, 110), (150, 118, 78), (206, 188, 146)],
+    "snow_paint": [(222, 226, 228), (166, 174, 180), (240, 243, 244)],
+}
+FINISHES = {
+    "walnut_stain": {k: (70, 42, 27) for k in WOODS},
+    "birch_wood": {k: (188, 152, 102) for k in WOODS},
+    "bright_steel": {"blued": (172, 176, 182), "black": (104, 108, 114), "steel": (190, 194, 198)},
+    "field_grey": {"blued": (82, 88, 78), "black": (52, 56, 50), "steel": (104, 110, 102)},
+} | {name: {k: colours for k in (*WOODS, *METALS)} for name, colours in PAINT.items()}
+
+
+@functools.lru_cache(None)
+def finished(name):
+    """`texture`, with a finish on the guns' materials: the same tiles in other colours."""
+    out = np.array(texture()).astype(float)
+    for material, colour in FINISHES[name].items():
+        index = ORDER.index(material)
+        base = np.array(MATERIALS[material][0], float)
+        tone = np.ones((TALL, WIDE, 3)) * (colour[0] if isinstance(colour, list) else colour)
+        if isinstance(colour, list):  # slanting blots, a few pixels large
+            rng = np.random.default_rng(index + len(name))
+            y, x = np.mgrid[0:TALL, 0:WIDE]
+            for other in colour[1:]:
+                for cy, cx in rng.uniform((0, 0), (TALL, WIDE), (TALL * WIDE // 90, 2)):
+                    r = rng.uniform(1.8, 4.2)
+                    tone[np.hypot((x - cx) * 0.55 + (y - cy) * 0.35, y - cy) + np.sin(x + cy) * 0.4 < r] = other
+            if material == "black":
+                tone = tone * 0.72
+        for shade in range(len(SHADES)):
+            place = index * len(SHADES) + shade
+            x, y = place % COLUMNS * WIDE, place // COLUMNS * TALL
+            tile = out[y : y + TALL, x : x + WIDE, :3]
+            tile[:] = np.clip(tile / base * tone, 0, 255)
+    return Image.fromarray(out.astype(np.uint8))
 
 
 def camouflage(name, tall, wide, size=5):
@@ -191,7 +234,7 @@ def texture():
 LARGEST = (1024, 512)
 
 
-def sheet(models, entity=True):
+def sheet(models, entity=True, whole=None):
     """A texture of only the tiles that these models use, and the models with their places in it.
     One for items alone may be larger than an entity's."""
     tiles = lambda uv: (uv.mean(1) * SIZE // (WIDE, TALL)).astype(int) @ (1, COLUMNS)
@@ -201,7 +244,7 @@ def sheet(models, entity=True):
     if entity and size[1] > LARGEST[1]:
         raise SystemExit(f"{len(used)} tiles do not fit a texture of {LARGEST}: use fewer materials")
     corner = lambda tile, columns: np.stack([tile % columns * WIDE, tile // columns * TALL], -1)
-    whole, out = texture(), Image.new("RGBA", tuple(int(n) for n in size))
+    whole, out = whole or texture(), Image.new("RGBA", tuple(int(n) for n in size))
     for place, tile in enumerate(used):
         x, y = (int(n) for n in corner(tile, COLUMNS))
         out.paste(whole.crop((x, y, x + WIDE, y + TALL)), tuple(int(n) for n in corner(place, wide)))
@@ -355,9 +398,10 @@ def worked_out(faces, around, density, corner, lit):
 # ---------------------------------------------------------------- pictures
 
 
-def picture(meshes, turn, size, scale=None, middle=None, margin=1.0):
-    """Draws baked meshes flat, seen along -z after `turn`. Returns RGBA."""
-    tex = np.array(texture())
+def picture(meshes, turn, size, scale=None, middle=None, margin=1.0, textures=None):
+    """Draws baked meshes flat, seen along -z after `turn`. Returns RGBA, or one after the other for
+    each of `textures`."""
+    tex = np.concatenate([np.array(t) for t in textures], -1) if textures else np.array(texture())
     w, h = size
     pts = np.concatenate([p for p, _ in meshes]) @ turn.T
     uvs = np.concatenate([t for _, t in meshes]) * [SIZE[0], SIZE[1]]
@@ -367,7 +411,7 @@ def picture(meshes, turn, size, scale=None, middle=None, margin=1.0):
     if middle is None:
         middle = (lo + hi) / 2
     xy = (pts[..., :2] - middle[:2]) * scale * [1, -1] + [w / 2, h / 2]
-    img, depth = np.zeros((h, w, 4), np.uint8), np.full((h, w), -np.inf)
+    img, depth = np.zeros((h, w, tex.shape[-1]), np.uint8), np.full((h, w), -np.inf)
     for q, z, t in zip(xy, pts[..., 2], uvs):
         for tri in ((0, 1, 2), (0, 2, 3)):
             a, b, c = q[list(tri)]

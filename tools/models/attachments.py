@@ -6,7 +6,7 @@ What a lathe would make is round and smooth here, unlike the guns: a sight is cl
 from .parts import *
 
 # The height of each sight's middle above its foot, for the line of sight.
-HEIGHTS = {"reflector_sight": 1.50, "trench_scope": 1.30, "sniper_scope": 1.30}
+HEIGHTS = {"reflector_sight": 1.50, "trench_scope": 1.30, "sniper_scope": 1.30, "rifle_scope": 1.30, "long_scope": 1.42}
 ROUND = 20
 BLACK, STEEL, BRASS = "smooth_black", "smooth_steel", "smooth_brass"
 
@@ -140,11 +140,127 @@ def grenade_cup():
     return out + turning(BLACK, [(0.2, 0.6), (0.24, 0.66), (0.6, 0.66), (0.64, 0.6)]) + knob(BRASS, 0.16, 0.5, 0.95, 0.0, 0.42)
 
 
+def oval(z, y, w, h, x=0.0, power=2.6, sides=ROUND):
+    """A rounded cross-section, between an ellipse and a box."""
+    a = np.linspace(0, 2 * np.pi, sides, endpoint=False)
+    r = lambda v: np.sign(v) * np.abs(v) ** (2 / power)
+    return [(float(x + w * r(np.cos(t))), float(y + h * r(np.sin(t))), z) for t in a]
+
+
+def flash_hider():
+    """A funnel that opens to the front, with a collar that clamps it to the barrel."""
+    out = pipe(BLACK, [(-2.70, 0.76), (-2.62, 0.80), (-2.50, 0.78), (-0.35, 0.42), (-0.25, 0.40)], 0.36, 0.0)
+    out += inside_out(turning("bore", [(-2.705, 0.72), (-0.6, 0.30)], cap=(False, False)))
+    return out + pipe(STEEL, [(-0.30, 0.44), (-0.25, 0.50), (0.45, 0.50), (0.50, 0.44)], 0.30, 0.0) + knob(BRASS, 0.12, 0.42, 0.62, 0.0, 0.1, 12)
+
+
+def drum(r, z0, z1, neck, sides=32):
+    """A flat drum with its axis along the gun, below a short neck that goes into the well."""
+    y, m = -neck - r + 0.25, (z0 + z1) / 2
+    out = turning(BLACK, [(z0, r - 0.16), (z0 + 0.08, r), (z1 - 0.08, r), (z1, r - 0.16)], y=y, sides=sides)
+    for k in (0.80, 0.42):  # pressed rings, and the key that winds it
+        out += turning(BLACK, [(z0 - 0.06, r * k - 0.07), (z0 - 0.06, r * k), (z0 + 0.02, r * k + 0.05)], y=y, sides=sides)
+    out += turning(STEEL, [(z0 - 0.16, 0.26), (z0 - 0.12, 0.32), (z0, 0.32)], y=y) + mid(STEEL, 0.09, y - 0.62, y + 0.62, z0 - 0.26, z0 - 0.12)
+    for k in (0.12, 0.88):
+        out += turning(STEEL, [(z0 + (z1 - z0) * k - 0.05, r), (z0 + (z1 - z0) * k, r + 0.04), (z0 + (z1 - z0) * k + 0.05, r)], y=y, cap=(False, False), sides=sides)
+    return out + rings(BLACK, [[(-0.36, at, m - 0.72), (0.36, at, m - 0.72), (0.36, at, m + 0.72), (-0.36, at, m + 0.72)] for at in (0.25, -neck - 0.5)])
+
+
+def upright_turning(material, profile, z=0.0, cap=(True, True), sides=ROUND):
+    """Turned about a line that stands up: the profile is of heights, from the lowest."""
+    return moved(turned(turning(material, [(-y, r) for y, r in reversed(profile)], cap=cap, sides=sides), "x", 90), (0, 0, z))
+
+
+def hanger(half=0.42, z0=-0.5, z1=0.5):
+    out = rings(BLACK, [[(-half, 0.42, z), (half, 0.42, z), (half * 0.8, -0.16, z), (-half * 0.8, -0.16, z)] for z in (z0, z1)])
+    return out + knob(STEEL, 0.12, half * 0.9, half + 0.14, 0.12, (z0 + z1) / 2, 12)
+
+
+def foregrip():
+    grooves = [(-0.55 - k * 0.42 + d, 0.46 + e) for k in range(4) for d, e in ((0.0, 0.0), (-0.06, -0.05), (-0.12, -0.05), (-0.18, 0.0))]
+    side = [(-0.12, 0.40), (-0.30, 0.46), *grooves, (-2.45, 0.50), (-2.62, 0.46), (-2.68, 0.36)]
+    return hanger() + upright_turning("smooth_wood", side[::-1]) + upright_turning(BRASS, [(-2.74, 0.12), (-2.70, 0.20), (-2.66, 0.20)], sides=14)
+
+
+def bipod_legs():
+    """Folded forward below the barrel. The hand turns the whole of it down to stand on."""
+    out = hanger(0.40, -0.3, 0.3) + knob(STEEL, 0.20, 0.36, 0.60, -0.36, 0.0) + knob(STEEL, 0.20, -0.36, -0.60, -0.36, 0.0)
+    for s in (-1, 1):
+        leg = lambda z0, z1, r: rings(BLACK if r > 0.1 else STEEL, [oval(z, -0.36, r, r, s * (0.42 + 0.11 * -z), 2.0, 12) for z in (z0, z1)])
+        out += leg(-3.4, -0.1, 0.14) + leg(-5.4, -3.3, 0.095)
+        out += rings(STEEL, [oval(z, -0.36, 0.19, 0.19, s * (0.42 + 0.11 * 3.4), 2.0, 12) for z in (-3.6, -3.3)])
+        out += rings(BLACK, [oval(z, -0.36, w, 0.10, s * 1.02, 2.6, 12) for z, w in ((-5.62, 0.30), (-5.36, 0.34))])
+    return out
+
+
+def lamp():
+    """A torch in two clips: a tube, a wide head with its glass, and a switch."""
+    y = -0.62
+    out = hanger(0.36, -0.9, -0.5) + hanger(0.36, 0.9, 1.3)
+    body = [(-1.35, 0.44), (-1.20, 0.42), (1.95, 0.42), (2.00, 0.46), (2.30, 0.46), (2.38, 0.38)]
+    out += turning(BLACK, body, y=y, cap=(False, True))
+    for z in (-0.7, 1.1):
+        out += turning(STEEL, [(z - 0.22, 0.42), (z - 0.20, 0.48), (z + 0.20, 0.48), (z + 0.22, 0.42)], y=y, cap=(False, False))
+    out += pipe(BLACK, [(-2.30, 0.60), (-2.24, 0.66), (-1.75, 0.66), (-1.35, 0.44)], 0.56, y)
+    out += turning(BRASS, [(-2.10, 0.665), (-2.08, 0.69), (-2.00, 0.69), (-1.98, 0.665)], y=y, cap=(False, False))
+    out += turning("smooth_brass", [(-2.12, 0.56), (-1.9, 0.12)], y=y, cap=(False, False))
+    out += turning("white", [(-2.14, 0.01), (-2.13, 0.40), (-2.12, 0.56)], y=y, cap=(True, False))
+    return out + knob(BRASS, 0.14, 0.40, 0.56, y, 0.2, 12)
+
+
+def butt_boot():
+    """Leather drawn over the butt, laced on its right side."""
+    out = rings("smooth_leather", [oval(z, 0.0, w, h, power=3.4, sides=28) for z, w, h in ((-1.55, 0.88, 1.84), (-1.45, 0.92, 1.92), (0.35, 0.92, 1.96), (0.62, 0.86, 1.88), (0.74, 0.68, 1.66))])
+    out += rings(BLACK, [oval(z, 0.0, w, h, power=3.4, sides=28) for z, w, h in ((-1.32, 0.935, 1.945), (-1.20, 0.935, 1.945))])
+    for k in range(4):
+        y = -1.1 + k * 0.72
+        for s in (-1, 1):
+            out += sweep("canvas", [(0.92, y - 0.24 * s, -0.95), (0.98, y, -0.55), (0.92, y + 0.24 * s, -0.15)], 0.045)
+        out += knob(BRASS, 0.07, 0.90, 0.96, y - 0.24, -0.95, 10) + knob(BRASS, 0.07, 0.90, 0.96, y - 0.24, -0.15, 10)
+    return out
+
+
+def cheek_rest():
+    """A padded saddle over the comb of the stock, with two straps round it."""
+    def saddle(z, w, top, low):
+        half = [(w * np.cos(t), low + (top - low) * np.sin(t) ** 0.75) for t in np.linspace(0, np.pi, 17)]
+        return [(float(x), float(y), z) for x, y in half]
+
+    top = lambda z: 1.90 - 0.055 * (z + 2)
+    out = rings("smooth_leather", [saddle(z, w, top(z) + h, 0.25) for z, w, h in ((-6.4, 0.74, 0.02), (-6.2, 0.86, 0.22), (-5.6, 0.94, 0.36), (-2.4, 1.00, 0.36), (-1.8, 0.98, 0.22), (-1.6, 0.88, 0.05))])
+    for z in (-5.3, -2.7):
+        # Drawn tight: the stock's middle and half its height here
+        y, h = (float(np.interp(z, (-5.2, -0.6), v)) for v in ((0.84, 0.04), (1.26, 1.80)))
+        out += rings(BLACK, [oval(z + d, y + 0.18, 1.02, h + 0.24, power=3.2, sides=28) for d in (-0.15, 0.15)])
+        out += block(BRASS, (1.00, y - 0.25, z - 0.24), (1.08, y + 0.25, z + 0.24))
+    return out
+
+
+def shoulder_stock():
+    """A board that hooks on the back of a pistol's grip."""
+    out = rings(STEEL, [oval(z, y, 0.34, h, power=4) for z, y, h in ((-0.55, 0.0, 0.66), (0.10, 0.02, 0.62), (0.75, 0.05, 0.52))])
+    shape = ((0.55, 0.05, 0.30, 0.46), (1.6, 0.16, 0.34, 0.50), (4.0, 0.20, 0.38, 0.62), (7.0, -0.05, 0.42, 1.00), (10.0, -0.42, 0.46, 1.42), (12.4, -0.72, 0.46, 1.66), (12.7, -0.74, 0.40, 1.60))
+    out += rings("smooth_wood", [oval(z, y, w, h, power=3.0, sides=24) for z, y, w, h in shape])
+    out += rings(STEEL, [oval(z, -0.74, w, h, power=3.0, sides=24) for z, w, h in ((12.66, 0.45, 1.66), (12.84, 0.45, 1.66), (12.92, 0.38, 1.58))])
+    return out + knob(BRASS, 0.17, 0.30, 0.44, 0.05, 0.2, 14)
+
+
 MODELS = {
     "grenade_cup": grenade_cup(),
     "reflector_sight": reflex(),
     "trench_scope": scope(5.0, 0.27, 0.43, 1.30),
     "sniper_scope": scope(8.8, 0.26, 0.50, 1.30),
+    "rifle_scope": scope(6.4, 0.27, 0.44, 1.30),
+    "long_scope": scope(10.4, 0.29, 0.62, 1.42),
+    "flash_hider": flash_hider(),
+    "drum_magazine": drum(2.15, -0.30, 1.75, 0.55),
+    "snail_drum": drum(1.70, -0.10, 1.35, 0.95),
+    "foregrip": foregrip(),
+    "bipod": bipod_legs(),
+    "barrel_lamp": lamp(),
+    "butt_boot": butt_boot(),
+    "cheek_rest": cheek_rest(),
+    "shoulder_stock": shoulder_stock(),
     "bayonet": bayonet(),
     "suppressor": suppressor(),
     "trench_magazine": trench_magazine(),

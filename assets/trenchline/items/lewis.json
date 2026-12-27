@@ -11,8 +11,64 @@
           "on_shelf"
         ],
         "model": {
-          "type": "minecraft:model",
-          "model": "trenchline:item/lewis_icon"
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_walnut_stain_icon"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_birch_wood_icon"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_bright_steel_icon"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_field_grey_icon"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_forest_paint_icon"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_desert_paint_icon"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_snow_paint_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/lewis_icon"
+          }
         }
       }
     ],
@@ -20,8 +76,64 @@
       "type": "minecraft:composite",
       "models": [
         {
-          "type": "minecraft:model",
-          "model": "trenchline:item/lewis"
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_walnut_stain"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_birch_wood"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_bright_steel"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_field_grey"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_forest_paint"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_desert_paint"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/lewis_snow_paint"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/lewis"
+          }
         },
         {
           "type": "minecraft:select",
@@ -40,6 +152,30 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/lewis/trench_scope"
+              }
+            },
+            {
+              "when": "rifle_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lewis/rifle_scope"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 5,
+          "cases": [
+            {
+              "when": "butt_boot",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lewis/butt_boot"
               }
             }
           ],

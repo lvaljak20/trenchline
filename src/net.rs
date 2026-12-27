@@ -168,6 +168,41 @@ pub struct Call {
     pub what: u8,
 }
 
+/// Unload the gun, and load the next kind of round.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Swap {
+    pub slot: u8,
+}
+
+/// Lie down, or stand up.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Lie {
+    pub down: bool,
+}
+
+/// Another player, or this one, lies on the ground.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Lies {
+    /// The player's number in this level.
+    pub who: i32,
+    pub down: bool,
+}
+
+/// A bullet's way, for those it passes and those who see its trace.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Streak {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub dx: f32,
+    pub dy: f32,
+    pub dz: f32,
+    pub far: f32,
+    pub glows: bool,
+    /// This player fired it.
+    pub mine: bool,
+}
+
 pub struct Channels {
     pub draw: ToServer<Draw>,
     pub shoot: ToServer<Shoot>,
@@ -185,6 +220,10 @@ pub struct Channels {
     pub gear_click: ToServer<GearClick>,
     pub chute: ToServer<Chute>,
     pub call: ToServer<Call>,
+    pub swap: ToServer<Swap>,
+    pub lie: ToServer<Lie>,
+    pub streak: ToClient<Streak>,
+    pub lies: ToClient<Lies>,
     pub crew: ToClient<Crew>,
     pub open: ToClient<Open>,
     pub hit: ToClient<Hit>,
@@ -210,7 +249,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("7");
+    let mut v = payloads.registrar("8");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -259,6 +298,20 @@ pub fn register(r: &mut dyn Registrar) {
     let call = v.play_to_server_typed::<Call>(id("call"), |m, cx| {
         on_server(cx, |_, player| radio::asked(player, m))
     });
+    let swap = v.play_to_server_typed::<Swap>(id("swap"), |m, cx| {
+        on_server(cx, |host, player| server::swap(host, player, m.slot))
+    });
+    let lie = v.play_to_server_typed::<Lie>(id("lie"), |m, cx| {
+        on_server(cx, |host, player| server::lie(host, player, m.down))
+    });
+    let streak = v.play_to_client_typed::<Streak>(id("streak"), |m, _| {
+        client::shots::on_streak(m);
+        Ok(())
+    });
+    let lies = v.play_to_client_typed::<Lies>(id("lies"), |m, _| {
+        client::prone::on_lies(&m);
+        Ok(())
+    });
     let crew = v.play_to_client_typed::<Crew>(id("crew"), |m, _| {
         client::guns::on_crew(m.on);
         Ok(())
@@ -291,6 +344,10 @@ pub fn register(r: &mut dyn Registrar) {
         gear_click,
         chute,
         call,
+        swap,
+        lie,
+        streak,
+        lies,
         crew,
         open,
         hit,

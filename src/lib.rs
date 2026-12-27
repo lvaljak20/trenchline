@@ -35,10 +35,11 @@ use mod_api::{
     ItemTooltipEvent, LevelTickPostEvent, LivingDropsEvent, LivingVisibilityEvent,
     MovementInputEvent, PlayerLoggedOutEvent, PlayerRespawnedEvent, PlayerTickPreEvent,
     RegisterConfigsEvent, RegisterEntityLayersEvent, RegisterModelLoadersEvent, Registrar,
-    RegistrationContext, RenderFramePreEvent, RenderHandEvent, ScreenKeyPressedPreEvent,
-    ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
-    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ScreenWidgetClickEvent, ScreenWidgetsEvent,
-    ServerHost, ServerStoppingEvent, ServerTickEvent, ServerTickPhase, SetPlayerPoseEvent,
+    RegistrationContext, RenderFramePreEvent, RenderHandEvent, RenderLevelStage,
+    RenderLevelStageEvent, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent,
+    ScreenMouseButtonReleasedPreEvent, ScreenMouseScrolledPreEvent, ScreenRenderPostEvent,
+    ScreenWidgetClickEvent, ScreenWidgetsEvent, ServerHost, ServerStoppingEvent, ServerTickEvent,
+    ServerTickPhase, SetPlayerPoseEvent,
 };
 
 pub const ID: &str = "trenchline";
@@ -90,6 +91,7 @@ impl Hooks for Mod {
     }
 
     fn server_stopping(&self, _: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
+        server::stop();
         thrown::stop();
         pigeon::stop();
         artillery::stop();
@@ -139,10 +141,16 @@ impl Hooks for Mod {
 
     fn movement_input(&self, _: &dyn ClientHost, event: &mut MovementInputEvent) {
         client::ski::walk(event);
+        client::prone::crawl(event);
     }
 
     fn set_player_pose(&self, _: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>) {
         client::ski::pose(event);
+        client::prone::pose(event);
+    }
+
+    fn entity_size(&self, _: &dyn mod_api::Host, event: &mut mod_api::EntitySizeEvent<'_>) {
+        client::prone::size(event);
     }
 
     fn entity_interact(
@@ -239,6 +247,12 @@ impl Hooks for Mod {
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
         client::tick(host);
+    }
+
+    fn render_level_stage(&self, host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
+        if event.stage == RenderLevelStage::AfterLevel {
+            client::shots::draw(host, event);
+        }
     }
 
     fn render_frame_pre(&self, host: &mut dyn ClientHost, _: &mut RenderFramePreEvent) {

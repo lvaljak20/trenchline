@@ -1,6 +1,7 @@
 //! What a player's hands are doing with a gun: working the bolt or reloading. The server keeps one
 //! `Hands` a player; the rounds themselves are kept in the item.
 
+use super::heat::Heat;
 use super::spec::GunSpec;
 
 /// A shot may arrive this many ticks early, for the network's jitter. It is a loan: the next shot
@@ -24,13 +25,16 @@ struct Reload {
     ends_at: i64,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Hands {
     /// The hotbar slot and gun held, to notice a change.
     held: Option<(u32, &'static str)>,
     ready_at: i64,
     reload: Option<Reload>,
+    heat: Heat,
 }
+
+const TICK: f64 = 0.05;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shot {
@@ -74,11 +78,27 @@ impl Hands {
         if self.reload.is_some() || now + EARLY_TICKS < self.ready_at {
             return Shot::Busy;
         }
+        let seconds = now as f64 * TICK;
+        // The client counts too, and may be a little ahead.
+        if self.heat.stopped(gun.id, seconds + 0.3) {
+            return Shot::Busy;
+        }
         if rounds == 0 {
             return Shot::Empty;
         }
         self.ready_at = self.ready_at.max(now) + gun.bolt_ticks;
+        self.heat.shot(gun.id, gun.heat, seconds);
         Shot::Fired
+    }
+
+    /// From 0 to 1.
+    pub fn heat(&self, gun: &GunSpec, now: i64) -> f64 {
+        self.heat.level(gun.id, now as f64 * TICK)
+    }
+
+    /// Whether they are doing nothing with the gun.
+    pub fn free(&self, now: i64) -> bool {
+        self.reload.is_none() && now + EARLY_TICKS >= self.ready_at
     }
 
     /// A thrust with the bayonet, if the hands are free. The gun cannot fire until it is over.

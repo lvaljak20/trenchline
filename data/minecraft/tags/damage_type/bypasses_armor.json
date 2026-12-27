@@ -3,6 +3,10 @@
     {
       "id": "trenchline:gas",
       "required": false
+    },
+    {
+      "id": "trenchline:piercing_bullet",
+      "required": false
     }
   ]
 }

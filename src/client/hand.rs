@@ -10,13 +10,16 @@ use mod_api::{
 
 use super::keep::Shapes;
 use crate::engine::anim::{self, UNIT};
-use crate::engine::spec::Overlay;
+use crate::engine::fit::Slot;
+use crate::engine::spec::{Feed, Overlay};
 use crate::items;
 use crate::models::{Model, Part};
 
 const GUN_SPRITE: &str = "trenchline:entity/gun_materials";
 const FLASH_SPRITE: &str = "trenchline:entity/muzzle_flash";
 const RETICLE_SPRITE: &str = "trenchline:entity/reticle";
+/// Degrees a bipod's legs turn to stand on.
+const LEGS: f64 = -78.0;
 const FLASH_SECONDS: f64 = 0.05;
 /// From one round of a belt to the next, in model units.
 const BELT_STEP: f64 = 0.30;
@@ -201,6 +204,8 @@ fn draw(
     let moved = anim::belt(view.doing, view.dry);
     let mut belt = magazine;
     belt.x += (moved.unwrap_or_default() * BELT_STEP) as f32;
+    // One that is fitted takes the place of the gun's own.
+    let drum = view.parts.iter().any(|p| p.slot == Slot::Magazine);
     let load = tip(at(moving.load.unwrap_or_default()));
     let loading = moving.load.is_some();
     let clip = matches!(view.doing, anim::Doing::Loading { clip: true, .. });
@@ -211,23 +216,33 @@ fn draw(
         (shape.belt, belt, moved.is_some()),
         (shape.clip, load, loading && clip),
         (shape.round, load, loading && !clip),
-        (shape.magazine, magazine, true),
+        (shape.magazine, magazine, !drum),
     ]
     .into_iter()
     .filter_map(|(part, pose, seen)| Some(PartOverride::new(part?, pose, seen)))
     .collect();
-    let drawn = draw.kept_model(shape.model, &parts, GUN_SPRITE, 0xFFFFFF);
+    let finish = view.parts.iter().find(|p| p.slot == Slot::Finish);
+    let painted = finish.map(|p| format!("{GUN_SPRITE}_{}", p.id));
+    let sprite = painted.as_deref().unwrap_or(GUN_SPRITE);
+    let drawn = draw.kept_model(shape.model, &parts, sprite, 0xFFFFFF);
     for part in &view.parts {
         let Some(shape) = KEPT.get(&format!("fitted_{}", part.id)) else {
             continue;
         };
-        let mount = part.mount(gun).map(|v| (v / 16.0) as f32);
+        let mut mount = part.mount(gun);
+        if part.slot == Slot::Magazine && gun.geometry.feed == Feed::Magazine {
+            mount = std::array::from_fn(|i| mount[i] + moving.magazine[i]);
+        }
+        let mount = mount.map(|v| (v / 16.0) as f32);
         draw.push();
         if let Some([y, z, _]) = gun.geometry.breaks {
             let hinge = [0.0, (y / 16.0) as f32, (z / 16.0) as f32];
             draw.rotate_about([1.0, 0.0, 0.0], -moving.broken as f32, hinge);
         }
         draw.translate(mount);
+        if part.rest < 1.0 {
+            draw.rotate_about([1.0, 0.0, 0.0], (view.stands * LEGS) as f32, [0.0; 3]);
+        }
         draw.kept_model(shape.model, &[], GUN_SPRITE, 0xFFFFFF);
         if let (Overlay::Reflector, Some(height), true) =
             (part.overlay, part.height, view.sway.aim > 0.6)
@@ -252,7 +267,7 @@ fn draw(
         return false;
     }
 
-    if view.since_shot < FLASH_SECONDS && !gun.quiet {
+    if view.since_shot < FLASH_SECONDS && !gun.quiet && !gun.hides_flash {
         draw_flash(draw, pose.place(gun.geometry.muzzle), view.since_shot);
     }
     if let Some((skin, slim)) = host.local_player_arm_skin() {

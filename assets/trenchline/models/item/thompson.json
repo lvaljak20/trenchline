@@ -2,8 +2,7 @@
   "loader": "trenchline:mesh",
   "mesh": [
     "thompson/body",
-    "thompson/bolt",
-    "thompson/magazine"
+    "thompson/bolt"
   ],
   "at": [
     0.0,

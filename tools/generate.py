@@ -14,6 +14,7 @@ import json
 import struct
 import subprocess
 import sys
+import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -39,13 +40,30 @@ DATA = ROOT / "data" / MOD
 
 
 def write_json(path, value):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_text(path, json.dumps(value, indent=2) + "\n")
 
 
 def write_text(path, text):
+    write_bytes(path, text.encode("utf-8"))
+
+
+def write_rust(path, text):
+    done = subprocess.run(["rustfmt", "--edition", "2024"], input=text.encode("utf-8"), capture_output=True, check=True)
+    write_bytes(path, done.stdout.replace(b"\r\n", b"\n"))
+
+
+def write_bytes(path, data):
+    """Leaves a file alone that is so already. Another program may have it open for a moment."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8", newline="\n")
+    for wait in (0.05, 0.2, 0.5, 1, 2, None):
+        try:
+            if not path.exists() or path.read_bytes() != data:
+                path.write_bytes(data)
+            return
+        except OSError:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 # ---------------------------------------------------------------- textures
@@ -263,12 +281,43 @@ def headgear():
     return out | {"gas_mask": ("Gas Mask", shapes.gas_mask())}
 
 
-ICON_FROM = {"reflector_sight": (-35, 15, 0), "trench_magazine": (-60, 10, 0)}
+ICON_FROM = {"reflector_sight": (-35, 15, 0), "trench_magazine": (-60, 10, 0), "drum_magazine": (-35, 12, 0), "snail_drum": (-35, 12, 0), "foregrip": (-60, 10, 0), "bipod": (-65, 35, 30), "barrel_lamp": (-50, 20, 30), "butt_boot": (60, 12, 0), "cheek_rest": (-60, 25, 20)}
 
 
 def icon(meshes, size, turn=(-90, 0, 45), over=6):
     """The gun from its right side, muzzle to the upper right, as Minecraft draws tools."""
-    img = bake.picture(list(meshes), bake.turned(*turn), (size * over, size * over), margin=over).astype(float)
+    return shrunk(bake.picture(list(meshes), bake.turned(*turn), (size * over, size * over), margin=over), size, over)
+
+
+def gun_icons(parts):
+    """A gun's icon as it is, then with each finish."""
+    textures = [bake.texture(), *(bake.finished(k) for k in bake.FINISHES)]
+    img = bake.picture(parts, bake.turned(-90, 0, 45), (384, 384), margin=6, textures=textures)
+    return [shrunk(img[..., i * 4 : i * 4 + 4], 64, 6) for i in range(len(textures))]
+
+
+def tin(colours):
+    """A small tin of paint or varnish, open, with a brush across it."""
+    img = np.zeros((16, 16, 4), np.uint8)
+    c = [tuple(int(v) for v in colours[i % len(colours)]) for i in range(3)]
+    for y in range(6, 15):
+        for x in range(3, 12):
+            if (y, x) in ((14, 3), (14, 11)):
+                continue
+            shade = (176, 178, 184) if x < 6 else (146, 149, 156) if x < 9 else (112, 115, 122)
+            img[y, x] = (*shade, 255)
+    for x in range(3, 12):
+        img[9, x], img[10, x], img[11, x] = (*c[(x // 3) % 3], 255), (*c[(x // 2 + 1) % 3], 255), (*c[(x // 3 + 2) % 3], 255)
+    img[6, 3:12] = (206, 208, 212, 255)
+    img[7, 4:11] = (*c[0], 255)
+    img[8, 5] = (*c[0], 255)
+    for k in range(6):  # the brush
+        img[6 - k, 7 + k] = (*((150, 104, 62) if k > 1 else (196, 172, 120)), 255)
+    return Image.fromarray(outline(img))
+
+
+def shrunk(img, size, over):
+    img = img.astype(float)
     big = img.reshape(size, over, size, over, 4).transpose(0, 2, 1, 3, 4).reshape(size, size, -1, 4)
     seen = big[..., 3] > 0
     share = seen.mean(-1)
@@ -376,7 +425,7 @@ def rust_attachments(guns, attachments):
     ]
     f = lambda v: repr(float(v))
     some = lambda v: f"Some({v})" if v is not None else "None"
-    known = set("name slot categories guns_only guns_except note recipe zoom overlay stab quiet magazine lobs".split())
+    known = set("name slot categories guns_only guns_except note recipe zoom overlay stab quiet magazine lobs hip_spread hides_flash rest lamp held".split())
     known |= {"aim_spread", "aim_seconds", "range", "recoil", "reload"}
     for name, a in attachments.items():
         assert set(a) <= known, set(a) - known
@@ -398,6 +447,11 @@ def rust_attachments(guns, attachments):
         quiet: {str(a.get('quiet', False)).lower()},
         stab: {f(a.get('stab', 0))},
         lobs: {str(a.get('lobs', False)).lower()},
+        hip_spread: {f(a.get('hip_spread', 1))},
+        hides_flash: {str(a.get('hides_flash', False)).lower()},
+        rest: {f(a.get('rest', 1))},
+        lamp: {str(a.get('lamp', False)).lower()},
+        held: {str(a.get('held', False)).lower()},
     }},""")
     return "\n".join(out + ["];", ""])
 
@@ -501,6 +555,8 @@ def rust_geometry(g):
         rail: {p(g['rail'])},
         lug: {f(g['lug'])},
         well: {p(g['well'])},
+        under: {p(g['under'])},
+        butt: {p(g['butt'])},
         port: {p(g['port'])},
         throws: {p(g['throws'])},
         pan: {some(g['pan'], f)},
@@ -514,6 +570,7 @@ def rust_weapons(guns, geometry):
         "//! The guns' numbers, from weapons/*.json.",
         "//! Written by tools/generate.py: do not edit.",
         "",
+        "use crate::engine::load::Load;",
         "use crate::engine::spec::{",
         "    Action, Feed, Geometry, GunSpec, Overlay, RecoilSpec, ReloadSpec, SpreadSpec,",
         "};",
@@ -551,6 +608,7 @@ def rust_weapons(guns, geometry):
         moving: {f(s['moving'])},
         airborne: {f(s['airborne'])},
         crouch_multiplier: {f(s['crouch_multiplier'])},
+        rest: {f(g.get('rest', 1))},
     }},
     recoil: RecoilSpec {{
         pitch: {f(k['pitch'])},
@@ -567,6 +625,10 @@ def rust_weapons(guns, geometry):
     {mechanism(g)}
     stab: 0.0,
     lobs: false,
+    hides_flash: false,
+    heat: {f(1 / g['heat_shots'] if 'heat_shots' in g else 0)},
+    load: Load::Ball,
+    lamp: false,
     geometry: {rust_geometry(geometry[g['id']])},
 }};
 """)
@@ -597,6 +659,13 @@ AMMO_ICONS = {
     "pistol_round": lambda: cartridges(17, 2, 13, 0, BRASS + LEAD),
     "shotgun_shell": lambda: cartridges(19, 3, 10, 0, BRASS + ((158, 40, 34), (206, 74, 62))),
 }
+
+
+# The special rounds are the plain ones with a coloured tip.
+TIPS = {"tracer": ((196, 58, 40), (240, 104, 70)), "piercing": ((40, 42, 48), (92, 96, 106)), "incendiary": ((54, 92, 158), (98, 146, 214))}
+for _tip, _colours in TIPS.items():
+    AMMO_ICONS[f"rifle_round_{_tip}"] = functools.partial(cartridges, 21, 2, 16, 1, BRASS + _colours)
+    AMMO_ICONS[f"pistol_round_{_tip}"] = functools.partial(cartridges, 17, 2, 13, 0, BRASS + _colours)
 
 
 def layered(name, mesh, display):
@@ -819,14 +888,14 @@ def outfit(models, grenades, gear, lang):
     write_json(DATA / f"horizon/creative_tab/field.json", {"title": f"itemGroup.{MOD}.field", "icon": f"{MOD}:sandbags", "items": [f"{MOD}:{n}" for n in field]})
     lang[f"itemGroup.{MOD}.field"] = "Trenchline: Field"
     lang |= {f"message.{MOD}.{k}": v for k, v in MESSAGES.items()}
-    for kind, note in {"grenade": "was blown up", "gas": "was gassed"}.items():
+    for kind, note in {"grenade": "was blown up", "gas": "was gassed", "piercing_bullet": "was shot"}.items():
         lang[f"death.attack.{MOD}.{kind}"] = f"%1$s {note}"
         lang[f"death.attack.{MOD}.{kind}.player"] = lang[f"death.attack.{MOD}.{kind}.item"] = f"%1$s {note} by %2$s"
         write_json(DATA / f"damage_type/{kind}.json", {"message_id": f"{MOD}.{kind}", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"})
     # As with the bullet: optional, or the game would drop the whole tag.
-    tagged = {"is_explosion": "grenade", "bypasses_armor": "gas", "no_knockback": "gas"}
-    for tag, kind in tagged.items():
-        write_json(ROOT / f"data/minecraft/tags/damage_type/{tag}.json", {"values": [{"id": f"{MOD}:{kind}", "required": False}]})
+    tagged = {"is_explosion": ["grenade"], "bypasses_armor": ["gas", "piercing_bullet"], "no_knockback": ["gas"]}
+    for tag, kinds in tagged.items():
+        write_json(ROOT / f"data/minecraft/tags/damage_type/{tag}.json", {"values": [{"id": f"{MOD}:{kind}", "required": False} for kind in kinds]})
 
 
 def bench(kind):
@@ -922,16 +991,18 @@ def scope_ring():
     return Image.fromarray(img)
 
 
-def content(guns, models, sheets, displays, geometry, attachments, ammo, grenades, gear):
+def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, grenades, gear):
     item = ASSETS / "textures" / "item"
     entity = ASSETS / "textures" / "entity"
     item.mkdir(parents=True, exist_ok=True)
     entity.mkdir(parents=True, exist_ok=True)
     # The item sheet is for the model in hands and on the ground, the entity one for first person.
     for name, sheet in sheets.items():
-        sheet.save(item / f"{name}_materials.png")
-        if name != "gear":  # only ever items
-            sheet.save(entity / f"{name}_materials.png")
+        first, _, look = name.partition("_")
+        name = f"{first}_materials_{look}" if look else f"{first}_materials"
+        sheet.save(item / f"{name}.png")
+        if first != "gear":  # only ever items
+            sheet.save(entity / f"{name}.png")
     muzzle_flash().save(entity / "muzzle_flash.png")
     reticle().save(entity / "reticle.png")
     gui = ASSETS / "textures/gui/sprites"
@@ -968,7 +1039,20 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
         **{f"stat.{MOD}.{k}": v for k, v in {
             "zoom": "Zoom", "magazine": "Magazine", "stab": "Stab damage", "aim_seconds": "Aim time", "aim_spread": "Aimed spread",
             "recoil": "Recoil", "range": "Range", "reload": "Reload time", "quiet": "Quiet, no flash", "lobs": "Fires rifle grenades", "damage": "Damage",
+            "hip_spread": "Hip spread", "rest": "Spread at rest", "hides_flash": "No flash", "lamp": "Lights the way", "looks": "Only for looks",
         }.items()},
+        f"slot.{MOD}.under": "Under the barrel",
+        f"slot.{MOD}.finish": "Finish",
+        f"hud.{MOD}.too_hot": "Too hot",
+        f"hud.{MOD}.tracer": "Tracer",
+        f"hud.{MOD}.piercing": "Armour-piercing",
+        f"hud.{MOD}.incendiary": "Incendiary",
+        f"tooltip.{MOD}.load_tracer": "Loaded with tracer rounds",
+        f"tooltip.{MOD}.load_piercing": "Loaded with armour-piercing rounds",
+        f"tooltip.{MOD}.load_incendiary": "Loaded with incendiary rounds",
+        f"key.{MOD}.load": "Next Kind of Round",
+        f"key.{MOD}.look": "Look the Gun Over",
+        f"key.{MOD}.lie": "Lie Down",
         f"screen.{MOD}.empty_slot": "Empty",
         f"screen.{MOD}.fitted": "fitted",
         f"tooltip.{MOD}.damage": "Damage: %s",
@@ -1001,6 +1085,12 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
     for name, a in attachments.items():
         lang[f"item.{MOD}.{name}"] = a["name"]
         lang[f"tooltip.{MOD}.{name}"] = a["note"]
+        if a["slot"] == "finish":
+            paint = bake.FINISHES[name]
+            colours = next(iter(paint.values()))
+            tin(colours if isinstance(colours, list) else [colours]).save(item / f"{name}.png")
+            flat(name, 16)
+            continue
         shown = ICON_FROM.get(name, (-90, 0, 45))
         icon(models[f"fitted_{name}"].values(), 32, shown).save(item / f"{name}.png")
         flat(name, 16)
@@ -1022,16 +1112,28 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
             },
         )
         held = [k for k in models[gid] if k in ("body", "bolt", "magazine", "front", "link", "belt")]
-        write_json(ASSETS / f"models/item/{gid}.json", item_model([f"{gid}/{k}" for k in held], displays[gid]))
-        icon([models[gid][k] for k in held], 64).save(item / f"{gid}_icon.png")
-        write_json(
-            ASSETS / f"models/item/{gid}_icon.json",
-            {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{gid}_icon"}},
-        )
+        # A magazine that can be changed for another is a layer of its own.
+        swaps = "magazine" in held and any(a["slot"] == "magazine" and fits(a, g) for a in attachments.values())
+        fixed = [k for k in held if not (swaps and k == "magazine")]
+        looks = {"": "gun_materials"} | {f"_{k}": f"gun_materials_{k}" for k in bake.FINISHES if fits(attachments[k], g)}
+        for look, sheet in looks.items():
+            painted = lambda m: m | {"textures": {k: f"{MOD}:item/{sheet}" for k in m["textures"]}}
+            write_json(ASSETS / f"models/item/{gid}{look}.json", painted(item_model([f"{gid}/{k}" for k in fixed], displays[gid])))
+            if swaps:
+                write_json(ASSETS / f"models/item/{gid}_magazine{look}.json", painted(item_model([f"{gid}/magazine"], displays[gid])))
+        for image, look in zip(icons[gid], ("", *(f"_{k}" for k in bake.FINISHES))):
+            if look in looks:
+                image.save(item / f"{gid}{look}_icon.png")
+                write_json(
+                    ASSETS / f"models/item/{gid}{look}_icon.json",
+                    {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{gid}{look}_icon"}},
+                )
         plain = lambda m: {"type": "minecraft:model", "model": f"{MOD}:item/{m}"}
         # The fitted attachments are named in the item's custom model data, one string a slot.
-        layers = [plain(gid)]
-        for index, slot in enumerate(SLOTS):
+        chosen = lambda index, cases, fallback: {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": index, "cases": cases, "fallback": fallback}
+        finished = lambda name, end="": chosen(SLOTS.index("finish"), [{"when": look[1:], "model": plain(f"{name}{look}{end}")} for look in looks if look], plain(f"{name}{end}"))
+        layers = [finished(gid)]
+        for index, slot in enumerate(SLOTS[:-1]):
             cases = []
             for name, a in attachments.items():
                 if a["slot"] == slot and fits(a, g):
@@ -1040,22 +1142,15 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
                     write_json(ASSETS / f"models/item/{path}.json", model)
                     cases.append({"when": name, "model": plain(path)})
             if cases:
-                layers.append(
-                    {
-                        "type": "minecraft:select",
-                        "property": "minecraft:custom_model_data",
-                        "index": index,
-                        "cases": cases,
-                        "fallback": {"type": "minecraft:empty"},
-                    }
-                )
+                own = slot == "magazine" and swaps
+                layers.append(chosen(index, cases, finished(f"{gid}_magazine") if own else {"type": "minecraft:empty"}))
         write_json(
             ASSETS / f"items/{gid}.json",
             {
                 "model": {
                     "type": "minecraft:select",
                     "property": "minecraft:display_context",
-                    "cases": [{"when": ["gui", "ground", "fixed", "on_shelf"], "model": plain(f"{gid}_icon")}],
+                    "cases": [{"when": ["gui", "ground", "fixed", "on_shelf"], "model": finished(gid, "_icon")}],
                     "fallback": {"type": "minecraft:composite", "models": layers},
                 }
             },
@@ -1074,7 +1169,7 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
     )
     # The game checks this tag before it knows the bullet. Were the bullet required, the whole tag
     # would be dropped, and arrows would no longer be projectiles.
-    write_json(ROOT / "data/minecraft/tags/damage_type/is_projectile.json", {"values": [{"id": f"{MOD}:bullet", "required": False}]})
+    write_json(ROOT / "data/minecraft/tags/damage_type/is_projectile.json", {"values": [{"id": f"{MOD}:{k}", "required": False} for k in ("bullet", "piercing_bullet")]})
 
     lang[f"subtitles.{MOD}.artillery.fire"] = "Artillery fires"
     lang[f"subtitles.{MOD}.artillery.load"] = "Shell is loaded"
@@ -1113,6 +1208,8 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
             key = f"subtitles.{MOD}.gun.{gid}.last"
             lang[key] = f"{g['name']}'s clip pings"
             events[f"gun.{gid}.last"] = ([(f, 1.0) for f in sounds.files(g["sounds"]["last"])], key)
+    lang[f"subtitles.{MOD}.gun.crack"] = "Bullet cracks past"
+    events["gun.crack"] = ([(f"gun/crack_{k}", 1.0) for k in range(3)], f"subtitles.{MOD}.gun.crack")
     write_json(
         ASSETS / "sounds.json",
         {k: {"subtitle": sub, "sounds": [{"name": f"{MOD}:{f}", "pitch": p} if p != 1 else f"{MOD}:{f}" for f, p in files]} for k, (files, sub) in events.items()},
@@ -1120,7 +1217,7 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
     write_json(ASSETS / "lang/en_us.json", lang)
 
 
-SLOTS = ["sight", "muzzle", "barrel", "magazine", "stock"]
+SLOTS = ["sight", "muzzle", "barrel", "magazine", "under", "stock", "finish"]
 
 
 def mount(g, slot):
@@ -1130,8 +1227,26 @@ def mount(g, slot):
         "muzzle": g["muzzle"],
         "barrel": (0, g["lug"], g["muzzle"][2]),
         "magazine": (0, *g["well"]),
-        "stock": (0, 0, 0),
+        "under": (0, *g["under"]),
+        "stock": (0, *g["butt"]),
     }[slot]
+
+
+# How far along the barrel things hang where it is not at the usual place.
+UNDER = {"m1897": -10.5, "mp18": -2.4, "m1_carbine": -2.6, "m1_garand": -3.4, "svt_40": -4.0, "mp40": -5.5}
+
+
+def measured(gid, module):
+    """A gun's geometry, with where things hang below its barrel and hook on its back."""
+    g = dict(module.GEOMETRY)
+    body = [np.array(f[1], float) for f in module.PARTS["body"]]
+    if g["butt"][1] > 10 and max(q[:, 2].max() for q in body) > 10:
+        z = UNDER.get(gid, g["under"][1])
+        low = [q[:, 1].min() for q in body if q[:, 2].min() <= z <= q[:, 2].max() and (abs(q[:, 0]).min() < 0.7 or q[:, 0].min() < 0 < q[:, 0].max())]
+        return g | {"under": (float(min(low)), z)}
+    pts = np.concatenate(body)
+    back = pts[(pts[:, 1] < -1.8) & (pts[:, 1] > -3.6)]
+    return g | {"under": (-0.7, -2.0), "butt": (-2.7, float(back[:, 2].max()))}
 
 
 def blocks(wooden):
@@ -1190,7 +1305,7 @@ def main():
     guns = read_guns()
     modules = {g["id"]: importlib.import_module(f"models.{g['id']}") for g in guns}
     displays = {k: m.DISPLAY for k, m in modules.items()}
-    geometry = {k: m.GEOMETRY for k, m in modules.items()}
+    geometry = {k: measured(k, m) for k, m in modules.items()}
     attachments, ammo, grenades, gear = (read(f"{n}.json") for n in ("attachments", "ammo", "grenades", "gear"))
     gear |= read("kit.json")
     gear |= ghillies() | horses() | artillery.gear(SHELLS)
@@ -1202,19 +1317,22 @@ def main():
     names += [f"gear_{k}" for k in SHELLS] + [f"placed_{k}" for k in PIECES]
     with ProcessPoolExecutor(4) as pool:
         models = dict(zip(names, pool.map(bake_all, names)))
-    write_text(ROOT / "src/weapons.rs", rust_weapons(guns, geometry))
+        shown = ("body", "bolt", "magazine", "front", "link", "belt")
+        icons = dict(zip(modules, pool.map(gun_icons, [[m for k, m in models[g].items() if k in shown] for g in modules])))
+    write_rust(ROOT / "src/weapons.rs", rust_weapons(guns, geometry))
     sheets, placed_in = {}, {}
     for k in ("gun", "gear", "worn", "placed", "kit"):
         sheets[k], some = bake.sheet({name: m for name, m in models.items() if kind(name) == k}, entity=k != "gear")
         placed_in |= some
-    (ROOT / "src/meshes.bin").write_bytes(meshes_file({name: placed_in[name] for name in models}))
-    write_text(ROOT / "src/attachments.rs", rust_attachments(guns, attachments))
-    write_text(ROOT / "src/recipes.rs", rust_recipes(guns, attachments, ammo, grenades, gear))
-    write_text(ROOT / "src/grenades.rs", rust_grenades(grenades, gear))
-    write_text(ROOT / "src/pieces.rs", artillery.rust(PIECES, SHELLS, placed.PIECES))
-    written = [ROOT / f"src/{n}.rs" for n in ("pieces", "weapons", "attachments", "recipes", "grenades")]
-    subprocess.run(["rustfmt", "--edition", "2024", *written], check=True)
-    content(guns, models, sheets, displays, geometry, attachments, ammo, grenades, gear)
+    of_guns = {name: m for name, m in models.items() if kind(name) == "gun"}
+    for k in bake.FINISHES:
+        sheets[f"gun_{k}"] = bake.sheet(of_guns, whole=bake.finished(k))[0]
+    write_bytes(ROOT / "src/meshes.bin", meshes_file({name: placed_in[name] for name in models}))
+    write_rust(ROOT / "src/attachments.rs", rust_attachments(guns, attachments))
+    write_rust(ROOT / "src/recipes.rs", rust_recipes(guns, attachments, ammo, grenades, gear))
+    write_rust(ROOT / "src/grenades.rs", rust_grenades(grenades, gear))
+    write_rust(ROOT / "src/pieces.rs", artillery.rust(PIECES, SHELLS, placed.PIECES))
+    content(guns, icons, models, sheets, displays, geometry, attachments, ammo, grenades, gear)
     synth.write(ASSETS / "sounds")
     rows = "".join(f'    ("{k}", {tunes.ticks(k)}),\n' for k in tunes.TUNES)
     head = "//! Written by tools/generate.py from tools/tunes.py. Do not edit.\n\n"

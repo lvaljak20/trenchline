@@ -11,8 +11,64 @@
           "on_shelf"
         ],
         "model": {
-          "type": "minecraft:model",
-          "model": "trenchline:item/luger_p08_icon"
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_walnut_stain_icon"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_birch_wood_icon"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_bright_steel_icon"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_field_grey_icon"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_forest_paint_icon"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_desert_paint_icon"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_snow_paint_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/luger_p08_icon"
+          }
         }
       }
     ],
@@ -20,8 +76,64 @@
       "type": "minecraft:composite",
       "models": [
         {
-          "type": "minecraft:model",
-          "model": "trenchline:item/luger_p08"
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_walnut_stain"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_birch_wood"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_bright_steel"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_field_grey"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_forest_paint"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_desert_paint"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/luger_p08_snow_paint"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/luger_p08"
+          }
         },
         {
           "type": "minecraft:select",
@@ -50,6 +162,97 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/luger_p08/suppressor"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 3,
+          "cases": [
+            {
+              "when": "snail_drum",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/luger_p08/snail_drum"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 6,
+            "cases": [
+              {
+                "when": "walnut_stain",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/luger_p08_magazine_walnut_stain"
+                }
+              },
+              {
+                "when": "birch_wood",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/luger_p08_magazine_birch_wood"
+                }
+              },
+              {
+                "when": "bright_steel",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/luger_p08_magazine_bright_steel"
+                }
+              },
+              {
+                "when": "field_grey",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/luger_p08_magazine_field_grey"
+                }
+              },
+              {
+                "when": "forest_paint",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/luger_p08_magazine_forest_paint"
+                }
+              },
+              {
+                "when": "desert_paint",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/luger_p08_magazine_desert_paint"
+                }
+              },
+              {
+                "when": "snow_paint",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/luger_p08_magazine_snow_paint"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "trenchline:item/luger_p08_magazine"
+            }
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 5,
+          "cases": [
+            {
+              "when": "shoulder_stock",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/luger_p08/shoulder_stock"
               }
             }
           ],

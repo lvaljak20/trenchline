@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "trenchline:item/lee_enfield_no4_birch_wood_icon"
+  }
+}

@@ -11,8 +11,64 @@
           "on_shelf"
         ],
         "model": {
-          "type": "minecraft:model",
-          "model": "trenchline:item/thompson_icon"
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_walnut_stain_icon"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_birch_wood_icon"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_bright_steel_icon"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_field_grey_icon"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_forest_paint_icon"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_desert_paint_icon"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_snow_paint_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/thompson_icon"
+          }
         }
       }
     ],
@@ -20,8 +76,64 @@
       "type": "minecraft:composite",
       "models": [
         {
-          "type": "minecraft:model",
-          "model": "trenchline:item/thompson"
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_walnut_stain"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_birch_wood"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_bright_steel"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_field_grey"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_forest_paint"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_desert_paint"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/thompson_snow_paint"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/thompson"
+          }
         },
         {
           "type": "minecraft:select",
@@ -50,6 +162,128 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/thompson/suppressor"
+              }
+            },
+            {
+              "when": "flash_hider",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/thompson/flash_hider"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 3,
+          "cases": [
+            {
+              "when": "drum_magazine",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/thompson/drum_magazine"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 6,
+            "cases": [
+              {
+                "when": "walnut_stain",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/thompson_magazine_walnut_stain"
+                }
+              },
+              {
+                "when": "birch_wood",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/thompson_magazine_birch_wood"
+                }
+              },
+              {
+                "when": "bright_steel",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/thompson_magazine_bright_steel"
+                }
+              },
+              {
+                "when": "field_grey",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/thompson_magazine_field_grey"
+                }
+              },
+              {
+                "when": "forest_paint",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/thompson_magazine_forest_paint"
+                }
+              },
+              {
+                "when": "desert_paint",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/thompson_magazine_desert_paint"
+                }
+              },
+              {
+                "when": "snow_paint",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "trenchline:item/thompson_magazine_snow_paint"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "trenchline:item/thompson_magazine"
+            }
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 4,
+          "cases": [
+            {
+              "when": "foregrip",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/thompson/foregrip"
+              }
+            },
+            {
+              "when": "barrel_lamp",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/thompson/barrel_lamp"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 5,
+          "cases": [
+            {
+              "when": "butt_boot",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/thompson/butt_boot"
               }
             }
           ],

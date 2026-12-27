@@ -4,6 +4,7 @@
   "country": "germany",
   "category": "machine_gun",
   "ammo": "rifle_round",
+  "heat_shots": 45,
   "magazine": 50,
   "damage": 4.6,
   "headshot_multiplier": 1.5,

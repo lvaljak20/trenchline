@@ -3,8 +3,7 @@
   "mesh": [
     "luger_p08/body",
     "luger_p08/bolt",
-    "luger_p08/link",
-    "luger_p08/magazine"
+    "luger_p08/link"
   ],
   "at": [
     0.0,

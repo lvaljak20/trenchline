@@ -158,6 +158,7 @@ fn number(tag: &Tag) -> f32 {
 mod tests {
     use super::*;
     use crate::attachments::ATTACHMENTS;
+    use crate::engine::fit::Slot;
     use crate::engine::litter::Piece;
     use crate::engine::spec::Feed;
     use crate::grenades::GRENADES;
@@ -168,9 +169,10 @@ mod tests {
         let bytes: &[u8] = include_bytes!("meshes.bin");
         let gear = ALL.iter().filter(|m| m.is_gear()).count();
         assert!(gear > GRENADES.len());
+        let fitted = ATTACHMENTS.iter().filter(|a| a.slot != Slot::Finish);
         assert_eq!(
             ALL.len(),
-            GUNS.len() + ATTACHMENTS.len() + Piece::ALL.len() + gear
+            GUNS.len() + fitted.count() + Piece::ALL.len() + gear
         );
         assert!(read(&bytes[..bytes.len() - 1]).is_none());
     }
@@ -199,7 +201,8 @@ mod tests {
         for piece in Piece::ALL {
             assert!(part(&format!("{}/all", piece.model())).is_some());
         }
-        for a in ATTACHMENTS {
+        // A finish is only another texture.
+        for a in ATTACHMENTS.iter().filter(|a| a.slot != Slot::Finish) {
             assert!(part(&format!("fitted_{}/all", a.id)).is_some(), "{}", a.id);
         }
     }

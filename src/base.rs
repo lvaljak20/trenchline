@@ -795,6 +795,22 @@ impl BlockPart for Bell {
     }
 }
 
+/// The cells a lamp in the hand lights: at what it shines on, and halfway there when that is far.
+pub fn beam(host: &dyn ServerHost, level: LevelRef, from: V3, look: V3, far: f64) -> Vec<Pos> {
+    let along = |by: f64| -> V3 { std::array::from_fn(|i| from[i] + look[i] * by) };
+    let end = level.clip(host, from, along(far), ClipBlock::Collider, ClipFluid::Any);
+    let far = end.filter(|c| !c.miss).map_or(far, |c| {
+        let by = (0..3).map(|i| (c.location[i] - from[i]).powi(2));
+        by.sum::<f64>().sqrt()
+    });
+    let ways = [Some(far - 0.7), (far > 9.0).then_some(far * 0.5)];
+    let cells = ways.into_iter().flatten().filter(|d| *d > 0.0);
+    let mut out: Vec<Pos> = cells.map(|d| along(d).map(|v| v.floor() as i32)).collect();
+    let air = host.block_state_id("minecraft:air");
+    out.retain(|p| air.is_some() && level.block_state(host, *p) == air);
+    out
+}
+
 /// Where a lamp's light is seen: at what it shines on, and on the way there.
 fn lit(host: &dyn ServerHost, level: LevelRef, pos: Pos, aim: [f32; 2]) -> Vec<Pos> {
     let look = way(aim);
@@ -895,14 +911,15 @@ fn tick_lights(host: &mut dyn ServerHost, now: i64) {
 fn supply(host: &mut dyn ServerHost, player: PlayerRef) -> Option<()> {
     let keys = KEYS.get()?;
     let me = player.entity();
-    let gun = items::gun(&LivingRef::new(me).hand_item(host, Hand::Main)?)?;
+    let (gun, spec) = items::fitted(&LivingRef::new(me).hand_item(host, Hand::Main)?)?;
+    let ammo = gun.rounds_of(spec.load);
     if player.is_creative(host) == Some(true) || player.is_spectator(host) == Some(true) {
         return None;
     }
     let has: u32 = player
         .inventory_slots(host)?
         .iter()
-        .filter(|(_, s)| s.item() == gun.ammo)
+        .filter(|(_, s)| Some(s.item()) == ammo)
         .map(|(_, s)| s.count())
         .sum();
     let enough = (gun.base.magazine * PLENTY).clamp(20, 128);
@@ -927,7 +944,7 @@ fn supply(host: &mut dyn ServerHost, player: PlayerRef) -> Option<()> {
                 side: None,
                 slot,
             };
-            let Some(stack) = place.stack(host).filter(|s| s.item() == gun.ammo) else {
+            let Some(stack) = place.stack(host).filter(|s| Some(s.item()) == ammo) else {
                 continue;
             };
             let kind = ItemResource::of(&stack);
@@ -939,7 +956,10 @@ fn supply(host: &mut dyn ServerHost, player: PlayerRef) -> Option<()> {
                 Ok::<u32, ()>(n)
             });
             let Ok(n) = given else { continue };
-            let name = Text::translate(format!("item.{ID}.{}", gun.base.ammo), Vec::new());
+            let name = Text::translate(
+                format!("item.{ID}.{}{}", gun.base.ammo, spec.load.suffix()),
+                Vec::new(),
+            );
             let line = message("crate_gave", vec![Text::literal(n.to_string()), name]);
             tell(host, player, line);
             sound(host, level, "minecraft:entity.item.pickup", pos, 0.5);

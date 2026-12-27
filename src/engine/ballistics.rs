@@ -11,6 +11,24 @@ pub struct Stance {
     pub moving: bool,
     pub airborne: bool,
     pub crouching: bool,
+    /// Flat on the ground.
+    pub lying: bool,
+}
+
+/// What lying down leaves of the spread and the kick.
+const LYING: f64 = 0.5;
+
+/// What the stance leaves of the kick: lying steadies it, and so does a bipod, once the shooter is
+/// low and still.
+pub fn steady(rest: f64, stance: Stance) -> f64 {
+    let mut left = 1.0;
+    if stance.lying {
+        left *= LYING.sqrt();
+    }
+    if (stance.lying || stance.crouching) && !stance.moving && !stance.airborne {
+        left *= rest;
+    }
+    left
 }
 
 /// Degrees a bullet may leave the line of sight.
@@ -23,8 +41,13 @@ pub fn spread(s: &SpreadSpec, stance: Stance) -> f64 {
     if stance.airborne {
         degrees += s.airborne;
     }
-    if stance.crouching {
+    if stance.lying {
+        degrees *= LYING;
+    } else if stance.crouching {
         degrees *= s.crouch_multiplier;
+    }
+    if (stance.lying || stance.crouching) && !stance.moving && !stance.airborne {
+        degrees *= s.rest;
     }
     degrees
 }
@@ -55,6 +78,23 @@ pub fn scatter(yaw: f64, pitch: f64, degrees: f64, u: f64, v: f64) -> V3 {
 
 pub fn along(from: V3, dir: V3, distance: f64) -> V3 {
     std::array::from_fn(|i| from[i] + dir[i] * distance)
+}
+
+/// How far on from `at`, on the face of `block`, a line leaves the block again.
+pub fn leaves(at: V3, dir: V3, block: [i32; 3]) -> f64 {
+    let far = (0..3).filter(|i| dir[*i].abs() > 1e-9).map(|i| {
+        let side = f64::from(block[i]) + if dir[i] > 0.0 { 1.0 } else { 0.0 };
+        (side - at[i]) / dir[i]
+    });
+    far.fold(f64::INFINITY, f64::min).clamp(0.0, 1.8) + 0.01
+}
+
+/// How near a line of length `far` comes to a point.
+pub fn passes(from: V3, dir: V3, far: f64, point: V3) -> f64 {
+    let to: V3 = std::array::from_fn(|i| point[i] - from[i]);
+    let on = (0..3).map(|i| to[i] * dir[i]).sum::<f64>().clamp(0.0, far);
+    let off = (0..3).map(|i| (to[i] - dir[i] * on).powi(2));
+    off.sum::<f64>().sqrt()
 }
 
 /// Whether a hit at height `y` is on the head of a body from `feet` to `top` with eyes at `eyes`.
@@ -146,6 +186,7 @@ mod tests {
                     moving,
                     airborne,
                     crouching,
+                    lying: false,
                 },
             )
         };
@@ -153,6 +194,42 @@ mod tests {
         assert!(s(false, false, false, true) < s(false, false, false, false));
         assert!(s(false, true, false, false) > s(false, false, false, false));
         assert!(s(true, false, true, false) > 3.0);
+    }
+
+    #[test]
+    fn a_bipod_helps_who_is_low_and_still() {
+        let mut gun = GUN.spread.clone();
+        let low = Stance {
+            lying: true,
+            ..Stance::default()
+        };
+        let bare = spread(&gun, low);
+        assert!(bare < spread(&gun, Stance::default()));
+        gun.rest = 0.4;
+        assert!((spread(&gun, low) - bare * 0.4).abs() < 1e-9);
+        let crawls = Stance {
+            moving: true,
+            ..low
+        };
+        assert!(steady(0.4, crawls) > steady(0.4, low));
+        assert_eq!(steady(0.4, Stance::default()), 1.0);
+    }
+
+    #[test]
+    fn a_line_leaves_a_block_on_its_far_side() {
+        let far = leaves([5.0, 1.5, 0.5], [1.0, 0.0, 0.0], [5, 1, 0]);
+        assert!((far - 1.01).abs() < 1e-9);
+        let far = leaves([5.0, 1.5, 0.5], [0.8, 0.6, 0.0], [5, 1, 0]);
+        assert!((far - (0.5 / 0.6 + 0.01)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_bullet_passes_beside_only_where_it_flies() {
+        let from = [0.0; 3];
+        let dir = [1.0, 0.0, 0.0];
+        assert_eq!(passes(from, dir, 10.0, [5.0, 3.0, 0.0]), 3.0);
+        assert_eq!(passes(from, dir, 10.0, [14.0, 3.0, 0.0]), 5.0);
+        assert_eq!(passes(from, dir, 10.0, [-4.0, 3.0, 0.0]), 5.0);
     }
 
     #[test]

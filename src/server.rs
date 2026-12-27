@@ -6,18 +6,35 @@ use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock};
 
 use mod_api::item::item_stack::ItemStack;
 use mod_api::{
-    ClipBlock, ClipFluid, EntityRef, Hand, LevelRef, LivingRef, ParticleKey, ParticleOptions,
-    PlayerRef, Registrar, ServerHost, SoundSource,
+    AttributeModifier, AttributeOperation, BlockKey, ClipBlock, ClipFluid, EntityRef, Hand,
+    Identifier, ItemKey, LevelRef, LivingRef, ModifierLifetime, ParticleKey, ParticleOptions,
+    PlayerRef, Pose, Registrar, ServerHost, SoundSource,
 };
 
 use crate::engine::action::{Hands, Phase, Shot, Step};
 use crate::engine::ballistics::{self, Rng, Stance, V3};
+use crate::engine::load::{Load, THROUGH};
 use crate::engine::spec::GunSpec;
 use crate::items::{self, Gun};
-use crate::net::{self, Hit, Reload, ReloadPhase, Shoot};
-use crate::{kit, pigeon, traps};
+use crate::net::{self, Hit, Reload, ReloadPhase, Shoot, Streak};
+use crate::{base, bench, kit, pigeon, thrown, traps};
 
 const DAMAGE_TYPE: &str = "trenchline:bullet";
+const PIERCING_TYPE: &str = "trenchline:piercing_bullet";
+/// Ticks that an incendiary round burns whom it hits.
+const BURNS: i32 = 90;
+/// How near a bullet must pass to be told of, and how far off a trace is seen.
+const HEARD: f64 = 6.0;
+const TRACE_SEEN: f64 = 160.0;
+/// How far a lamp under the barrel shines, and the ticks between two looks at the lamps.
+const LAMP_SHINES: f64 = 26.0;
+const LAMP_LOOK: i64 = 2;
+const SCALE: &str = "minecraft:scale";
+/// What armour-piercing rounds go through, one block of it.
+const WOODS: [&str; 9] = [
+    "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak",
+];
+const THIN: [&str; 6] = ["planks", "leaves", "door", "trapdoor", "slab", "fence"];
 /// A sound's volume over 1 is how many times 16 blocks it carries.
 const SHOT_VOLUME: f32 = 6.0;
 const QUIET_VOLUME: f32 = 0.8;
@@ -38,6 +55,10 @@ struct State {
     /// Whose gun was empty when the last reload began.
     dry: HashSet<u128>,
     rng: Rng,
+    /// Who lies on the ground.
+    lying: HashSet<u128>,
+    /// The light each lamp under a barrel shows.
+    lamps: HashMap<u128, (LevelRef, Vec<[i32; 3]>)>,
 }
 
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
@@ -47,6 +68,8 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
         later: Vec::new(),
         dry: HashSet::new(),
         rng: Rng::new(0x1907),
+        lying: HashSet::new(),
+        lamps: HashMap::new(),
     })
 });
 
@@ -58,12 +81,23 @@ fn state() -> MutexGuard<'static, State> {
 struct Particles {
     smoke: ParticleKey,
     block: ParticleKey,
+    flame: ParticleKey,
+    hot: ParticleKey,
+    thin: Vec<BlockKey>,
 }
 
 static PARTICLES: OnceLock<Particles> = OnceLock::new();
 
 pub fn register(r: &mut dyn Registrar) {
+    let wood = WOODS.iter().flat_map(|w| THIN.map(|t| format!("{w}_{t}")));
+    let thin = wood.chain(["glass", "glass_pane", "hay_block"].map(str::to_owned));
+    let thin = thin
+        .map(|id| r.block_key(&format!("minecraft:{id}")))
+        .collect();
     let _ = PARTICLES.set(Particles {
+        thin,
+        flame: r.particle_key("minecraft:flame"),
+        hot: r.particle_key("minecraft:large_smoke"),
         smoke: r.particle_key("minecraft:smoke"),
         block: r.particle_key("minecraft:block"),
     });
@@ -136,12 +170,13 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     let rounds = items::rounds(&stack, spec);
     let degrees = ballistics::spread(&spec.spread, stance(host, player.entity(), shot.aiming));
     let (yaw, pitch) = (f64::from(shot.yaw), f64::from(shot.pitch));
-    let dirs = with_hands(player, Some((slot, spec)), |hands, rng, now| {
+    let (dirs, heat) = with_hands(player, Some((slot, spec)), |hands, rng, now| {
         let fired = hands.shoot(spec, rounds, now) == Shot::Fired;
         let pellets = if fired { spec.pellets } else { 0 };
-        (0..pellets)
+        let dirs = (0..pellets)
             .map(|_| ballistics::scatter(yaw, pitch, degrees, rng.unit(), rng.unit()))
-            .collect::<Vec<_>>()
+            .collect::<Vec<_>>();
+        (dirs, hands.heat(spec, now))
     });
     let Some(&first) = dirs.first() else { return };
     items::set_rounds(&mut stack, rounds - 1);
@@ -181,46 +216,287 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
         let mut muzzle = ballistics::along(eye, first, 1.6);
         muzzle[1] -= 0.12;
         level.send_particles(host, &smoke, None, muzzle, [0.02; 3], 0.01, 4);
+        if heat >= 1.0 {
+            let hot = ParticleOptions::simple(p.hot);
+            level.send_particles(host, &hot, None, muzzle, [0.05; 3], 0.02, 14);
+            play_near(host, player, "minecraft:block.fire.extinguish", None);
+        }
     }
     // All of a shot's pellets that meet one body hurt it once, together.
     let mut hurt: Vec<(EntityRef, f64, bool)> = Vec::new();
     let chips = if dirs.len() > 1 { 3 } else { 10 };
     let mut ends = Vec::new();
     for dir in dirs {
-        let end = trace(host, level, player, eye, dir, spec.range);
-        ends.push(match &end {
-            End::Body { at, .. } | End::Block { at, .. } => *at,
-            End::Air => ballistics::along(eye, dir, spec.range),
-        });
-        match end {
-            End::Body { target, at, head } => {
-                let amount = ballistics::damage(spec, distance(eye, at), head);
-                match hurt.iter_mut().find(|(e, ..)| *e == target) {
-                    Some((_, sum, any_head)) => {
-                        *sum += amount;
-                        *any_head |= head;
+        let passed = if spec.load == Load::Piercing { 2 } else { 1 };
+        let (mut from, mut left, mut force) = (eye, spec.range, 1.0);
+        let mut body = None;
+        let mut last = ballistics::along(eye, dir, spec.range);
+        for _ in 0..passed {
+            let end = trace(host, level, player, from, dir, left, body);
+            match end {
+                End::Body { target, at, head } => {
+                    last = at;
+                    let amount = force * ballistics::damage(spec, distance(eye, at), head);
+                    match hurt.iter_mut().find(|(e, ..)| *e == target) {
+                        Some((_, sum, any_head)) => {
+                            *sum += amount;
+                            *any_head |= head;
+                        }
+                        None => hurt.push((target, amount, head)),
                     }
-                    None => hurt.push((target, amount, head)),
+                    body = Some(target);
+                    from = at;
+                }
+                End::Block { at, block } => {
+                    last = at;
+                    let power = force * ballistics::damage(spec, distance(eye, at), false);
+                    base::shot(host, player, block, at, eye, power);
+                    let state = level.block_state(host, block);
+                    if let (Some(p), Some(state)) = (PARTICLES.get(), state) {
+                        let dust = ParticleOptions::simple(p.block);
+                        level.send_particles(host, &dust, Some(state), at, [0.05; 3], 0.1, chips);
+                        if spec.load == Load::Incendiary {
+                            let flame = ParticleOptions::simple(p.flame);
+                            level.send_particles(host, &flame, None, at, [0.08; 3], 0.03, 8);
+                        }
+                    }
+                    let kind = level.block(host, block);
+                    let thin = kind.zip(PARTICLES.get());
+                    if !thin.is_some_and(|(b, p)| p.thin.contains(&b)) {
+                        break;
+                    }
+                    // On from the block's far side.
+                    from = ballistics::along(at, dir, ballistics::leaves(at, dir, block));
+                }
+                End::Air => {
+                    last = ballistics::along(from, dir, left);
+                    break;
                 }
             }
-            End::Block { at, block } => {
-                let force = ballistics::damage(spec, distance(eye, at), false);
-                crate::base::shot(host, player, block, at, eye, force);
-                let state = level.block_state(host, block);
-                if let (Some(p), Some(state)) = (PARTICLES.get(), state) {
-                    let dust = ParticleOptions::simple(p.block);
-                    level.send_particles(host, &dust, Some(state), at, [0.05; 3], 0.1, chips);
-                }
-            }
-            End::Air => {}
+            left = spec.range - distance(eye, from);
+            force *= THROUGH;
         }
+        ends.push(last);
     }
+    streaks(host, level, player, spec, eye, &ends);
     for end in ends {
         pigeon::shot(host, level, eye, end);
         traps::shot(host, level, end, player.uuid());
     }
+    let kind = match spec.load {
+        Load::Piercing => PIERCING_TYPE,
+        _ => DAMAGE_TYPE,
+    };
     for (target, amount, head) in hurt {
-        wound(host, player, target, DAMAGE_TYPE, amount, head);
+        wound(host, player, target, kind, amount, head);
+        if spec.load == Load::Incendiary && target.fire_immune(host) == Some(false) {
+            target.set_remaining_fire_ticks(host, BURNS);
+        }
+    }
+}
+
+/// Tells those a bullet passes of it, and those who can see its trace.
+fn streaks(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    shooter: PlayerRef,
+    spec: &GunSpec,
+    eye: V3,
+    ends: &[V3],
+) {
+    // A shotgun's pellets fly together.
+    let (Some(end), Some(ch)) = (ends.first(), net::channels()) else {
+        return;
+    };
+    let far = distance(eye, *end);
+    if far < 1.0 {
+        return;
+    }
+    let dir: V3 = std::array::from_fn(|i| (end[i] - eye[i]) / far);
+    let glows = spec.load == Load::Tracer;
+    for other in level.online_players(host).unwrap_or_default() {
+        let mine = other == shooter;
+        let Some(at) = other.entity().eye_position(host) else {
+            continue;
+        };
+        let near = ballistics::passes(eye, dir, far, at);
+        if near > if glows { TRACE_SEEN } else { HEARD } || (mine && !glows) {
+            continue;
+        }
+        let streak = Streak {
+            x: eye[0],
+            y: eye[1],
+            z: eye[2],
+            dx: dir[0] as f32,
+            dy: dir[1] as f32,
+            dz: dir[2] as f32,
+            far: far as f32,
+            glows,
+            mine,
+        };
+        let _ = ch.streak.send(host, other, &streak);
+    }
+}
+
+/// Unloads the gun and begins to load the next kind of round that the player has.
+pub fn swap(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
+    let Some(Held {
+        slot: at,
+        mut stack,
+        gun,
+        spec,
+    }) = held(host, player)
+    else {
+        return;
+    };
+    let free = with_hands(player, Some((at, &spec)), |hands, _, now| hands.free(now));
+    if at != u32::from(slot) || !free {
+        return;
+    }
+    let carries = |l: Load| {
+        gun.rounds_of(l)
+            .is_some_and(|item| ammo(host, player, item) > 0)
+    };
+    let Some(next) = spec.load.next(carries) else {
+        return;
+    };
+    let rounds = items::rounds(&stack, &spec);
+    items::set_load(&mut stack, next);
+    if !put(host, player, at, Some(stack)) {
+        return;
+    }
+    if player.is_creative(host) != Some(true)
+        && let Some(item) = gun.rounds_of(spec.load)
+    {
+        bench::give(host, player, item, rounds, 64);
+    }
+    reload(host, player, &Reload { slot, start: true });
+}
+
+// ---------------------------------------------------------------- lying down
+
+/// Whether they lie on the ground, or crawl.
+pub fn lies(host: &dyn mod_api::Host, e: EntityRef) -> bool {
+    e.pose(host) == Some("swimming") && e.is_in_water(host) == Some(false)
+}
+
+fn can_lie(host: &dyn ServerHost, player: PlayerRef) -> bool {
+    let e = player.entity();
+    let alive = LivingRef::new(e).health(host).is_some_and(|h| h > 0.0);
+    alive
+        && player.is_spectator(host) == Some(false)
+        && e.is_in_water(host) == Some(false)
+        && e.vehicle(host).is_none()
+        && !matches!(e.pose(host), Some("sleeping" | "fall_flying"))
+}
+
+/// Whether one who lies can stand up here.
+fn has_room(host: &dyn ServerHost, player: PlayerRef) -> bool {
+    let (Some(level), Some([x, y, z])) = (player.level(host), player.entity().position(host))
+    else {
+        return true;
+    };
+    // As when crouching: the game lets one stoop where standing does not fit.
+    let room = [x - 0.29, y + 0.1, z - 0.29, x + 0.29, y + 1.5, z + 0.29];
+    level.has_collisions(host, room) != Some(true)
+}
+
+pub fn lie(host: &mut dyn ServerHost, player: PlayerRef, down: bool) {
+    let id = player.uuid();
+    if down && can_lie(host, player) {
+        if player.entity().set_pose(host, Pose::Swimming, true) {
+            state().lying.insert(id);
+            say_lies(host, player, true);
+            smaller(host, player, true);
+        }
+    } else if (!can_lie(host, player) || has_room(host, player)) && state().lying.remove(&id) {
+        player.entity().set_pose(host, Pose::Standing, false);
+        say_lies(host, player, false);
+        smaller(host, player, false);
+    }
+}
+
+/// A client asks for its player's size again only when their scale changes. This is too little to be
+/// seen.
+fn smaller(host: &mut dyn ServerHost, player: PlayerRef, on: bool) {
+    let Ok(id) = Identifier::parse(&format!("{}:lies", crate::ID)) else {
+        return;
+    };
+    let living = LivingRef::new(player.entity());
+    if on {
+        let by = AttributeModifier::new(id, -0.001, AttributeOperation::AddValue);
+        living.replace_attribute_modifier(host, SCALE, by, ModifierLifetime::Transient);
+    } else {
+        living.remove_attribute_modifier(host, SCALE, &id);
+    }
+}
+
+fn say_lies(host: &mut dyn ServerHost, player: PlayerRef, down: bool) {
+    let (Some(ch), Some(level)) = (net::channels(), player.level(host)) else {
+        return;
+    };
+    let who = player.entity().id();
+    for other in level.online_players(host).unwrap_or_default() {
+        let _ = ch.lies.send(
+            host,
+            other,
+            &net::Lies {
+                who: who as i32,
+                down,
+            },
+        );
+    }
+}
+
+fn tick_lying(host: &mut dyn ServerHost) {
+    let all: Vec<u128> = state().lying.iter().copied().collect();
+    for id in all {
+        match host.player(id) {
+            Some(player) if can_lie(host, player) => {
+                // For those who came near since.
+                if state().now % 40 == 0 {
+                    say_lies(host, player, true);
+                }
+            }
+            Some(player) => lie(host, player, false),
+            None => {
+                state().lying.remove(&id);
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- lamps
+
+/// Lights what the lamps under the barrels point at. A lamp is dark while its owner sneaks.
+fn tick_lamps(host: &mut dyn ServerHost) {
+    let mut lit = HashMap::new();
+    for player in host.players().server_players() {
+        let on = held(host, player).is_some_and(|h| h.spec.lamp);
+        let e = player.entity();
+        if !on || e.is_crouching(host) == Some(true) {
+            continue;
+        }
+        if let (Some(level), Some(eye), Some([yaw, pitch])) =
+            (player.level(host), e.eye_position(host), e.rotation(host))
+        {
+            let look = ballistics::look(f64::from(yaw), f64::from(pitch));
+            let cells = base::beam(host, level, eye, look, LAMP_SHINES);
+            lit.insert(player.uuid(), (level, cells));
+        }
+    }
+    let old = std::mem::replace(&mut state().lamps, lit.clone());
+    for (id, (level, cells)) in &old {
+        if lit.get(id).is_none_or(|(l, _)| l != level) {
+            thrown::shine(host, *level, cells.clone(), &[]);
+        }
+    }
+    for (id, (level, cells)) in lit {
+        let before = old.get(&id).filter(|(l, _)| *l == level);
+        let before = before.map_or(Vec::new(), |(_, c)| c.clone());
+        if before != cells {
+            thrown::shine(host, level, before, &cells);
+        }
     }
 }
 
@@ -270,7 +546,7 @@ pub fn stab(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
         Some(player),
     );
     let dir = ballistics::scatter(f64::from(yaw), f64::from(pitch), 0.0, 0.0, 0.0);
-    if let End::Body { target, .. } = trace(host, level, player, eye, dir, STAB_REACH) {
+    if let End::Body { target, .. } = trace(host, level, player, eye, dir, STAB_REACH, None) {
         let charge = entity.is_sprinting(host) == Some(true);
         let amount = h.spec.stab * if charge { CHARGE } else { 1.0 };
         wound(
@@ -291,6 +567,7 @@ fn stance(host: &dyn ServerHost, e: EntityRef, aiming: bool) -> Stance {
         moving: v[0] * v[0] + v[2] * v[2] > 0.0025,
         airborne: e.on_ground(host) == Some(false) && e.vehicle(host).is_none(),
         crouching: e.is_crouching(host) == Some(true),
+        lying: lies(host, e),
     }
 }
 
@@ -315,6 +592,7 @@ fn trace(
     eye: V3,
     dir: V3,
     range: f64,
+    through: Option<EntityRef>,
 ) -> End {
     let mount = shooter.entity().vehicle(host);
     let mut done = 0.0;
@@ -332,7 +610,7 @@ fn trace(
         for hit in hits {
             let e = hit.entity;
             let alive = LivingRef::new(e).health(host).is_some_and(|h| h > 0.0);
-            if !alive || Some(e) == mount {
+            if !alive || Some(e) == mount || Some(e) == through {
                 continue;
             }
             let head = match (e.bounding_box(host), e.eye_position(host)) {
@@ -376,7 +654,7 @@ pub fn reload(host: &mut dyn ServerHost, player: PlayerRef, ask: &Reload) {
     }
     let rounds = items::rounds(&stack, &spec);
     let available = if ask.start {
-        ammo(host, player, gun)
+        carried(host, player, gun, &spec)
     } else {
         0
     };
@@ -397,17 +675,23 @@ pub fn reload(host: &mut dyn ServerHost, player: PlayerRef, ask: &Reload) {
     }
 }
 
-/// The rounds the player carries for the gun. In creative they never run out.
-fn ammo(host: &dyn ServerHost, player: PlayerRef, gun: &Gun) -> u32 {
+/// The rounds of the kind the gun is loaded with.
+fn carried(host: &dyn ServerHost, player: PlayerRef, gun: &Gun, spec: &GunSpec) -> u32 {
+    gun.rounds_of(spec.load)
+        .map_or(0, |item| ammo(host, player, item))
+}
+
+/// How many of these the player carries. In creative they never run out.
+fn ammo(host: &dyn ServerHost, player: PlayerRef, item: ItemKey) -> u32 {
     if player.is_creative(host) == Some(true) {
         return u32::MAX;
     }
     let slots = player.inventory_slots(host).unwrap_or_default();
-    let ours = slots.iter().filter(|(_, s)| s.item() == gun.ammo);
+    let ours = slots.iter().filter(|(_, s)| s.item() == item);
     ours.map(|(_, s)| s.count()).sum()
 }
 
-fn take_ammo(host: &mut dyn ServerHost, player: PlayerRef, gun: &Gun, mut count: u32) {
+fn take_ammo(host: &mut dyn ServerHost, player: PlayerRef, item: ItemKey, mut count: u32) {
     if player.is_creative(host) == Some(true) {
         return;
     }
@@ -415,7 +699,7 @@ fn take_ammo(host: &mut dyn ServerHost, player: PlayerRef, gun: &Gun, mut count:
         if count == 0 {
             return;
         }
-        if stack.item() == gun.ammo {
+        if stack.item() == item {
             let n = stack.count().min(count);
             if put(host, player, slot, stack.shrink(n)) {
                 count -= n;
@@ -454,6 +738,10 @@ pub fn tick(host: &mut dyn ServerHost) {
         let due: Vec<_> = st.later.extract_if(.., |(at, ..)| *at <= now).collect();
         (reloading, due)
     };
+    tick_lying(host);
+    if state().now % LAMP_LOOK == 0 {
+        tick_lamps(host);
+    }
     for (_, id, sound) in due {
         if let Some(player) = host.player(id) {
             play_near(host, player, &sound, Some(player));
@@ -479,7 +767,7 @@ fn tick_reload(host: &mut dyn ServerHost, player: PlayerRef) {
         return done(host, player);
     };
     let rounds = items::rounds(&stack, &spec);
-    let available = ammo(host, player, gun);
+    let available = carried(host, player, gun, &spec);
     let (steps, dropped) = with_hands(player, Some((slot, &spec)), |hands, _, now| {
         // Another gun was taken in hand since the last tick.
         let dropped = !hands.reloading();
@@ -491,8 +779,11 @@ fn tick_reload(host: &mut dyn ServerHost, player: PlayerRef) {
     for step in steps {
         if let Step::Loaded(n) = step {
             items::set_rounds(&mut stack, rounds + n);
-            if put(host, player, slot, Some(stack.clone())) {
-                take_ammo(host, player, gun, n);
+            let item = gun.rounds_of(spec.load);
+            if put(host, player, slot, Some(stack.clone()))
+                && let Some(item) = item
+            {
+                take_ammo(host, player, item, n);
             }
         }
         tell(host, player, gun, &spec, step);
@@ -562,6 +853,13 @@ pub fn logged_out(player: u128) {
     let mut st = state();
     st.players.remove(&player);
     st.dry.remove(&player);
+    st.lying.remove(&player);
+}
+
+pub fn stop() {
+    let mut st = state();
+    st.lamps.clear();
+    st.lying.clear();
 }
 
 #[cfg(test)]

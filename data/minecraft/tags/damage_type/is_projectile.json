@@ -3,6 +3,10 @@
     {
       "id": "trenchline:bullet",
       "required": false
+    },
+    {
+      "id": "trenchline:piercing_bullet",
+      "required": false
     }
   ]
 }

@@ -264,6 +264,9 @@ RIFLE = {
     "rail": (0.95, 1.6),
     "lug": -1.0,
     "well": (-1.2, 1.7),
+    # What hangs below the barrel, and the middle of the butt.
+    "under": (-1.30, -4.2),
+    "butt": (-2.96, 17.8),
     # Where the empty cases leave, and how fast; the depth a pan turns at; the hinge of a barrel that
     # tips down, with its degrees; and the joints of a toggle. See Geometry in src/engine/spec.rs.
     "port": (0.45, 0.45, 3.2),
