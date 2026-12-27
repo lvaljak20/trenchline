@@ -96,6 +96,7 @@ pub fn pointed_at(host: &dyn ClientHost) -> bool {
         || block == c.bench
         || crate::artillery::is_piece(block)
         || crate::traps::is_wire(block)
+        || crate::base::is_used(block)
 }
 
 pub fn ask_open(m: &Open) {

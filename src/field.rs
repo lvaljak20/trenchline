@@ -165,6 +165,11 @@ pub fn register(r: &mut dyn Registrar) {
             damage: 1.5,
         },
     );
+    for (id, hold, damage) in [("concertina_wire", 0.15, 2.0), ("low_wire", 0.35, 1.0)] {
+        let block = r.block_key(&ours(id));
+        let hold = [hold, 0.5, hold];
+        r.block_part(block, Wire { hold, damage });
+    }
     let rest = r.block_key(&ours("knife_rest"));
     r.block_part(
         rest,

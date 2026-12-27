@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/rifle_rack"
+    },
+    "facing=east": {
+      "model": "trenchline:block/rifle_rack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/rifle_rack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/rifle_rack",
+      "y": 270
+    }
+  }
+}

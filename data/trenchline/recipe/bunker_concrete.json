@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "AVA",
+    "SIS",
+    "AVA"
+  ],
+  "key": {
+    "A": "minecraft:cobblestone",
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:sand",
+    "V": "minecraft:gravel"
+  },
+  "result": {
+    "id": "trenchline:bunker_concrete",
+    "count": 8
+  }
+}

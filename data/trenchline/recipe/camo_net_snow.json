@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "TWT",
+    "WTW",
+    "TWT"
+  ],
+  "key": {
+    "T": "minecraft:string",
+    "W": "minecraft:snowball"
+  },
+  "result": {
+    "id": "trenchline:camo_net_snow",
+    "count": 6
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/ammo_shelf"
+    },
+    "facing=east": {
+      "model": "trenchline:block/ammo_shelf",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/ammo_shelf",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/ammo_shelf",
+      "y": 270
+    }
+  }
+}

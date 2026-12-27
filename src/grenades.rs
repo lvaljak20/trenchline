@@ -272,6 +272,18 @@ pub static NOTED: &[&str] = &[
     "dynamite",
     "satchel_charge",
     "trip_wire",
+    "gun_rack",
+    "rifle_rack",
+    "pistol_stand",
+    "helmet_stand",
+    "uniform_stand",
+    "ammo_shelf",
+    "searchlight",
+    "siren",
+    "gas_bell",
+    "shooting_target",
+    "ammo_crate",
+    "firestep",
 ];
 
 /// What is worn on the body and legs, and has raised parts.

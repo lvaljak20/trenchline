@@ -1,6 +1,7 @@
 //! The client's side: the trigger, aiming, recoil and what is on the screen. It shows a shot at once
 //! and asks the server for it; the rounds in the item, which the server writes, are the truth.
 
+pub mod base;
 pub mod bench;
 pub mod guns;
 pub mod hand;

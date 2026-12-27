@@ -42,6 +42,18 @@
       }
     ]
   },
+  "base.siren": {
+    "subtitle": "subtitles.trenchline.siren",
+    "sounds": [
+      "trenchline:base/siren"
+    ]
+  },
+  "base.bell": {
+    "subtitle": "subtitles.trenchline.bell",
+    "sounds": [
+      "trenchline:base/bell"
+    ]
+  },
   "kit.whistle": {
     "subtitle": "subtitles.trenchline.whistle",
     "sounds": [

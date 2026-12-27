@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/bunker_slit"
+    },
+    "facing=east": {
+      "model": "trenchline:block/bunker_slit",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/bunker_slit",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/bunker_slit",
+      "y": 270
+    }
+  }
+}

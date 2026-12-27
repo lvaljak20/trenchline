@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PYP",
+    "PYP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "Y": "#minecraft:wooden_slabs"
+  },
+  "result": {
+    "id": "trenchline:ammo_shelf",
+    "count": 1
+  }
+}

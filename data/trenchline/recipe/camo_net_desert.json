@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "TDT",
+    "DTD",
+    "TDT"
+  ],
+  "key": {
+    "D": "minecraft:sand",
+    "T": "minecraft:string"
+  },
+  "result": {
+    "id": "trenchline:camo_net_desert",
+    "count": 6
+  }
+}

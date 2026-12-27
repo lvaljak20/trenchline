@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "K K",
+    "NIN"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "K": "minecraft:stick",
+    "N": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "trenchline:low_wire",
+    "count": 4
+  }
+}

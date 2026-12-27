@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "KKK",
+    "KcK",
+    "K K"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "c": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "trenchline:gas_bell",
+    "count": 1
+  }
+}

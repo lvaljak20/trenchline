@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/siren"
+    },
+    "facing=east": {
+      "model": "trenchline:block/siren",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/siren",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/siren",
+      "y": 270
+    }
+  }
+}

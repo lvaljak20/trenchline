@@ -914,30 +914,32 @@ fn places_for_light(host: &dyn ServerHost, f: &Burning, at: V3) -> Vec<Cell> {
     out
 }
 
+fn show_lights(host: &mut dyn ServerHost, f: &mut Burning, lights: Vec<Cell>) {
+    let old = std::mem::replace(&mut f.lights, lights);
+    shine(host, f.level, old, &f.lights);
+}
+
 /// Shows the players near by lights in these places, and the real blocks where lights were.
 ///
 /// Only their screens change. The world never holds these lights, so none can be left behind in it.
-fn show_lights(host: &mut dyn ServerHost, f: &mut Burning, lights: Vec<Cell>) {
+pub fn shine(host: &mut dyn ServerHost, level: LevelRef, old: Vec<Cell>, lights: &[Cell]) {
     let Some(light) = host.block_state_id("minecraft:light[level=15]") else {
         return;
     };
-    let old = std::mem::replace(&mut f.lights, lights);
     let gone: Vec<(Cell, BlockState)> = old
         .into_iter()
-        .filter(|p| !f.lights.contains(p))
-        .filter_map(|p| Some((p, f.level.block_state(host, p)?)))
+        .filter(|p| !lights.contains(p))
+        .filter_map(|p| Some((p, level.block_state(host, p)?)))
         .collect();
-    let centre = f.entity.position(host);
-    for player in f.level.online_players(host).unwrap_or_default() {
+    for player in level.online_players(host).unwrap_or_default() {
         for (pos, real) in &gone {
             let _ = player.show_block(host, *pos, *real);
         }
-        let near = centre.is_some_and(|c| {
-            let far = player.entity().distance_to_sqr(host, c);
-            far.is_some_and(|d| d < LIGHT_SEEN * LIGHT_SEEN)
-        });
-        if near {
-            for pos in &f.lights {
+        for pos in lights {
+            let far = player
+                .entity()
+                .distance_to_sqr(host, pos.map(|v| f64::from(v) + 0.5));
+            if far.is_some_and(|d| d < LIGHT_SEEN * LIGHT_SEEN) {
                 let _ = player.show_block(host, *pos, light);
             }
         }

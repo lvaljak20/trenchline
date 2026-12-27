@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "P",
+    "K",
+    "Y"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "P": "#minecraft:planks",
+    "Y": "#minecraft:wooden_slabs"
+  },
+  "result": {
+    "id": "trenchline:helmet_stand",
+    "count": 1
+  }
+}

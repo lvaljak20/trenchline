@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "KKK",
+    "K K",
+    "PPP"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "trenchline:rifle_rack",
+    "count": 1
+  }
+}

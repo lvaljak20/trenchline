@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/shooting_target"
+    },
+    "facing=east": {
+      "model": "trenchline:block/shooting_target",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/shooting_target",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/shooting_target",
+      "y": 270
+    }
+  }
+}

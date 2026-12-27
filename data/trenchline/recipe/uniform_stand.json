@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "KPK",
+    " P ",
+    "K K"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "trenchline:uniform_stand",
+    "count": 1
+  }
+}

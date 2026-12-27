@@ -1,0 +1,22 @@
+{
+  "template": "minecraft:cartography_table",
+  "properties": {
+    "hardness": 1.5,
+    "explosion_resistance": 3.0,
+    "sounds": "minecraft:oak_planks",
+    "requires_tool": false,
+    "occludes": false
+  },
+  "shapes": {
+    "default": [
+      [
+        0.03,
+        0,
+        0.03,
+        0.97,
+        0.86,
+        0.97
+      ]
+    ]
+  }
+}

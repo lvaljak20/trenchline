@@ -6,12 +6,13 @@ import zlib
 import numpy as np
 from PIL import Image
 
+import base
 import cloth
 import flags
 import traps
 
 MOD = "trenchline"
-MORE = (traps,)  # what these add is written with the rest
+MORE = (traps, base)  # what these add is written with the rest
 SIDES = {"north": 0, "east": 90, "south": 180, "west": 270}
 FLAGS = {
     "britain": "British", "france": "French", "russia": "Russian", "united_states": "American",
@@ -377,8 +378,8 @@ for more in MORE:
     RECIPES |= more.RECIPES
     LOOT |= more.LOOT
     NOTES |= more.NOTES
-SHOWN = {n: n for n in BLOCKS} | SHOWN
-WALKED_INTO = {"knife_rest", *traps.BLOCKS}
+SHOWN = {n: n for n in BLOCKS} | SHOWN | base.SHOWN
+WALKED_INTO = {"knife_rest", *traps.BLOCKS, *base.WALKED_INTO}
 
 
 def write(root, write_json, lang):
@@ -388,6 +389,7 @@ def write(root, write_json, lang):
     folder.mkdir(parents=True, exist_ok=True)
     for name, a in textures().items():
         picture(a).save(folder / f"{name}.png")
+    Image.fromarray(base.wooden_skin()).save(assets / "textures/entity/uniform_stand.png")
     for land in FLAGS:
         whole = flags.draw(land)
         picture(whole[:, :64]).save(folder / f"flag_{land}.png")
@@ -433,7 +435,7 @@ def write(root, write_json, lang):
         write_json(data / f"recipe/{name}.json", {"type": "minecraft:crafting_shaped", "category": "building", "pattern": pattern, "key": keys, "result": {"id": f"{MOD}:{name}", "count": count}})
     tag = lambda path, names: write_json(root / f"data/minecraft/tags/block/{path}.json", {"values": [{"id": f"{MOD}:{n}", "required": False} for n in names]})
     tag("mineable/shovel", ["sandbags", "sandbag_slab", "sandbag_wall"])
-    tag("mineable/pickaxe", ["corrugated_iron", "corrugated_iron_slab", "barbed_wire", "wire_fence"])
+    tag("mineable/pickaxe", ["corrugated_iron", "corrugated_iron_slab", "barbed_wire", "wire_fence", *(n for n, b in base.BLOCKS.items() if b[4] in (METAL, base.STONE, "minecraft:iron_bars"))])
     tag("walls", ["sandbag_wall"]), tag("wooden_fences", ["wattle_fence"]), tag("climbable", ["trench_ladder"])
     return [n for n, b in BLOCKS.items() if b[4] == WOOD]
 

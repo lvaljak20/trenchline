@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/uniform_stand"
+    },
+    "facing=east": {
+      "model": "trenchline:block/uniform_stand",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/uniform_stand",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/uniform_stand",
+      "y": 270
+    }
+  }
+}

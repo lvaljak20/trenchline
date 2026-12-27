@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "www",
+    "KTK"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "T": "minecraft:string",
+    "w": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "trenchline:field_bed",
+    "count": 1
+  }
+}

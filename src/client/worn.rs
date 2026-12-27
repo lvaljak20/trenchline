@@ -33,7 +33,8 @@ const PARTS: [(&str, HumanoidPart); 5] = [
     ("left_leg", HumanoidPart::LeftLeg),
 ];
 /// Whom clothes are drawn on besides players.
-const OTHERS: [&str; 3] = [
+const OTHERS: [&str; 4] = [
+    "minecraft:mannequin",
     "minecraft:armor_stand",
     "minecraft:zombie",
     "minecraft:skeleton",

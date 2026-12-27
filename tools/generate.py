@@ -650,6 +650,16 @@ def flat_item(name, picture):
 
 
 MESSAGES = {
+    "target_hit": "%s  ·  %s m  ·  %s damage",
+    "ring_gold": "Bullseye!", "ring_red": "Red", "ring_blue": "Blue", "ring_black": "Black", "ring_white": "White", "ring_none": "Edge",
+    "rack_guns": "Only guns go here.",
+    "rack_pistols": "Only pistols go here.",
+    "rack_hats": "Only helmets and caps go here.",
+    "rack_full": "It is full.",
+    "crate_gave": "Ammo crate: %s × %s",
+    "light_off": "Searchlight out",
+    "light_held": "It turns with your eyes. Sneak to let go.",
+    "light_left": "Searchlight left as it is",
     "charge_linked": "Charge linked. %s on this Blasting Machine.",
     "charge_unlinked": "Charge taken off. %s on this Blasting Machine.",
     "charge_full": "This Blasting Machine already has %s charges.",
@@ -701,6 +711,8 @@ def gear_window(item, gear, lang):
         f"message.{MOD}.tag_fell": "Fell in the field",
         f"message.{MOD}.over_the_top": "Over the top!",
         f"subtitles.{MOD}.whistle": "Whistle blows",
+        f"subtitles.{MOD}.siren": "Siren howls",
+        f"subtitles.{MOD}.bell": "Gas bell rings",
         f"subtitles.{MOD}.canopy": "Parachute opens",
     }
 
@@ -1047,6 +1059,8 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
     events = {
         **{f"artillery.fire_{k}": ([(sounds.files(f)[0], p)], f"subtitles.{MOD}.artillery.fire") for k, f, p in (("small", "fire_cannon", 1.5), ("field", "fire_cannon", 1.0), ("mortar", "fire_mortar", 1.0), ("heavy", "fire_cannon", 0.7))},
         "artillery.load": ([(f, 0.7) for f in sounds.files("bolt_bolt_close")], f"subtitles.{MOD}.artillery.load"),
+        "base.siren": ([("base/siren", 1.0)], f"subtitles.{MOD}.siren"),
+        "base.bell": ([("base/bell", 1.0)], f"subtitles.{MOD}.bell"),
         "kit.whistle": ([("kit/whistle", 1.0)], f"subtitles.{MOD}.whistle"),
         "kit.canopy": ([("kit/canopy", 1.0)], f"subtitles.{MOD}.canopy"),
         "gun.dry_fire": ([("gun/dry_fire", 1.0)], f"subtitles.{MOD}.gun.dry_fire"),

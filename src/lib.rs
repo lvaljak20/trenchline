@@ -5,6 +5,7 @@
 
 mod artillery;
 mod attachments;
+mod base;
 mod bench;
 mod client;
 mod config;
@@ -56,6 +57,7 @@ impl Hooks for Mod {
         skis::register(r);
         traps::register(r);
         kit::register(r);
+        base::register(r);
         bench::register(r);
         client::register(r);
         net::register(r);
@@ -70,6 +72,7 @@ impl Hooks for Mod {
             skis::tick(host);
             traps::tick(host);
             kit::tick(host);
+            base::tick(host);
         }
     }
 
@@ -88,6 +91,7 @@ impl Hooks for Mod {
         artillery::stop();
         skis::stop();
         traps::stop();
+        base::stop();
         kit::stop();
     }
 
@@ -148,6 +152,17 @@ impl Hooks for Mod {
             let giver = host.players().acting_player()?;
             return kit::award(host, giver, event);
         }
+        if event.kind == "minecraft:mannequin" {
+            let first = event.hand == mod_api::Hand::Main;
+            // Only the server knows whether it is one of ours.
+            let HostSide::Server(host) = host else {
+                return None;
+            };
+            let stand = host.entity(event.entity as u32);
+            let stand = stand.filter(|e| first && base::is_stand(host, *e))?;
+            let player = host.players().acting_player()?;
+            return base::dress(host, player, stand);
+        }
         if event.kind != skis::SKIS {
             return None;
         }
@@ -160,6 +175,14 @@ impl Hooks for Mod {
     }
 
     fn attack_entity(&self, host: &mut dyn ServerHost, event: &mut AttackEntityEvent<'_>) -> Flow {
+        let hit = host.entity(event.entity as u32);
+        if let Some(stand) = hit.filter(|e| base::is_stand(host, *e)) {
+            if let Some(player) = host.players().acting_player() {
+                base::knock(host, player, stand);
+            }
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
         if event.kind != skis::SKIS {
             return Flow::Continue;
         }
@@ -273,6 +296,14 @@ impl Hooks for Mod {
         event.swing_hand = false;
         event.cancelled = true;
         Flow::Cancel
+    }
+
+    fn right_click_block(
+        &self,
+        host: HostSide,
+        event: &mut mod_api::RightClickBlockEvent<'_>,
+    ) -> Flow {
+        base::clicked(host, event)
     }
 
     fn compute_fov(&self, _: &dyn ClientHost, event: &mut ComputeFovEvent) {

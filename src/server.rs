@@ -204,6 +204,8 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
                 }
             }
             End::Block { at, block } => {
+                let force = ballistics::damage(spec, distance(eye, at), false);
+                crate::base::shot(host, player, block, at, eye, force);
                 let state = level.block_state(host, block);
                 if let (Some(p), Some(state)) = (PARTICLES.get(), state) {
                     let dust = ParticleOptions::simple(p.block);

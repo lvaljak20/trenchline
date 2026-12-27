@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "TdT",
+    "dTd",
+    "TdT"
+  ],
+  "key": {
+    "T": "minecraft:string",
+    "d": "minecraft:green_dye"
+  },
+  "result": {
+    "id": "trenchline:camo_net",
+    "count": 6
+  }
+}

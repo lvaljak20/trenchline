@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "III",
+    "ROR",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "O": "minecraft:note_block",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "trenchline:siren",
+    "count": 1
+  }
+}

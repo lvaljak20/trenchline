@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "trenchline:block/trench_lantern"
+    },
+    "hanging=true": {
+      "model": "trenchline:block/trench_lantern_hanging"
+    }
+  }
+}

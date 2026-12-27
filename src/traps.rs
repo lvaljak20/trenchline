@@ -988,7 +988,13 @@ pub fn register(r: &mut dyn Registrar) {
     let ours = |path: &str| format!("{ID}:{path}");
     let traps: Vec<BlockKey> = TRAPS.iter().map(|(id, _)| r.block_key(&ours(id))).collect();
     let items = TRAPS.iter().map(|(id, _)| r.item_key(&ours(id))).collect();
-    let wires = ["barbed_wire", "wire_fence", "knife_rest"];
+    let wires = [
+        "barbed_wire",
+        "wire_fence",
+        "knife_rest",
+        "concertina_wire",
+        "low_wire",
+    ];
     let wires = wires.map(|id| (r.block_key(&ours(id)), r.item_key(&ours(id))));
     let shut = r.block_key(&ours("bear_trap_shut"));
     let keys = Keys {

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "trenchline:block/trench_boards",
+    "top": "trenchline:block/timber",
+    "side": "trenchline:block/trench_boards",
+    "particle": "trenchline:block/timber"
+  }
+}

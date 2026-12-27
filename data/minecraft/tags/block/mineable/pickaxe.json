@@ -17,6 +17,46 @@
       "required": false
     },
     {
+      "id": "trenchline:trench_lantern",
+      "required": false
+    },
+    {
+      "id": "trenchline:searchlight",
+      "required": false
+    },
+    {
+      "id": "trenchline:siren",
+      "required": false
+    },
+    {
+      "id": "trenchline:gas_bell",
+      "required": false
+    },
+    {
+      "id": "trenchline:bunker_concrete",
+      "required": false
+    },
+    {
+      "id": "trenchline:bunker_slit",
+      "required": false
+    },
+    {
+      "id": "trenchline:tank_trap",
+      "required": false
+    },
+    {
+      "id": "trenchline:dragons_tooth",
+      "required": false
+    },
+    {
+      "id": "trenchline:concertina_wire",
+      "required": false
+    },
+    {
+      "id": "trenchline:low_wire",
+      "required": false
+    },
+    {
       "id": "trenchline:french_75",
       "required": false
     },

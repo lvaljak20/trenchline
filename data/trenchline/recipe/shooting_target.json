@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "www",
+    "wGw",
+    "K K"
+  ],
+  "key": {
+    "G": "minecraft:hay_block",
+    "K": "minecraft:stick",
+    "w": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "trenchline:shooting_target",
+    "count": 1
+  }
+}

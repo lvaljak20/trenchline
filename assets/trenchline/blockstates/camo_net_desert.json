@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/camo_net_desert"
+    },
+    "facing=east": {
+      "model": "trenchline:block/camo_net_desert",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/camo_net_desert",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/camo_net_desert",
+      "y": 270
+    }
+  }
+}

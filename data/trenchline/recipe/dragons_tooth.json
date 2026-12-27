@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " A ",
+    "AIA",
+    "AVA"
+  ],
+  "key": {
+    "A": "minecraft:cobblestone",
+    "I": "minecraft:iron_ingot",
+    "V": "minecraft:gravel"
+  },
+  "result": {
+    "id": "trenchline:dragons_tooth",
+    "count": 3
+  }
+}

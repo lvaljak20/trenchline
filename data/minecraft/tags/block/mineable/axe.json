@@ -25,6 +25,16 @@
     "trenchline:trip_wire",
     "trenchline:trip_wire_grenade",
     "trenchline:trip_wire_flare",
-    "trenchline:trip_wire_bell"
+    "trenchline:trip_wire_bell",
+    "trenchline:gun_rack",
+    "trenchline:rifle_rack",
+    "trenchline:pistol_stand",
+    "trenchline:helmet_stand",
+    "trenchline:uniform_stand",
+    "trenchline:ammo_shelf",
+    "trenchline:field_bed",
+    "trenchline:map_table",
+    "trenchline:firestep",
+    "trenchline:shooting_target"
   ]
 }

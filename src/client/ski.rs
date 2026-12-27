@@ -40,6 +40,7 @@ const FOOT: f32 = 1.9;
 
 struct Keys {
     skis: EntityTypeKey,
+    figure: EntityTypeKey,
     pole: ItemKey,
     snow: [BlockKey; 7],
 }
@@ -71,6 +72,7 @@ fn state() -> MutexGuard<'static, State> {
 pub fn register(r: &mut dyn Registrar) {
     let _ = KEYS.set(Keys {
         skis: r.entity_type_key(SKIS),
+        figure: r.entity_type_key("minecraft:mannequin"),
         pole: r.item_key(&format!("{ID}:ski_pole")),
         snow: SNOW.map(|id| r.block_key(id)),
     });
@@ -198,13 +200,13 @@ pub fn steer(host: &mut dyn ClientHost, clock: u64) {
     }
 }
 
-/// Whether the player points at skis that stand there. A gun must not keep them from getting on.
+/// Whether the player points at skis or a uniform stand. A gun must not keep them from using it.
 pub fn pointed_at(host: &dyn ClientHost) -> bool {
     let Some(CrosshairTarget::Entity { entity, .. }) = host.crosshair_target() else {
         return false;
     };
     KEYS.get()
-        .is_some_and(|k| entity.kind(host) == Some(k.skis))
+        .is_some_and(|k| [k.skis, k.figure].map(Some).contains(&entity.kind(host)))
 }
 
 /// Draws both skis, in the frame of a model that stands: +y down, the front to -z, and the origin
