@@ -92,7 +92,10 @@ pub fn pointed_at(host: &dyn ClientHost) -> bool {
         return false;
     };
     let block = state.block();
-    block == c.station || block == c.bench || crate::artillery::is_piece(block)
+    block == c.station
+        || block == c.bench
+        || crate::artillery::is_piece(block)
+        || crate::traps::is_wire(block)
 }
 
 pub fn ask_open(m: &Open) {
@@ -566,6 +569,9 @@ fn changes(a: &Attachment, magazine: u32) -> Vec<(&'static str, String, bool)> {
             out.push((key, format!("{percent:+}%"), (percent > 0.0) == more));
         }
     }
+    if a.lobs {
+        out.push(("lobs", String::new(), true));
+    }
     if a.quiet {
         out.push(("quiet", String::new(), true));
     }
@@ -757,6 +763,7 @@ mod tests {
             "range",
             "reload",
             "quiet",
+            "lobs",
             "damage",
         ] {
             assert!(

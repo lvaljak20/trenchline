@@ -54,7 +54,10 @@ mod tests {
             assert_eq!(made(gun.ammo), 1, "{}", gun.ammo);
         }
         for id in NOTED {
-            assert_eq!(made(id), 1, "{id}");
+            // Blocks of the field are made at a crafting table.
+            let by_hand = format!("data/trenchline/recipe/{id}.json");
+            let by_hand = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(by_hand);
+            assert_eq!(made(id) + usize::from(by_hand.exists()), 1, "{id}");
         }
         for a in ATTACHMENTS {
             assert_eq!(made(a.id), 1, "{}", a.id);

@@ -65,6 +65,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/springfield_1903/suppressor"
               }
+            },
+            {
+              "when": "grenade_cup",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/springfield_1903/grenade_cup"
+              }
             }
           ],
           "fallback": {

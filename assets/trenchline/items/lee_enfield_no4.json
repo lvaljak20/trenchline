@@ -65,6 +65,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/lee_enfield_no4/suppressor"
               }
+            },
+            {
+              "when": "grenade_cup",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lee_enfield_no4/grenade_cup"
+              }
             }
           ],
           "fallback": {

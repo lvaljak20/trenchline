@@ -318,7 +318,7 @@ def rust_attachments(guns, attachments):
     ]
     f = lambda v: repr(float(v))
     some = lambda v: f"Some({v})" if v is not None else "None"
-    known = set("name slot categories guns_only guns_except note recipe zoom overlay stab quiet magazine".split())
+    known = set("name slot categories guns_only guns_except note recipe zoom overlay stab quiet magazine lobs".split())
     known |= {"aim_spread", "aim_seconds", "range", "recoil", "reload"}
     for name, a in attachments.items():
         assert set(a) <= known, set(a) - known
@@ -339,6 +339,7 @@ def rust_attachments(guns, attachments):
         reload: {f(a.get('reload', 1))},
         quiet: {str(a.get('quiet', False)).lower()},
         stab: {f(a.get('stab', 0))},
+        lobs: {str(a.get('lobs', False)).lower()},
     }},""")
     return "\n".join(out + ["];", ""])
 
@@ -355,15 +356,15 @@ def rust_grenades(grenades, gear):
     ]
     f = lambda v: repr(float(v))
     for name, g in grenades.items():
-        assert set(g) <= set("name note fuse impact speed blast cloud count recipe".split()), name
+        assert set(g) <= set("name note fuse impact speed blast cloud count recipe sticky rifle".split()), name
         if "blast" in g:
             effect = f"Effect::Blast {{ damage: {f(g['blast'][0])}, radius: {f(g['blast'][1])} }}"
         else:
             effect = f"Effect::Cloud(Kind::{rust_name(g['cloud'])})"
         impact = str(g.get("impact", False)).lower()
-        out.append(f'    Grenade {{ id: "{name}", effect: {effect}, fuse: {g["fuse"]}, impact: {impact}, speed: {f(g["speed"])} }},')
+        out.append(f'    Grenade {{ id: "{name}", effect: {effect}, fuse: {g["fuse"]}, impact: {impact}, speed: {f(g["speed"])}, sticky: {str("sticky" in g).lower()}, rifle: {str("rifle" in g).lower()} }},')
     clothes = json.dumps(list(raised()))
-    noted = json.dumps([*grenades, *gear, *PIECES])
+    noted = json.dumps([*grenades, *gear, *PIECES, *trench.NOTES])
     out += ["];", "", "/// The items that a line under their name explains.", f"pub static NOTED: &[&str] = &{noted};", ""]
     out += ["/// What is worn on the body and legs, and has raised parts.", f"pub static CLOTHES: &[&str] = &{clothes};", ""]
     return "\n".join(out)
@@ -507,6 +508,7 @@ def rust_weapons(guns, geometry):
     pings: {str("last" in g["sounds"]).lower()},
     {mechanism(g)}
     stab: 0.0,
+    lobs: false,
     geometry: {rust_geometry(geometry[g['id']])},
 }};
 """)
@@ -591,6 +593,12 @@ def flat_item(name, picture):
 
 
 MESSAGES = {
+    "charge_linked": "Charge linked. %s on this Blasting Machine.",
+    "charge_unlinked": "Charge taken off. %s on this Blasting Machine.",
+    "charge_full": "This Blasting Machine already has %s charges.",
+    "charge_none": "No linked charge is near enough.",
+    "trip_bell": "A trip wire's bell rings near by!",
+    "no_rifle_grenade": "You carry no rifle grenades.",
     "flag_raised": "%s raised: %s",
     "pigeon_home": "This pigeon now lives in this loft.",
     "pigeon_lost": "This pigeon has no home yet. Use it on a Pigeon Loft first.",
@@ -676,7 +684,7 @@ def outfit(models, grenades, gear, lang):
         },
     )
     lang[f"itemGroup.{MOD}.uniforms"] = "Trenchline: Uniforms"
-    field = [*trench.BLOCKS, *FIELD, *horses()]
+    field = [*(b for b in trench.BLOCKS if b in trench.RECIPES), *FIELD, *horses()]
     write_json(DATA / f"horizon/creative_tab/field.json", {"title": f"itemGroup.{MOD}.field", "icon": f"{MOD}:sandbags", "items": [f"{MOD}:{n}" for n in field]})
     lang[f"itemGroup.{MOD}.field"] = "Trenchline: Field"
     lang |= {f"message.{MOD}.{k}": v for k, v in MESSAGES.items()}
@@ -819,7 +827,7 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
         f"hud.{MOD}.no_ammo": "No ammo",
         **{f"stat.{MOD}.{k}": v for k, v in {
             "zoom": "Zoom", "magazine": "Magazine", "stab": "Stab damage", "aim_seconds": "Aim time", "aim_spread": "Aimed spread",
-            "recoil": "Recoil", "range": "Range", "reload": "Reload time", "quiet": "Quiet, no flash", "damage": "Damage",
+            "recoil": "Recoil", "range": "Range", "reload": "Reload time", "quiet": "Quiet, no flash", "lobs": "Fires rifle grenades", "damage": "Damage",
         }.items()},
         f"screen.{MOD}.empty_slot": "Empty",
         f"screen.{MOD}.fitted": "fitted",
@@ -831,6 +839,7 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
         f"tooltip.{MOD}.stab": "Bayonet: %s",
         f"key.{MOD}.reload": "Reload",
         f"key.{MOD}.stab": "Bayonet",
+        f"key.{MOD}.lob": "Rifle Grenade",
         f"key.categories.{MOD}": "Trenchline",
         f"death.attack.{MOD}.bullet": "%1$s was shot",
         f"death.attack.{MOD}.bullet.player": "%1$s was shot by %2$s",

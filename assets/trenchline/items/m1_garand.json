@@ -65,6 +65,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/m1_garand/suppressor"
               }
+            },
+            {
+              "when": "grenade_cup",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/m1_garand/grenade_cup"
+              }
             }
           ],
           "fallback": {

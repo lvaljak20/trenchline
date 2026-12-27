@@ -1,0 +1,237 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "trenchline:block/charge",
+    "dark": "trenchline:block/mine_dark",
+    "bag": "trenchline:block/canvas_bag",
+    "strap": "trenchline:block/timber",
+    "gold": "trenchline:block/bronze",
+    "particle": "trenchline:block/charge"
+  },
+  "elements": [
+    {
+      "from": [
+        2.6,
+        0,
+        4
+      ],
+      "to": [
+        13.4,
+        6.4,
+        12
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bag"
+        },
+        "up": {
+          "texture": "#bag"
+        },
+        "north": {
+          "texture": "#bag"
+        },
+        "south": {
+          "texture": "#bag"
+        },
+        "west": {
+          "texture": "#bag"
+        },
+        "east": {
+          "texture": "#bag"
+        }
+      }
+    },
+    {
+      "from": [
+        2.4,
+        4.2,
+        3.7
+      ],
+      "to": [
+        13.6,
+        6.8,
+        12.3
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bag"
+        },
+        "up": {
+          "texture": "#bag"
+        },
+        "north": {
+          "texture": "#bag"
+        },
+        "south": {
+          "texture": "#bag"
+        },
+        "west": {
+          "texture": "#bag"
+        },
+        "east": {
+          "texture": "#bag"
+        }
+      }
+    },
+    {
+      "from": [
+        4.4,
+        0,
+        3.6
+      ],
+      "to": [
+        5.6,
+        6.9,
+        12.4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#strap"
+        },
+        "up": {
+          "texture": "#strap"
+        },
+        "north": {
+          "texture": "#strap"
+        },
+        "south": {
+          "texture": "#strap"
+        },
+        "west": {
+          "texture": "#strap"
+        },
+        "east": {
+          "texture": "#strap"
+        }
+      }
+    },
+    {
+      "from": [
+        10.4,
+        0,
+        3.6
+      ],
+      "to": [
+        11.6,
+        6.9,
+        12.4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#strap"
+        },
+        "up": {
+          "texture": "#strap"
+        },
+        "north": {
+          "texture": "#strap"
+        },
+        "south": {
+          "texture": "#strap"
+        },
+        "west": {
+          "texture": "#strap"
+        },
+        "east": {
+          "texture": "#strap"
+        }
+      }
+    },
+    {
+      "from": [
+        4.6,
+        3.2,
+        3.3
+      ],
+      "to": [
+        5.4,
+        4.4,
+        3.7
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "from": [
+        10.6,
+        3.2,
+        3.3
+      ],
+      "to": [
+        11.4,
+        4.4,
+        3.7
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "from": [
+        7.8,
+        6.8,
+        7.8
+      ],
+      "to": [
+        8.2,
+        8.6,
+        8.2
+      ],
+      "faces": {
+        "down": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "north": {
+          "texture": "#dark"
+        },
+        "south": {
+          "texture": "#dark"
+        },
+        "west": {
+          "texture": "#dark"
+        },
+        "east": {
+          "texture": "#dark"
+        }
+      }
+    }
+  ]
+}

@@ -169,6 +169,14 @@ pub fn register(r: &mut dyn Registrar) {
             damage: 2.0,
         },
     );
+    let spikes = r.block_key(&ours("spikes"));
+    r.block_part(
+        spikes,
+        Wire {
+            hold: [0.5, 0.9, 0.5],
+            damage: 3.0,
+        },
+    );
     let items = LANDS.map(|land| r.item_key(&ours(&format!("{land}_flag"))));
     for land in LANDS {
         let block = r.block_key(&ours(&format!("{land}_flag")));

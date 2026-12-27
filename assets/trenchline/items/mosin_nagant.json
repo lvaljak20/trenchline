@@ -65,6 +65,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/mosin_nagant/suppressor"
               }
+            },
+            {
+              "when": "grenade_cup",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/mosin_nagant/grenade_cup"
+              }
             }
           ],
           "fallback": {

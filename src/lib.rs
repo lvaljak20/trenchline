@@ -20,6 +20,7 @@ mod recipes;
 mod server;
 mod skis;
 mod thrown;
+mod traps;
 mod weapons;
 
 use mod_api::{
@@ -51,6 +52,7 @@ impl Hooks for Mod {
         pigeon::register(r);
         artillery::register(r);
         skis::register(r);
+        traps::register(r);
         bench::register(r);
         client::register(r);
         net::register(r);
@@ -63,6 +65,7 @@ impl Hooks for Mod {
             pigeon::tick(host);
             artillery::tick(host);
             skis::tick(host);
+            traps::tick(host);
         }
     }
 
@@ -71,6 +74,7 @@ impl Hooks for Mod {
         thrown::logged_out(event.player);
         artillery::logged_out(event.player);
         skis::logged_out(event.player);
+        traps::logged_out(event.player);
     }
 
     fn server_stopping(&self, _: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
@@ -78,6 +82,7 @@ impl Hooks for Mod {
         pigeon::stop();
         artillery::stop();
         skis::stop();
+        traps::stop();
     }
 
     fn level_tick_post(&self, host: HostSide, event: &mut LevelTickPostEvent) {

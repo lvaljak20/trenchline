@@ -1,0 +1,25 @@
+{
+  "template": "minecraft:white_carpet",
+  "properties": {
+    "hardness": 0.6,
+    "explosion_resistance": 0.0,
+    "sounds": "minecraft:iron_block",
+    "requires_tool": false,
+    "occludes": false
+  },
+  "shapes": {
+    "default": [
+      [
+        0.28,
+        0,
+        0.28,
+        0.72,
+        0.16,
+        0.72
+      ]
+    ]
+  },
+  "collision_shapes": {
+    "default": []
+  }
+}

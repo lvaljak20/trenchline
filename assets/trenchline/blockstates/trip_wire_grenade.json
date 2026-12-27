@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/trip_wire_grenade"
+    },
+    "facing=east": {
+      "model": "trenchline:block/trip_wire_grenade",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/trip_wire_grenade",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/trip_wire_grenade",
+      "y": 270
+    }
+  }
+}

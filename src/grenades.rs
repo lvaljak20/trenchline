@@ -14,6 +14,8 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 80,
         impact: false,
         speed: 1.1,
+        sticky: false,
+        rifle: false,
     },
     Grenade {
         id: "f1_grenade",
@@ -24,6 +26,8 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 80,
         impact: false,
         speed: 1.15,
+        sticky: false,
+        rifle: false,
     },
     Grenade {
         id: "stick_grenade",
@@ -34,6 +38,8 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 90,
         impact: false,
         speed: 1.4,
+        sticky: false,
+        rifle: false,
     },
     Grenade {
         id: "egg_grenade",
@@ -44,6 +50,8 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 80,
         impact: false,
         speed: 1.3,
+        sticky: false,
+        rifle: false,
     },
     Grenade {
         id: "no69_grenade",
@@ -54,6 +62,8 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 200,
         impact: true,
         speed: 1.2,
+        sticky: false,
+        rifle: false,
     },
     Grenade {
         id: "bundled_charge",
@@ -64,6 +74,41 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 100,
         impact: false,
         speed: 0.75,
+        sticky: false,
+        rifle: false,
+    },
+    Grenade {
+        id: "sticky_bomb",
+        effect: Effect::Blast {
+            damage: 40.0,
+            radius: 5.0,
+        },
+        fuse: 80,
+        impact: false,
+        speed: 0.9,
+        sticky: true,
+        rifle: false,
+    },
+    Grenade {
+        id: "molotov",
+        effect: Effect::Cloud(Kind::Fire),
+        fuse: 200,
+        impact: true,
+        speed: 1.0,
+        sticky: false,
+        rifle: false,
+    },
+    Grenade {
+        id: "rifle_grenade",
+        effect: Effect::Blast {
+            damage: 22.0,
+            radius: 6.0,
+        },
+        fuse: 200,
+        impact: true,
+        speed: 2.1,
+        sticky: false,
+        rifle: true,
     },
     Grenade {
         id: "smoke_grenade",
@@ -71,6 +116,8 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 40,
         impact: false,
         speed: 1.15,
+        sticky: false,
+        rifle: false,
     },
     Grenade {
         id: "incendiary_grenade",
@@ -78,6 +125,8 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 200,
         impact: true,
         speed: 1.05,
+        sticky: false,
+        rifle: false,
     },
     Grenade {
         id: "tear_gas_grenade",
@@ -85,6 +134,8 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 50,
         impact: false,
         speed: 1.15,
+        sticky: false,
+        rifle: false,
     },
     Grenade {
         id: "chlorine_grenade",
@@ -92,6 +143,8 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 50,
         impact: false,
         speed: 1.15,
+        sticky: false,
+        rifle: false,
     },
     Grenade {
         id: "phosgene_grenade",
@@ -99,6 +152,8 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 50,
         impact: false,
         speed: 1.15,
+        sticky: false,
+        rifle: false,
     },
     Grenade {
         id: "mustard_gas_grenade",
@@ -106,6 +161,8 @@ pub static GRENADES: &[Grenade] = &[
         fuse: 50,
         impact: false,
         speed: 1.15,
+        sticky: false,
+        rifle: false,
     },
 ];
 
@@ -117,6 +174,9 @@ pub static NOTED: &[&str] = &[
     "egg_grenade",
     "no69_grenade",
     "bundled_charge",
+    "sticky_bomb",
+    "molotov",
+    "rifle_grenade",
     "smoke_grenade",
     "incendiary_grenade",
     "tear_gas_grenade",
@@ -130,6 +190,9 @@ pub static NOTED: &[&str] = &[
     "gas_mask",
     "skis",
     "ski_pole",
+    "wire_cutters",
+    "mine_detector",
+    "blasting_machine",
     "messenger_pigeon",
     "ghillie_woodland_hood",
     "ghillie_woodland_smock",
@@ -173,6 +236,15 @@ pub static NOTED: &[&str] = &[
     "stokes_mortar",
     "minenwerfer",
     "big_bertha",
+    "mine",
+    "s_mine",
+    "heavy_mine",
+    "gas_mine",
+    "bear_trap",
+    "spikes",
+    "dynamite",
+    "satchel_charge",
+    "trip_wire",
 ];
 
 /// What is worn on the body and legs, and has raised parts.

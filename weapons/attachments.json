@@ -43,6 +43,16 @@
     "note": "Quiet, with no flash",
     "recipe": {"iron_ingot": 4, "wool": 2, "leather": 1}
   },
+  "grenade_cup": {
+    "name": "Grenade Cup",
+    "slot": "muzzle",
+    "categories": ["bolt_action_rifle", "semi_auto_rifle"],
+    "guns_except": ["m1_carbine", "svt_40"],
+    "lobs": true,
+    "aim_seconds": 1.1,
+    "note": "Fires rifle grenades with the rifle grenade key",
+    "recipe": {"iron_ingot": 4, "copper_ingot": 1}
+  },
   "bayonet": {
     "name": "Bayonet",
     "slot": "barrel",

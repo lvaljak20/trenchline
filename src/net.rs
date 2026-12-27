@@ -147,6 +147,8 @@ pub struct Channels {
     pub prime: ToServer<Prime>,
     pub throw: ToServer<Throw>,
     pub flare: ToServer<Fire>,
+    /// A rifle grenade, from the cup on the rifle in hand.
+    pub lob: ToServer<Fire>,
     pub craft: ToServer<Craft>,
     pub fit: ToServer<Fit>,
     pub work_gun: ToServer<WorkGun>,
@@ -175,7 +177,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID).into());
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("4");
+    let mut v = payloads.registrar("5");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -196,6 +198,9 @@ pub fn register(r: &mut dyn Registrar) {
     });
     let flare = v.play_to_server_typed::<Fire>(id("flare"), |m, cx| {
         on_server(cx, |host, player| thrown::fire_flare(host, player, &m))
+    });
+    let lob = v.play_to_server_typed::<Fire>(id("lob"), |m, cx| {
+        on_server(cx, |host, player| thrown::lob(host, player, &m))
     });
     let craft = v.play_to_server_typed::<Craft>(id("craft"), |m, cx| {
         on_server(cx, |host, player| bench::craft(host, player, &m))
@@ -233,6 +238,7 @@ pub fn register(r: &mut dyn Registrar) {
         prime,
         throw,
         flare,
+        lob,
         craft,
         fit,
         work_gun,

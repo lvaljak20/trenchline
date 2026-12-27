@@ -52,6 +52,8 @@ pub struct Attachment {
     pub reload: f64,
     pub quiet: bool,
     pub stab: f64,
+    /// Fires rifle grenades.
+    pub lobs: bool,
 }
 
 impl Attachment {
@@ -100,6 +102,7 @@ pub fn fitted<'a>(gun: &GunSpec, parts: impl IntoIterator<Item = &'a Attachment>
         r.close_ticks = slower(r.close_ticks, a.reload);
         spec.quiet |= a.quiet;
         spec.stab = spec.stab.max(a.stab);
+        spec.lobs |= a.lobs;
     }
     spec
 }

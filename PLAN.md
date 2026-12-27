@@ -61,8 +61,14 @@ Each one ends with something playable.
 8. **Trench life (built, not tested in the game).** Trench blocks, flags, messenger pigeons, horse armour, and skis that are placed on the snow and ridden.
 9. **Artillery (built, not tested in the game).** Five field and mountain guns, an infantry gun, two mortars and a siege howitzer, with ten shells.
 10. **WW2 Core guns (built, being tested).** 18 guns, with Japan as a new country and the ping of the Garand's clip.
-11. **The rest of the Full list,** faction by faction, then submission to the Horizon registry.
-12. **Heavy weapons.** Mounted machine guns and flamethrower.
+11. **Mines and traps (approved, being built).** Anti-personnel, jumping and heavy mines, trip wire, dynamite and satchel charges, sticky bomb, Molotov, rifle grenades, bear trap, spikes, gas mine, mine detector and wire cutters.
+12. **WW2 uniforms (approved).** Soldier, officer and general for seven countries, with paratrooper, tank crew, medic and winter versions, and flags.
+13. **Accessories (approved).** Ammo pouches, backpack, binoculars, periscope, whistle, bandage, medkit, morphine, melee weapons, parachute, canteen, rations, tea, medals and dog tags.
+14. **Racks and base blocks (approved).** Weapon racks, uniform stand, ammo shelf, refilling ammo crate, camouflage net, field bed, map table, lantern, searchlight, siren, gas bell, firestep, bunker slit, tank traps, more wire and shooting targets.
+15. **Radio (approved).** Backpack radio, field telephone, calls for artillery, smoke and supplies, and a music set.
+16. **Better guns (approved).** Inspecting, new attachments, special rounds, finishes, near misses, hit marker, prone and overheating.
+17. **Heavy weapons.** Mounted machine guns, launchers, flamethrower and an anti-aircraft gun.
+18. **The rest of the Full list,** faction by faction, then submission to the Horizon registry.
 
 ### Ideas for later (agreed 27 December 2026, not started)
 

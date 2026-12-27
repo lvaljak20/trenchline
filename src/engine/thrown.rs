@@ -24,6 +24,10 @@ pub struct Grenade {
     pub impact: bool,
     /// Blocks a tick when thrown with force.
     pub speed: f64,
+    /// Stays where it hits, on a wall or on someone.
+    pub sticky: bool,
+    /// Is fired from a grenade cup, and cannot be thrown.
+    pub rifle: bool,
 }
 
 /// What part of a full throw a soft one has.

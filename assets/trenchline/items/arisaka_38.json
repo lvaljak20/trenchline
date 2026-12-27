@@ -65,6 +65,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/arisaka_38/suppressor"
               }
+            },
+            {
+              "when": "grenade_cup",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/arisaka_38/grenade_cup"
+              }
             }
           ],
           "fallback": {

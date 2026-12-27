@@ -20,7 +20,7 @@ use crate::engine::thrown::{self as rules, Effect, Grenade};
 use crate::items::{self, Flare};
 use crate::net::{Fire, Prime, Throw};
 use crate::server::{put, wound};
-use crate::{ID, config};
+use crate::{ID, config, traps};
 
 pub const BLAST_DAMAGE: &str = "trenchline:grenade";
 const GAS_DAMAGE: &str = "trenchline:gas";
@@ -28,6 +28,8 @@ const GAS_DAMAGE: &str = "trenchline:gas";
 const NEVER: u32 = 32767;
 /// Ticks between two flares from one pistol.
 const FLARE_RELOAD: i64 = 40;
+/// Ticks between two rifle grenades.
+const LOB_RELOAD: i64 = 60;
 const FLARE_SPEED: f64 = 1.9;
 const FLARE_LASTS: i64 = 600;
 /// Blocks a burning flare sinks in a tick.
@@ -48,6 +50,8 @@ struct Primed {
 
 struct Flying {
     entity: EntityRef,
+    /// What it sticks to: a wall, or someone and where on them.
+    stuck: Option<Option<(EntityRef, V3)>>,
     grenade: &'static Grenade,
     thrower: u128,
     due: i64,
@@ -161,7 +165,7 @@ pub fn prime(host: &mut dyn ServerHost, player: PlayerRef, ask: &Prime) {
     let Some(grenade) = items::grenade(&stack) else {
         return;
     };
-    if slot != u32::from(ask.slot) {
+    if slot != u32::from(ask.slot) || grenade.rifle {
         return;
     }
     {
@@ -215,14 +219,103 @@ fn release(host: &mut dyn ServerHost, player: PlayerRef, primed: &Primed, motion
     };
     let _ = LivingRef::new(player.entity()).swing(host, Hand::Main, true);
     sound(host, level, "minecraft:entity.snowball.throw", at, 0.6, 0.7);
+    fly(
+        entity,
+        primed.grenade,
+        player.uuid(),
+        primed.due,
+        at,
+        motion,
+    );
+}
+
+fn fly(entity: EntityRef, grenade: &'static Grenade, thrower: u128, due: i64, at: V3, motion: V3) {
     state().flying.push(Flying {
         entity,
-        grenade: primed.grenade,
-        thrower: player.uuid(),
-        due: primed.due,
+        stuck: None,
+        grenade,
+        thrower,
+        due,
         at,
         motion,
     });
+}
+
+/// A grenade falls with its pin already out, and goes off soon.
+pub fn drop_live(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    grenade: &'static Grenade,
+    stack: &ItemStack,
+    at: V3,
+    thrower: u128,
+) {
+    const SOON: i64 = 14;
+    let motion = [0.0, 0.1, 0.0];
+    let due = state().now + SOON;
+    if let Some(entity) = launch(host, level, stack, at, motion) {
+        fly(entity, grenade, thrower, due, at, motion);
+    }
+}
+
+/// Fires a rifle grenade from the cup on the rifle in hand.
+pub fn lob(host: &mut dyn ServerHost, player: PlayerRef, ask: &Fire) {
+    if !ask.yaw.is_finite() || !(-90.0..=90.0).contains(&ask.pitch) {
+        return;
+    }
+    let Some((slot, gun)) = in_hand(host, player) else {
+        return;
+    };
+    let cup = items::fitted(&gun).is_some_and(|(_, spec)| spec.lobs);
+    if !cup || slot != u32::from(ask.slot) || blinded(host, player.entity()) {
+        return;
+    }
+    let (Some(level), Some(eye)) = (player.level(host), player.entity().eye_position(host)) else {
+        return;
+    };
+    let now = {
+        let mut st = state();
+        let now = st.now;
+        let ready = st.reloading.entry(player.uuid()).or_default();
+        if now < *ready {
+            return;
+        }
+        *ready = now + LOB_RELOAD;
+        now
+    };
+    let slots = player.inventory_slots(host).unwrap_or_default();
+    let found = slots
+        .into_iter()
+        .find_map(|(slot, s)| items::grenade(&s).filter(|g| g.rifle).map(|g| (slot, s, g)));
+    let Some((slot, stack, grenade)) = found else {
+        state().reloading.remove(&player.uuid());
+        let line = mod_api::Text::translate(format!("message.{ID}.no_rifle_grenade"), Vec::new());
+        let _ = player.action_bar(host, line);
+        return sound(host, level, &format!("{ID}:gun.dry_fire"), eye, 0.7, 1.0);
+    };
+    if !use_one(host, player, slot, &stack) {
+        return;
+    }
+    let dir = ballistics::look(ask.yaw.into(), ask.pitch.into());
+    let at = ballistics::along(eye, dir, 1.0);
+    let motion = dir.map(|v| v * grenade.speed);
+    let Some(entity) = launch(host, level, &stack, at, motion) else {
+        return;
+    };
+    let name = format!("{ID}:artillery.fire_mortar");
+    sound(host, level, &name, at, 2.0, 1.5);
+    if let Some(k) = KEYS.get() {
+        let smoke = ParticleOptions::simple(k.smoke);
+        level.send_particles(host, &smoke, None, at, [0.05; 3], 0.02, 8);
+    }
+    fly(
+        entity,
+        grenade,
+        player.uuid(),
+        now + grenade.fuse,
+        at,
+        motion,
+    );
 }
 
 /// One of `stack` as a thing in the world that nobody can pick up.
@@ -288,6 +381,56 @@ fn tick_flying(host: &mut dyn ServerHost) {
         let motion = f.entity.velocity(host).unwrap_or_default();
         let bounced = rules::bounce(f.motion, motion);
         let rests = f.entity.on_ground(host) == Some(true);
+        if let Some(to) = f.stuck
+            && now < f.due
+        {
+            // On someone it goes where they go.
+            if let Some((who, off)) = to {
+                match who.position(host) {
+                    Some(p) => {
+                        let at = std::array::from_fn(|i| p[i] + off[i]);
+                        let _ = f.entity.teleport_to(host, at, None);
+                    }
+                    None => {
+                        f.entity.set_no_gravity(host, false);
+                        f.stuck = None;
+                    }
+                }
+            } else {
+                f.entity.set_velocity(host, [0.0; 3]);
+            }
+            f.at = at;
+            still.push(f);
+            continue;
+        }
+        if f.grenade.sticky && f.stuck.is_none() {
+            let thrower = host.player(f.thrower).map(|p| p.entity());
+            let near = level.ray_trace_entities(host, f.at, at, 0.25, thrower);
+            let who = near
+                .unwrap_or_default()
+                .into_iter()
+                .find(|h| h.entity != f.entity && LivingRef::new(h.entity).health(host).is_some());
+            let on = who.and_then(|h| {
+                let p = h.entity.position(host)?;
+                Some((h.entity, std::array::from_fn(|i| h.location[i] - p[i])))
+            });
+            if on.is_some() || bounced.is_some() || rests {
+                f.stuck = Some(on);
+                f.entity.set_no_gravity(host, true);
+                f.entity.set_velocity(host, [0.0; 3]);
+                sound(
+                    host,
+                    level,
+                    "minecraft:block.slime_block.place",
+                    at,
+                    1.0,
+                    0.8,
+                );
+                f.at = at;
+                still.push(f);
+                continue;
+            }
+        }
         let mut hit = f.grenade.impact && (bounced.is_some() || rests);
         if f.grenade.impact && !hit {
             let thrower = host.player(f.thrower).map(|p| p.entity());
@@ -386,6 +529,7 @@ pub fn blast(
     for (entity, amount) in hurt {
         harm(host, entity, BLAST_DAMAGE, amount, thrower);
     }
+    traps::shaken(host, level, at, radius, thrower);
 }
 
 /// Hurts someone in the thrower's name, if the thrower is still here.
@@ -662,7 +806,19 @@ pub fn fire_flare(host: &mut dyn ServerHost, player: PlayerRef, ask: &Fire) {
     let dir = ballistics::look(ask.yaw.into(), ask.pitch.into());
     let at = ballistics::along(eye, dir, 0.6);
     let motion = dir.map(|v| v * FLARE_SPEED);
-    let Some(entity) = launch(host, level, &stack, at, motion) else {
+    send_up(host, level, &stack, flare, at, motion);
+}
+
+/// A burning flare leaves a pistol or a trip wire.
+pub fn send_up(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    stack: &ItemStack,
+    flare: &'static Flare,
+    at: V3,
+    motion: V3,
+) {
+    let Some(entity) = launch(host, level, stack, at, motion) else {
         return;
     };
     let name = "minecraft:entity.firework_rocket.launch";

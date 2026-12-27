@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "NcN",
+    "IuI",
+    "IuI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "N": "minecraft:iron_nugget",
+    "c": "minecraft:copper_ingot",
+    "u": "minecraft:gunpowder"
+  },
+  "result": {
+    "id": "trenchline:s_mine",
+    "count": 2
+  }
+}

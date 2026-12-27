@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "lTl",
+    "uuu",
+    "luu"
+  ],
+  "key": {
+    "T": "minecraft:string",
+    "l": "minecraft:leather",
+    "u": "minecraft:gunpowder"
+  },
+  "result": {
+    "id": "trenchline:satchel_charge",
+    "count": 1
+  }
+}

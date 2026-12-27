@@ -49,6 +49,8 @@ pub struct GunSpec {
     pub drops_clip: bool,
     /// The bayonet's damage; 0 without one.
     pub stab: f64,
+    /// Whether it has a cup for rifle grenades.
+    pub lobs: bool,
     pub geometry: Geometry,
 }
 

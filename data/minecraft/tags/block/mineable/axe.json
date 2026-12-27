@@ -16,6 +16,11 @@
     "trenchline:united_states_flag",
     "trenchline:italy_flag",
     "trenchline:germany_flag",
-    "trenchline:austria_hungary_flag"
+    "trenchline:austria_hungary_flag",
+    "trenchline:spikes",
+    "trenchline:trip_wire",
+    "trenchline:trip_wire_grenade",
+    "trenchline:trip_wire_flare",
+    "trenchline:trip_wire_bell"
   ]
 }

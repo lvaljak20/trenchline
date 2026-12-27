@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/trip_wire_flare"
+    },
+    "facing=east": {
+      "model": "trenchline:block/trip_wire_flare",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/trip_wire_flare",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/trip_wire_flare",
+      "y": 270
+    }
+  }
+}

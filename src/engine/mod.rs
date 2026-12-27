@@ -14,3 +14,4 @@ pub mod recoil;
 pub mod ski;
 pub mod spec;
 pub mod thrown;
+pub mod trap;

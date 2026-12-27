@@ -133,7 +133,15 @@ def knob_down(z):
     return moved(turned(turning(BRASS, [(0, 0.16), (0.05, 0.16), (0.08, 0.12)], sides=14), "x", 90), (0, -5.31, z))
 
 
+def grenade_cup():
+    """A short wide cup clamped over the muzzle, open in front."""
+    out = pipe(STEEL, [(-3.0, 0.92), (-2.95, 1.0), (-2.7, 1.0), (-2.65, 0.94), (-0.7, 0.94)], 0.78, 0.0)
+    out += turning(STEEL, [(-0.72, 0.94), (-0.3, 0.55), (0.9, 0.55)], cap=(False, True))
+    return out + turning(BLACK, [(0.2, 0.6), (0.24, 0.66), (0.6, 0.66), (0.64, 0.6)]) + knob(BRASS, 0.16, 0.5, 0.95, 0.0, 0.42)
+
+
 MODELS = {
+    "grenade_cup": grenade_cup(),
     "reflector_sight": reflex(),
     "trench_scope": scope(5.0, 0.27, 0.43, 1.30),
     "sniper_scope": scope(8.8, 0.26, 0.50, 1.30),

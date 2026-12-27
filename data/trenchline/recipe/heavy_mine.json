@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "III",
+    "uuu",
+    "IuI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "u": "minecraft:gunpowder"
+  },
+  "result": {
+    "id": "trenchline:heavy_mine",
+    "count": 1
+  }
+}

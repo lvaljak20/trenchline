@@ -7,8 +7,10 @@ import numpy as np
 from PIL import Image
 
 import cloth
+import traps
 
 MOD = "trenchline"
+MORE = (traps,)  # what these add is written with the rest
 SIDES = {"north": 0, "east": 90, "south": 180, "west": 270}
 FLAGS = {
     "britain": "British", "france": "French", "russia": "Russian", "united_states": "American",
@@ -87,7 +89,7 @@ def textures():
         "barbed_wire": wire, "ammo_crate_side": crate, "ammo_crate_top": crate_top, "loft_side": loft,
         "loft_front": front, "loft_top": roof, "timber": boards("timber", TIMBER, 8), "wire_steel": grain("wire", (104, 106, 110), 0.1),
         "flagpole": grain("pole", (214, 208, 192), 0.03), "finial": grain("finial", (222, 178, 74), 0.05),
-    }
+    } | {k: v for more in MORE for k, v in more.textures(grain).items()}
 
 
 # ---------------------------------------------------------------- flags
@@ -317,6 +319,8 @@ def models():
     m["flagpole"] = thing([box(7.25, 0, 7.25, 8.75, 16, 8.75, "pole")], poles)
     for land in FLAGS:
         m[f"{land}_flag"] = thing(flag_model(), poles | tex(flag=f"flag_{land}"))
+    for more in MORE:
+        m |= more.models(box, thing, tex)
     return m
 
 
@@ -336,6 +340,8 @@ def states():
     for d, y in SIDES.items():
         wall += [{"when": {d: tall}, "apply": turned(f"sandbag_wall_side{end}", y)} for tall, end in (("low", ""), ("tall", "_tall"))]
     s["sandbag_wall"] = {"multipart": wall}
+    for more in MORE:
+        s |= more.states(one, facing)
     return s
 
 
@@ -400,6 +406,18 @@ RECIPES = {
 }
 
 
+LOOT, NOTES = {}, {}
+for more in MORE:
+    BLOCKS |= more.BLOCKS
+    SHAPES |= more.SHAPES
+    KEYS |= more.KEYS
+    RECIPES |= more.RECIPES
+    LOOT |= more.LOOT
+    NOTES |= more.NOTES
+SHOWN = {n: n for n in BLOCKS} | SHOWN
+WALKED_INTO = {"knife_rest", *traps.BLOCKS}
+
+
 def write(root, write_json, lang):
     """Everything but the axe's tag, whose blocks are returned."""
     assets, data = root / "assets" / MOD, root / "data" / MOD
@@ -419,13 +437,15 @@ def write(root, write_json, lang):
     flat = lambda name, layer: write_json(assets / f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:{layer}"}})
     for name, (title, template, hard, blast, sound) in BLOCKS.items():
         lang[f"block.{MOD}.{name}"] = title
+        if name in NOTES:
+            lang[f"tooltip.{MOD}.{name}"] = NOTES[name]
         block = {
             "template": f"minecraft:{template}",
             "properties": {"hardness": hard, "explosion_resistance": float(blast), "sounds": sound, "requires_tool": False},
         }
         if name in SHAPES:
             block["shapes"] = {"default": SHAPES[name]}
-        if name == "knife_rest":  # one walks into it, and is cut
+        if name in WALKED_INTO:
             block["collision_shapes"] = {"default": []}
         if name in SHAPES or name in ("sandbags", "sandbag_slab"):
             block["properties"]["occludes"] = False
@@ -437,12 +457,14 @@ def write(root, write_json, lang):
             flat(name, f"block/{FLAT[name]}"), item(name, f"item/{name}")
         else:
             item(name, f"block/{SHOWN[name]}")
-        entry = {"type": "minecraft:item", "name": f"{MOD}:{name}"}
+        entry = {"type": "minecraft:item", "name": f"{MOD}:{LOOT.get(name) or name}"}
         if name.endswith("_slab"):
             double = {"condition": "minecraft:block_state_property", "block": f"{MOD}:{name}", "properties": {"type": "double"}}
             entry["functions"] = [{"function": "minecraft:set_count", "count": 2, "conditions": [double]}]
         pool = {"rolls": 1, "entries": [entry], "conditions": [{"condition": "minecraft:survives_explosion"}]}
-        write_json(data / f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [pool]})
+        write_json(data / f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [pool] if LOOT.get(name, name) else []})
+        if name not in RECIPES:
+            continue
         pattern, count = RECIPES[name]
         keys = {k: KEYS[k] for k in sorted(set("".join(pattern)) - {" "})}
         write_json(data / f"recipe/{name}.json", {"type": "minecraft:crafting_shaped", "category": "building", "pattern": pattern, "key": keys, "result": {"id": f"{MOD}:{name}", "count": count}})

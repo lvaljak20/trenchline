@@ -1,0 +1,25 @@
+{
+  "template": "minecraft:white_carpet",
+  "properties": {
+    "hardness": 1.5,
+    "explosion_resistance": 3.0,
+    "sounds": "minecraft:oak_planks",
+    "requires_tool": false,
+    "occludes": false
+  },
+  "shapes": {
+    "default": [
+      [
+        0.05,
+        0,
+        0.05,
+        0.95,
+        0.75,
+        0.95
+      ]
+    ]
+  },
+  "collision_shapes": {
+    "default": []
+  }
+}

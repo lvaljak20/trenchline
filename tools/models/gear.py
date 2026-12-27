@@ -93,7 +93,31 @@ def skis():
     return one(-0.95) + one(0.95)
 
 
+def wire_cutters():
+    grips = [f for s in (-1, 1) for f in sweep("red", [(s * 0.25, 0.6, 0), (s * 0.95, -1.4, 0), (s * 1.0, -4.6, 0)], 0.36)]
+    jaws = [f for s in (-1, 1) for f in box("steel", *sorted((s * 0.08, s * 0.95))[:1], 0.9, -0.3, sorted((s * 0.08, s * 0.95))[1], 3.2, 0.3)]
+    return grips + jaws + box("black", -0.6, 0.3, -0.42, 0.6, 1.3, 0.42)
+
+
+def mine_detector():
+    """The coil at the end of a long pole, its battery box by the hand."""
+    coil = box("helmet_green", -3.0, -8.0, -3.0, 3.0, -7.4, 3.0) + box("black", -1.8, -7.5, -1.8, 1.8, -7.2, 1.8)
+    pole = box("ski_wood", -0.3, -7.3, -0.3, 0.3, 7.0, 0.3) + box("steel", -0.45, -7.3, -0.45, 0.45, -5.6, 0.45)
+    return coil + pole + box("helmet_green", -1.1, 2.6, 0.3, 1.1, 5.4, 1.9) + box("brass", -0.4, 4.4, 1.9, 0.4, 5.0, 2.1)
+
+
+def blasting_machine():
+    case = box("wood_dark", -2.4, -2.6, -1.7, 2.4, 1.6, 1.7) + box("steel", -2.5, -2.7, -1.8, 2.5, -2.2, 1.8) + box("steel", -2.5, 1.2, -1.8, 2.5, 1.7, 1.8)
+    return case + box("steel", -0.25, 1.7, -0.25, 0.25, 4.4, 0.25) + box("wood", -1.9, 4.2, -0.4, 1.9, 5.0, 0.4) + box("brass", -1.6, 1.7, 0.8, -1.0, 2.2, 1.4) + box("brass", 1.0, 1.7, 0.8, 1.6, 2.2, 1.4)
+
+
 GRENADES = {
+    "wire_cutters": wire_cutters(),
+    "mine_detector": mine_detector(),
+    "blasting_machine": blasting_machine(),
+    "sticky_bomb": upright_round("canvas", [(-0.2, 0.9), (0.3, 1.5), (1.4, 1.8), (2.5, 1.5), (3.0, 0.9)]) + upright_round("wood", [(-3.6, 0.45), (-0.2, 0.45)]) + upright_round("steel", [(-0.5, 0.7), (-0.1, 0.7)]),
+    "molotov": upright_round("glass", [(-2.2, 1.0), (0.4, 1.0), (1.1, 0.45), (2.2, 0.42)]) + upright_round("ochre", [(-2.0, 1.03), (-0.6, 1.03)]) + box("white_cloth", -0.35, 2.1, -0.35, 0.35, 3.2, 0.35) + box("flame", -0.25, 3.1, -0.25, 0.3, 3.7, 0.25),
+    "rifle_grenade": upright_round("helmet_grey", [(-0.4, 0.8), (1.6, 0.8), (2.4, 0.3)]) + upright_round("steel", [(-3.4, 0.4), (-0.4, 0.4)]) + upright_round("brass", [(0.2, 0.84), (0.6, 0.84)]),
     "messenger_pigeon": pigeon(),
     "skis": skis(),
     "ski_pole": ski_pole(),

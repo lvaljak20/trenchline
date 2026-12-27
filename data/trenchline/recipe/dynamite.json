@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "aTa",
+    "uuu",
+    "aaa"
+  ],
+  "key": {
+    "T": "minecraft:string",
+    "a": "minecraft:paper",
+    "u": "minecraft:gunpowder"
+  },
+  "result": {
+    "id": "trenchline:dynamite",
+    "count": 2
+  }
+}

@@ -26,7 +26,7 @@ use crate::engine::recoil::{Recoil, ease};
 use crate::engine::spec::{GunSpec, Overlay};
 use crate::engine::thrown::Effect;
 use crate::items::{self, Gun};
-use crate::net::{self, Draw, Hit, Reload, ReloadPhase, Shoot, Stab};
+use crate::net::{self, Draw, Fire, Hit, Reload, ReloadPhase, Shoot, Stab};
 use crate::server::event;
 
 const TICK: f64 = 0.05;
@@ -38,6 +38,7 @@ const RESYNC: f64 = 0.6;
 const OWN_COLOUR: u32 = u32::MAX;
 const RELOAD_KEY: &str = "reload";
 const STAB_KEY: &str = "stab";
+const LOB_KEY: &str = "lob";
 /// From here on, a scope's picture takes the place of the gun.
 const IN_SCOPE: f64 = 0.85;
 
@@ -129,6 +130,9 @@ pub fn register(r: &mut dyn Registrar) {
     r.register_key_mapping(
         KeyRegistration::new(STAB_KEY, "key.keyboard.v").label("key.trenchline.stab"),
     );
+    r.register_key_mapping(
+        KeyRegistration::new(LOB_KEY, "key.keyboard.g").label("key.trenchline.lob"),
+    );
 }
 
 /// Whether what the player points at is used even with a gun in hand.
@@ -199,7 +203,7 @@ pub fn tick(host: &mut dyn ClientHost) {
             st.want_aim = false;
         }
         // Forget the keys, so they do nothing to the next gun taken in hand.
-        for key in [RELOAD_KEY, STAB_KEY] {
+        for key in [RELOAD_KEY, STAB_KEY, LOB_KEY] {
             while host.consume_click(crate::ID, key) {}
         }
         return;
@@ -222,6 +226,10 @@ pub fn tick(host: &mut dyn ClientHost) {
     let mut thrust = false;
     while host.consume_click(crate::ID, STAB_KEY) {
         thrust = true;
+    }
+    let mut lob = false;
+    while host.consume_click(crate::ID, LOB_KEY) {
+        lob = true;
     }
     let count = {
         let st = state();
@@ -285,6 +293,7 @@ pub fn tick(host: &mut dyn ClientHost) {
             h.spec = spec;
             let free = st.phase.is_none() && st.now >= h.ready_at;
             start = reload && free;
+            lob &= free && !start && h.spec.lobs;
             if thrust && free && !start && h.spec.stab > 0.0 {
                 stab = true;
                 h.last_stab = st.now;
@@ -299,6 +308,9 @@ pub fn tick(host: &mut dyn ClientHost) {
     }
     if start {
         let _ = ch.reload.send(host, &Reload { slot, start: true });
+    }
+    if lob && let Some([yaw, pitch]) = player.entity().rotation(host) {
+        let _ = ch.lob.send(host, &Fire { slot, yaw, pitch });
     }
     if stab {
         let _ = ch.stab.send(host, &Stab { slot });

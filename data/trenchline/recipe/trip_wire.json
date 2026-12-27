@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "KTK",
+    "K K"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "T": "minecraft:string"
+  },
+  "result": {
+    "id": "trenchline:trip_wire",
+    "count": 3
+  }
+}

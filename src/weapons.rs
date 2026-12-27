@@ -52,6 +52,7 @@ pub static WEBLEY_MK6: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -5.6],
         knob: [-0.55, 0.45, 1.4],
@@ -125,6 +126,7 @@ pub static STEN: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -7.8],
         knob: [1.45, 0.24, 1.2],
@@ -198,6 +200,7 @@ pub static BREN: GunSpec = GunSpec {
     fixed_handle: true,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -17.6],
         knob: [1.5, -0.24, 3.15],
@@ -271,6 +274,7 @@ pub static LEWIS: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -16.2],
         knob: [1.5, 0.1, 5.4],
@@ -344,6 +348,7 @@ pub static LEE_ENFIELD_NO4: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -16.4],
         knob: [1.3, -0.75, 6.55],
@@ -417,6 +422,7 @@ pub static LEE_ENFIELD: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -16.1],
         knob: [1.3, -0.75, 6.55],
@@ -490,6 +496,7 @@ pub static LEBEL: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -21.2],
         knob: [2.15, 0.45, 6.5],
@@ -563,6 +570,7 @@ pub static NAGANT_M1895: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -4.9],
         knob: [-0.55, 0.45, 1.4],
@@ -636,6 +644,7 @@ pub static TOKAREV_TT33: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.1, -4.1],
         knob: [-0.55, 0.45, 1.4],
@@ -709,6 +718,7 @@ pub static PPSH_41: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -10.2],
         knob: [1.45, 0.26, 2.0],
@@ -782,6 +792,7 @@ pub static SVT_40: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -19.0],
         knob: [1.4, 0.4, 2.55],
@@ -855,6 +866,7 @@ pub static DP_27: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -20.4],
         knob: [1.5, -0.12, 2.6],
@@ -928,6 +940,7 @@ pub static MOSIN_NAGANT: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -20.4],
         knob: [2.15, 0.45, 6.5],
@@ -1001,6 +1014,7 @@ pub static MOSIN_NAGANT_M91_30: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -19.4],
         knob: [2.15, 0.45, 6.5],
@@ -1074,6 +1088,7 @@ pub static M1897: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -14.2],
         knob: [1.3, -0.75, 6.55],
@@ -1147,6 +1162,7 @@ pub static M1911: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.1, -4.0],
         knob: [-0.55, 0.45, 1.4],
@@ -1220,6 +1236,7 @@ pub static THOMPSON: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -9.4],
         knob: [1.45, 0.46, 2.6],
@@ -1293,6 +1310,7 @@ pub static M1_CARBINE: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -11.4],
         knob: [1.2, 0.24, 2.4],
@@ -1366,6 +1384,7 @@ pub static M1_GARAND: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -15.4],
         knob: [1.25, 0.32, 3.15],
@@ -1439,6 +1458,7 @@ pub static SPRINGFIELD_1903: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -15.7],
         knob: [1.3, -0.75, 6.55],
@@ -1512,6 +1532,7 @@ pub static CARCANO: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: true,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -21.0],
         knob: [2.15, 0.45, 6.5],
@@ -1585,6 +1606,7 @@ pub static LUGER_P08: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -4.7],
         knob: [-0.5, 0.52, 1.62],
@@ -1658,6 +1680,7 @@ pub static WALTHER_P38: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.08, -4.9],
         knob: [-0.55, 0.45, 1.4],
@@ -1731,6 +1754,7 @@ pub static MP18: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -9.6],
         knob: [1.6, 0.2, 1.6],
@@ -1804,6 +1828,7 @@ pub static MP40: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -9.8],
         knob: [-1.5, 0.3, 0.95],
@@ -1877,6 +1902,7 @@ pub static STG_44: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -12.0],
         knob: [-1.4, 0.5, 2.95],
@@ -1950,6 +1976,7 @@ pub static MG_42: GunSpec = GunSpec {
     fixed_handle: true,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -19.2],
         knob: [1.6, -0.1, 1.8],
@@ -2023,6 +2050,7 @@ pub static GEWEHR_98: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -20.0],
         knob: [2.15, 0.45, 6.5],
@@ -2096,6 +2124,7 @@ pub static KARABINER_98K: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -15.7],
         knob: [1.3, -0.75, 6.55],
@@ -2169,6 +2198,7 @@ pub static MANNLICHER_1895: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: true,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -20.2],
         knob: [2.15, 0.45, 6.5],
@@ -2242,6 +2272,7 @@ pub static NAMBU_14: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -5.3],
         knob: [-0.35, 0.1, 3.5],
@@ -2315,6 +2346,7 @@ pub static ARISAKA_38: GunSpec = GunSpec {
     fixed_handle: false,
     drops_clip: false,
     stab: 0.0,
+    lobs: false,
     geometry: Geometry {
         muzzle: [0.0, 0.0, -20.9],
         knob: [2.15, 0.45, 6.5],

@@ -15,7 +15,7 @@ use crate::engine::ballistics::{self, Rng, Stance, V3};
 use crate::engine::spec::GunSpec;
 use crate::items::{self, Gun};
 use crate::net::{self, Hit, Reload, ReloadPhase, Shoot};
-use crate::pigeon;
+use crate::{pigeon, traps};
 
 const DAMAGE_TYPE: &str = "trenchline:bullet";
 /// A sound's volume over 1 is how many times 16 blocks it carries.
@@ -214,6 +214,7 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     }
     for end in ends {
         pigeon::shot(host, level, eye, end);
+        traps::shot(host, level, end, player.uuid());
     }
     for (target, amount, head) in hurt {
         wound(host, player, target, DAMAGE_TYPE, amount, head);
