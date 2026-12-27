@@ -17,25 +17,15 @@ A WW1 and WW2 weapons mod for Horizon (Minecraft 26.4.1). Simple, chunky guns in
 
 **Shooting:** hip fire and iron sights, recoil, spread, reloads, bolt action, semi-auto and full-auto. The server decides hits, ammo and damage, so clients cannot fake them.
 
-**Weapon Station:** a block made at a normal crafting table. Its screen has country tabs, a list of items, the cost, and a Craft button.
+**Weapon Station:** a block made at a normal crafting table. Its screen has faction tabs, a list of items, the cost, and a Craft button.
 
 **Recipes:** vanilla items only (iron, copper, planks, leather, wool, paper, gunpowder, redstone and similar), with no custom ingots or gun parts.
 
-**Ammo:** three shared types, so players do not need one per gun: pistol rounds (also used by submachine guns), rifle rounds (also used by machine guns) and shotgun shells.
+**Ammo:** three shared types, so players do not need one per gun: pistol rounds (also used by submachine guns), rifle rounds (also used by machine guns) and shotgun shells. Rockets and flare cartridges come with the weapons that use them.
 
 ## Weapons
 
-| Country | WW1 | WW2 |
-|---|---|---|
-| Britain | **Webley Mk VI**, **Lee-Enfield SMLE**, Lewis gun | Sten, Lee-Enfield No. 4, Bren |
-| Germany | **Luger P08**, **Gewehr 98**, MP 18 | Kar98k, MP 40, StG 44, MG 42 |
-| Russia / USSR | **Nagant M1895**, **Mosin-Nagant M1891** | TT-33, PPSh-41, SVT-40, DP-27 |
-| USA | M1911, M1903 Springfield, M1897 trench gun | M1 Garand, Thompson, BAR |
-| France | Lebel 1886, Chauchat | MAS-36 |
-| Italy | Carcano M1891 | Beretta M1934, Beretta Model 38 |
-| Japan | Arisaka Type 38 | Type 99, Nambu Type 14, Type 100 |
-
-**Bold** = the six guns in the first release.
+71 guns from 17 factions across both wars, 32 of them first. The full list, with attachments, grenades, gas, flares and uniforms, is in [docs/ARSENAL.md](docs/ARSENAL.md).
 
 ### Categories
 
@@ -51,12 +41,11 @@ A gun's category sets its range. Damage is full up to the effective range, then 
 | Machine Gun | 80 blocks | 192 blocks | 60% | Lewis, Bren, MG 42 |
 | Bolt-Action Rifle | 96 blocks | 224 blocks | 70% | Lee-Enfield, Gewehr 98, Mosin-Nagant |
 
-## Equipment
+## Attachments and equipment
 
-- Helmets and uniforms by country (Brodie, Stahlhelm, Adrian, M1, Soviet SSh-40)
-- Grenades: Mills bomb, stick grenade, F1, smoke
-- Gas mask, medkit, binoculars, parachute
-- Attachments: scope and bayonet
+- Five attachment slots: sight, muzzle, barrel, magazine and stock. Real parts of the period, on any gun they fit, each with a downside. Fitted at an Attachment Bench.
+- Sniper scopes fill the screen, as the vanilla spyglass does. A picture inside the lens needs a native mod.
+- Grenades, gas and masks, flares, helmets and uniforms. Whether explosions break blocks is a server setting, off by default.
 
 ## Milestones
 
@@ -64,11 +53,14 @@ Each one ends with something playable.
 
 1. **Setup (done).** Tools, project, GitHub repo and automatic checks. *Done when an empty mod loads in Horizon 26.4.1.*
 2. **One complete gun.** The Lee-Enfield: model, aiming, firing, recoil, bolt, reload, sound and damage. *Done when it works in single player and between two players, and we have confirmed WebAssembly is fast enough.*
-3. **Weapon Station.** Block, screen, recipes and ammo.
-4. **v0.1 release.** The six bold guns, balanced, with a GitHub download.
-5. **Automatic weapons and WW2.** Submachine guns, machine guns, semi-auto rifles, then the USA.
-6. **Equipment.** Helmets and uniforms first, then grenades, then the other gear.
-7. **Remaining countries and attachments,** then submission to the Horizon registry.
+3. **Weapon Station.** Block, screen, recipes and ammunition.
+4. **Attachments on the Lee-Enfield.** Reflector sight, 2x and 5x scopes, bayonet, trench magazine, suppressor and the Attachment Bench.
+5. **WW1 Core guns and v0.1.** The other 13, balanced, with a GitHub download.
+6. **Grenades, gas and flares.**
+7. **WW1 helmets and uniforms.**
+8. **WW2 Core guns.** 18 guns.
+9. **The rest of the Full list,** faction by faction, then submission to the Horizon registry.
+10. **Heavy weapons.** Mounted machine guns, mortar and flamethrower.
 
 ## Repository layout
 
