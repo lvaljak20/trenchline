@@ -4,7 +4,8 @@
     "pole": "trenchline:block/flagpole",
     "gold": "trenchline:block/finial",
     "particle": "trenchline:block/flagpole",
-    "flag": "trenchline:block/flag_free_france"
+    "hoist": "trenchline:block/flag_free_france",
+    "fly": "trenchline:block/flag_free_france_fly"
   },
   "elements": [
     {
@@ -146,203 +147,203 @@
     {
       "from": [
         8.75,
-        11,
+        11.5,
         7.6
       ],
       "to": [
-        15.75,
+        16.5,
         27,
         8.4
       ],
       "faces": {
         "down": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            0.0,
+            0,
             0,
             0.5,
-            8
+            16
           ]
         },
         "up": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            0.0,
+            0,
             0,
             0.5,
-            8
+            16
           ]
         },
         "north": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            3.5,
+            8,
             0,
-            0.0,
-            8
+            0,
+            16
           ]
         },
         "south": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            0.0,
             0,
-            3.5,
-            8
+            0,
+            8,
+            16
           ]
         },
         "west": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            0.0,
+            0,
             0,
             0.5,
-            8
+            16
           ]
         },
         "east": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            0.0,
+            0,
             0,
             0.5,
-            8
+            16
           ]
         }
       }
     },
     {
       "from": [
-        15.75,
-        11,
+        16.5,
+        11.5,
         8.299999999999999
       ],
       "to": [
-        23.75,
+        24.25,
         27,
         9.1
       ],
       "faces": {
         "down": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            3.5,
+            8,
             0,
-            4.0,
-            8
+            8.5,
+            16
           ]
         },
         "up": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            3.5,
+            8,
             0,
-            4.0,
-            8
+            8.5,
+            16
           ]
         },
         "north": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            7.5,
+            16,
             0,
-            3.5,
-            8
+            8,
+            16
           ]
         },
         "south": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            3.5,
+            8,
             0,
-            7.5,
-            8
+            16,
+            16
           ]
         },
         "west": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            3.5,
+            8,
             0,
-            4.0,
-            8
+            8.5,
+            16
           ]
         },
         "east": {
-          "texture": "#flag",
+          "texture": "#hoist",
           "uv": [
-            3.5,
+            8,
             0,
-            4.0,
-            8
+            8.5,
+            16
           ]
         }
       }
     },
     {
       "from": [
-        23.75,
-        11,
+        24.25,
+        11.5,
         7.5
       ],
       "to": [
-        30.75,
+        32.0,
         27,
         8.3
       ],
       "faces": {
         "down": {
-          "texture": "#flag",
+          "texture": "#fly",
           "uv": [
-            7.5,
             0,
-            8.0,
-            8
+            0,
+            0.5,
+            16
           ]
         },
         "up": {
-          "texture": "#flag",
+          "texture": "#fly",
           "uv": [
-            7.5,
             0,
-            8.0,
-            8
+            0,
+            0.5,
+            16
           ]
         },
         "north": {
-          "texture": "#flag",
+          "texture": "#fly",
           "uv": [
-            11.0,
+            8,
             0,
-            7.5,
-            8
+            0,
+            16
           ]
         },
         "south": {
-          "texture": "#flag",
+          "texture": "#fly",
           "uv": [
-            7.5,
             0,
-            11.0,
-            8
+            0,
+            8,
+            16
           ]
         },
         "west": {
-          "texture": "#flag",
+          "texture": "#fly",
           "uv": [
-            7.5,
             0,
-            8.0,
-            8
+            0,
+            0.5,
+            16
           ]
         },
         "east": {
-          "texture": "#flag",
+          "texture": "#fly",
           "uv": [
-            7.5,
             0,
-            8.0,
-            8
+            0,
+            0.5,
+            16
           ]
         }
       }

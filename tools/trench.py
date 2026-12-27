@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 import cloth
+import flags
 import traps
 
 MOD = "trenchline"
@@ -96,78 +97,13 @@ def textures():
 
 # ---------------------------------------------------------------- flags
 
-WIDE, TALL = 22, 16
 RED, WHITE, BLUE, GREEN, BLACK = (190, 36, 44), (238, 236, 228), (34, 56, 128), (38, 124, 66), (30, 30, 32)
 
 
-def flag(land):
-    a = np.zeros((TALL, WIDE, 3))
-    y, x = np.mgrid[0:TALL, 0:WIDE]
-    across, down = x * 3 // WIDE, y * 3 // TALL
-    pick = lambda which, colours: np.array(colours, float)[which]
-    if land == "france":
-        a = pick(across, [BLUE, WHITE, RED])
-    elif land == "italy":  # the kingdom's, with the arms of Savoy
-        a = pick(across, [GREEN, WHITE, RED])
-        a[4:12, 8:14] = BLUE
-        a[5:11, 9:13] = RED
-        a[7:9, 9:13] = WHITE
-        a[5:11, 10:12] = WHITE
-        a[11, [8, 13]] = WHITE
-    elif land == "russia":
-        a = pick(down, [WHITE, BLUE, RED])
-    elif land == "germany":  # the empire's black, white and red
-        a = pick(down, [BLACK, WHITE, RED])
-    elif land == "soviet_union":
-        a[:] = RED
-        gold = (230, 184, 62)
-        for r, c in ((1, 3), (2, 2), (2, 3), (2, 4), (4, 2), (4, 3), (5, 4), (6, 4), (7, 3), (7, 2), (6, 1), (5, 2), (6, 3), (8, 5)):
-            a[r, c + 1] = gold
-    elif land == "japan":
-        a[:] = WHITE
-        a[np.hypot(x - (WIDE - 1) / 2, y - (TALL - 1) / 2) < TALL * 0.3] = RED
-    elif land == "german_reich":
-        a[:] = RED
-        u, v = abs(x - (WIDE - 1) / 2), abs(y - (TALL - 1) / 2)
-        a[np.hypot(u, v) < TALL * 0.42] = WHITE
-        # The cross's arms widen outward.
-        a[((u < 1) & (v < 4)) | ((v < 1) & (u < 4)) | ((np.maximum(u, v) > 2.4) & (np.maximum(u, v) < 4) & (np.minimum(u, v) < 2))] = BLACK
-    elif land == "free_france":
-        a = pick(across, [BLUE, WHITE, RED])
-        middle = (WIDE - 1) / 2
-        a[(abs(x - middle) < 1) & (y >= 2) & (y < TALL - 2)] = RED
-        a[(abs(x - middle) < 2.6) & (y == 5)] = RED
-        a[(abs(x - middle) < 3.6) & (y == 8)] = RED
-    elif land == "austria_hungary":
-        a = pick(down, [RED, WHITE, RED])
-        a[(down == 2) & (x >= WIDE // 2)] = GREEN
-        a[5:10, 5:9], a[5:10, 13:17] = RED, RED
-        a[7, 5:9], a[[6, 8], 13:17] = WHITE, WHITE
-        a[4, 5:9], a[4, 13:17] = (214, 172, 70), (214, 172, 70)
-    elif land == "united_states":
-        a = pick(y % 2, [RED, WHITE])
-        a[:8, :10] = BLUE
-        for i in range(1, 8, 2):
-            a[i, (1 if i % 4 == 1 else 2) : 10 : 2] = WHITE
-    else:  # the Union Flag
-        a[:] = BLUE
-        u, v = (x + 0.5) / WIDE * 2 - 1, (y + 0.5) / TALL * 2 - 1
-        off = np.minimum(abs(u - v), abs(u + v))
-        a[off < 0.24], a[off < 0.09] = WHITE, RED
-        cx, cy = abs(x - (WIDE - 1) / 2), abs(y - (TALL - 1) / 2)
-        a[(cx < 3) | (cy < 3)] = WHITE
-        a[(cx < 2) | (cy < 2)] = RED
-    return a * (1 + rng(land).choice([-0.04, 0, 0.03], (TALL, WIDE, 1)))
-
-
 def flag_icon(land):
-    small = picture(flag(land)).resize((11, 8), Image.BOX)
-    if land == "united_states":  # its stripes are too thin to shrink
-        small = np.array([[BLUE if y < 4 and x < 5 else (RED, WHITE)[y % 2] for x in range(11)] for y in range(8)], np.uint8)
-        small[[1, 1, 2], [1, 3, 2]] = WHITE
-    out = np.zeros((16, 16, 4), np.uint8)
-    out[2:10, 4:15, :3], out[2:10, 4:15, 3] = np.array(small), 255
-    out[1:15, 3], out[1, 3] = (150, 146, 134, 255), (222, 178, 74, 255)
+    out = np.zeros((32, 32, 4), np.uint8)
+    out[3:19, 7:31, :3], out[3:19, 7:31, 3] = np.array(picture(flags.draw(land)).resize((24, 16), Image.LANCZOS)), 255
+    out[2:31, 5:7], out[1:3, 4:8] = (150, 146, 134, 255), (222, 178, 74, 255)
     return out
 
 
@@ -200,7 +136,7 @@ def horse(land, material):
         for x in (0, 11):  # a collar on the neck
             fill(x, 51, 7, 3, c)
         fill(7, 51, 4, 3, c), fill(18, 51, 4, 3, c)
-        badge = np.array(picture(flag(land)).resize((5, 3), Image.BOX))
+        badge = np.array(picture(flags.draw(land)).resize((5, 3), Image.BOX))
         for x in (5, 37):
             a[56:59, x : x + 5, :3] = badge
     # Head: a bridle, and a plate or a mask over the face
@@ -283,14 +219,15 @@ def bag_rows(low, high):
 
 
 def flag_model():
+    """Three folds of cloth. The first two share a picture, as none may be wider than 64 pixels."""
     cloths, x = [], 8.75
-    for i, (w, z) in enumerate(((7, 0.0), (8, 0.7), (7, -0.1))):
-        u0, u1 = (x - 8.75) / 2, (x + w - 8.75) / 2
-        e = box(x, 11, 7.6 + z, x + w, 27, 8.4 + z, "flag")
+    for i, z in enumerate((0.0, 0.7, -0.1)):
+        u0, u1 = (i % 2) * 8, (i % 2) * 8 + 8
+        e = box(x, 11.5, 7.6 + z, x + 7.75, 27, 8.4 + z, "fly" if i == 2 else "hoist")
         for f in e["faces"]:
-            e["faces"][f]["uv"] = [u0, 0, u1, 8] if f == "south" else [u1, 0, u0, 8] if f == "north" else [u0, 0, u0 + 0.5, 8]
+            e["faces"][f]["uv"] = [u0, 0, u1, 16] if f == "south" else [u1, 0, u0, 16] if f == "north" else [u0, 0, u0 + 0.5, 16]
         cloths.append(e)
-        x += w
+        x += 7.75  # to 32, the furthest that a block's model may reach
     pole = box(7.25, 0, 7.25, 8.75, 28, 8.75, "pole")
     return [pole, box(6.9, 28, 6.9, 9.1, 30, 9.1, "gold")] + cloths
 
@@ -340,7 +277,7 @@ def models():
     poles = tex(pole="flagpole", gold="finial", particle="flagpole")
     m["flagpole"] = thing([box(7.25, 0, 7.25, 8.75, 16, 8.75, "pole")], poles)
     for land in FLAGS:
-        m[f"{land}_flag"] = thing(flag_model(), poles | tex(flag=f"flag_{land}"))
+        m[f"{land}_flag"] = thing(flag_model(), poles | tex(hoist=f"flag_{land}", fly=f"flag_{land}_fly"))
     for more in MORE:
         m |= more.models(box, thing, tex)
     return m
@@ -452,9 +389,9 @@ def write(root, write_json, lang):
     for name, a in textures().items():
         picture(a).save(folder / f"{name}.png")
     for land in FLAGS:
-        whole = np.zeros((32, 32, 3))
-        whole[:TALL, :WIDE] = flag(land)
-        picture(whole).save(folder / f"flag_{land}.png")
+        whole = flags.draw(land)
+        picture(whole[:, :64]).save(folder / f"flag_{land}.png")
+        picture(np.hstack([whole[:, 64:], whole[:, 64:]])).save(folder / f"flag_{land}_fly.png")
     for name, m in models().items():
         write_json(assets / f"models/block/{name}.json", m)
     for name, s in states().items():
