@@ -140,6 +140,7 @@ pub fn moving(doing: Doing, gun: &GunSpec, dry: bool) -> Moving {
             };
             m.bolt_back = back * g.travel;
         }
+        (Doing::Bolting(_), Action::Fixed) => {}
         // One chamber on. A chamber looks like the next, so the turn need not be kept.
         (Doing::Bolting(t), Action::Revolver) => m.bolt_lift = ramp(t, 0.0, 0.6) * g.lift,
         (Doing::Bolting(_), _) => bolt_hand(doing, gun, dry, &mut m),

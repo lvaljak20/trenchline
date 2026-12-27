@@ -38,7 +38,7 @@ pub const OPEN_PACK: i32 = 1;
 
 /// The items that go into each kind of slot.
 pub const FITS: [(&str, &[&str]); 6] = [
-    ("backpack", &["backpack", "field_radio"]),
+    ("backpack", &["backpack", "field_radio", "fuel_tank"]),
     ("pouch", &["ammo_pouch"]),
     ("optic", &["binoculars", "trench_periscope"]),
     ("chute", &["parachute"]),
@@ -203,6 +203,14 @@ pub fn quicker(spec: &mut GunSpec) {
     ] {
         *ticks = (*ticks as f64 * POUCH_SPEED).ceil() as i64;
     }
+}
+
+/// Whether the server knows this player to wear it.
+pub fn wears(player: u128, id: &str) -> bool {
+    state(|st| {
+        let worn = st.worn.get(&player);
+        worn.is_some_and(|w| w.iter().any(|w| w == id))
+    })
 }
 
 /// What the server knows to be true of this player's gun.

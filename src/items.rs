@@ -254,6 +254,7 @@ pub fn rounds(stack: &ItemStack, spec: &GunSpec) -> u32 {
     let data = stack.get(&CustomData);
     let rounds = match data.as_ref().and_then(|c| c.get(&ROUNDS.into())) {
         Some(Tag::Int(n)) => u32::try_from(*n).unwrap_or(0),
+        _ if spec.once() => 1,
         _ => 0,
     };
     rounds.min(spec.magazine)

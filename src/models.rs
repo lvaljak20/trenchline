@@ -160,7 +160,7 @@ mod tests {
     use crate::attachments::ATTACHMENTS;
     use crate::engine::fit::Slot;
     use crate::engine::litter::Piece;
-    use crate::engine::spec::Feed;
+    use crate::engine::spec::{Action, Feed};
     use crate::grenades::GRENADES;
     use crate::weapons::GUNS;
 
@@ -196,7 +196,8 @@ mod tests {
             let has = |p: &str| part(&format!("{}/{p}", gun.id)).is_some();
             assert_eq!(has("front"), gun.geometry.breaks.is_some(), "{}", gun.id);
             assert_eq!(has("link"), gun.geometry.toggle.is_some(), "{}", gun.id);
-            assert!(Piece::ALL.contains(&Piece::Case(gun.ammo)), "{}", gun.id);
+            let cased = Piece::ALL.contains(&Piece::Case(gun.ammo));
+            assert_eq!(cased, gun.action != Action::Fixed, "{}", gun.id);
         }
         for piece in Piece::ALL {
             assert!(part(&format!("{}/all", piece.model())).is_some());

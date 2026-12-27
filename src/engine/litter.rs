@@ -86,7 +86,7 @@ pub fn after_shot(gun: &GunSpec, rounds: u32, now: f64, rng: &mut Rng) -> Vec<Li
     let case = Piece::Case(gun.ammo);
     let mut out = Vec::new();
     let opens = match gun.action {
-        Action::Revolver => None,
+        Action::Revolver | Action::Fixed => None,
         Action::SelfLoading => Some(0.25),
         _ if rounds > 0 || gun.holds_open => Some(0.5),
         // The case stays in until the gun is opened to be loaded.
@@ -156,7 +156,7 @@ mod tests {
     fn a_shot_throws_out_its_case() {
         for gun in GUNS {
             let cases = thrown(gun, 2).len();
-            let some = usize::from(gun.action != Action::Revolver);
+            let some = usize::from(!matches!(gun.action, Action::Revolver | Action::Fixed));
             assert_eq!(cases, some, "{}", gun.id);
         }
     }

@@ -8,6 +8,7 @@ pub mod hand;
 pub mod hud;
 pub mod keep;
 pub mod kit;
+pub mod launch;
 pub mod mounted;
 pub mod plot;
 pub mod prone;
@@ -32,10 +33,11 @@ use crate::engine::heat::Heat;
 use crate::engine::litter::{self, Flying, Litter};
 use crate::engine::load::Load;
 use crate::engine::recoil::{Recoil, ease};
-use crate::engine::spec::{GunSpec, Overlay};
+use crate::engine::spec::{Fires, GunSpec, Overlay, Rocket};
 use crate::engine::thrown::Effect;
 use crate::items::{self, Gun};
 use crate::net::{self, Draw, Fire, Hit, Reload, ReloadPhase, Shoot, Stab, Swap};
+use crate::rockets::TANK;
 use crate::server::event;
 
 const TICK: f64 = 0.05;
@@ -177,6 +179,16 @@ pub fn points_at_use(host: &dyn ClientHost) -> bool {
     bench::pointed_at(host) || ski::pointed_at(host)
 }
 
+/// The rocket that is about to be fired over the sights.
+pub fn rocket_aimed() -> Option<Rocket> {
+    let st = state();
+    let h = st.held.as_ref().filter(|h| h.rounds > 0)?;
+    match h.spec.fires {
+        Fires::Rocket(r) if st.aim > 0.6 && st.phase.is_none() => Some(r),
+        _ => None,
+    }
+}
+
 pub fn holds_gun() -> bool {
     state().held.is_some()
 }
@@ -210,7 +222,12 @@ fn gun_in_hand(host: &dyn ClientHost) -> Option<InHand> {
     Some(InHand {
         player,
         slot: player.selected_slot(host)?,
-        rounds: items::rounds(&stack, &spec),
+        // Without the tank there is nothing in it.
+        rounds: if spec.fires == Fires::Flame && !kit::wears(TANK) {
+            0
+        } else {
+            items::rounds(&stack, &spec)
+        },
         gun,
         parts: items::attachments(&stack),
         spec,
@@ -278,6 +295,9 @@ pub fn tick(host: &mut dyn ClientHost) {
     let mut lob = clicked(host, LOB_KEY);
     let mut swap = clicked(host, LOAD_KEY);
     let look = clicked(host, LOOK_KEY);
+    // The server says what is missing.
+    let bare = spec.fires == Fires::Flame && !kit::wears(TANK);
+    let reload = reload || bare && trigger && state().ticks % 20 == 0;
     let count = {
         let st = state();
         let changed = |h: &Held| h.spec.load != spec.load;
@@ -700,12 +720,20 @@ pub fn tooltip(stack: &ItemStack, lines: &mut Vec<(Text, u32)>) {
     let mut ours = Vec::new();
     if let Some((_, gun)) = items::fitted(stack) {
         ours.push(line(gun.category, "gold", &[]));
-        ours.push(match gun.pellets {
-            1 => line("damage", "gray", &[gun.damage]),
-            n => line("pellets", "gray", &[gun.damage, n.into()]),
+        ours.push(match (gun.fires, gun.pellets) {
+            (Fires::Rocket(r), _) => line("blast", "gray", &[r.damage, r.radius]),
+            (_, 1) => line("damage", "gray", &[gun.damage]),
+            (_, n) => line("pellets", "gray", &[gun.damage, n.into()]),
         });
         ours.push(line("range", "gray", &[gun.falloff_start, gun.range]));
-        ours.push(line("magazine", "gray", &[gun.magazine.into()]));
+        ours.push(if gun.once() {
+            line("once", "gray", &[])
+        } else {
+            line("magazine", "gray", &[gun.magazine.into()])
+        });
+        if gun.fires == Fires::Flame {
+            ours.push(line("needs_tank", "yellow", &[]));
+        }
         if gun.automatic {
             ours.push(line("rate", "gray", &[1200.0 / gun.bolt_ticks as f64]));
         }

@@ -112,6 +112,9 @@ def blasting_machine():
 
 
 GRENADES = {
+    "bazooka_rocket": upright_round("olive_steel", [(-3.6, 0.45), (0.8, 0.45), (1.4, 1.0), (3.4, 1.0), (4.8, 0.1)]) + upright_round("ochre", [(1.9, 1.04), (2.3, 1.04)]) + [f for a in (0, 60, 120) for f in turned(box("steel", -1.05, -4.4, -0.08, 1.05, -2.6, 0.08), "y", a)],
+    "piat_bomb": upright_round("olive_steel", [(-2.0, 0.4), (0.2, 0.5), (1.6, 1.4), (3.4, 1.3), (4.2, 0.4)]) + upright_round("ochre", [(1.9, 1.43), (2.3, 1.43)]) + upright_round("steel", [(-3.6, 1.15), (-2.0, 1.15)]) + upright_round("steel", [(4.2, 0.35), (4.7, 0.35)]),
+    "flame_fuel": box("olive_steel", -1.9, -3.0, -1.1, 1.9, 2.2, 1.1) + box("red", -1.95, -1.4, -1.15, 1.95, -0.2, 1.15) + box("steel", 0.8, 2.2, -0.4, 1.6, 3.0, 0.4) + box("black", -1.5, 2.2, -0.2, 0.3, 2.9, 0.2),
     "wire_cutters": wire_cutters(),
     "mine_detector": mine_detector(),
     "blasting_machine": blasting_machine(),

@@ -21,6 +21,7 @@ mod pieces;
 mod pigeon;
 mod radio;
 mod recipes;
+mod rockets;
 mod server;
 mod skis;
 mod spotting;
@@ -59,6 +60,7 @@ impl Hooks for Mod {
         field::register(r);
         pigeon::register(r);
         artillery::register(r);
+        rockets::register(r);
         spotting::register(r);
         skis::register(r);
         traps::register(r);
@@ -77,6 +79,7 @@ impl Hooks for Mod {
             pigeon::tick(host);
             spotting::tick(host);
             artillery::tick(host);
+            rockets::tick(host);
             skis::tick(host);
             traps::tick(host);
             kit::tick(host);
@@ -99,6 +102,7 @@ impl Hooks for Mod {
         thrown::stop();
         pigeon::stop();
         artillery::stop();
+        rockets::stop();
         spotting::stop();
         skis::stop();
         traps::stop();
@@ -261,6 +265,7 @@ impl Hooks for Mod {
         if event.stage == RenderLevelStage::AfterLevel {
             client::shots::draw(host, event);
             client::guns::draw_path(host, event);
+            client::launch::draw(host, event);
             client::plot::draw_marks(host, event);
         }
     }

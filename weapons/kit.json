@@ -11,6 +11,19 @@
       "iron_nugget": 2
     }
   },
+  "fuel_tank": {
+    "name": "Fuel Tank",
+    "note": "The flamethrower's fuel and pressure. Wear it in place of a backpack: press H.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "backpack",
+    "recipe": {
+      "iron_ingot": 10,
+      "copper_ingot": 2,
+      "leather": 3,
+      "green_dye": 1
+    }
+  },
   "field_radio": {
     "name": "Field Radio",
     "note": "Speaks to your side, and calls in shells, smoke and supplies where you look. Use it in your hand, or wear it in place of a backpack and press H.",

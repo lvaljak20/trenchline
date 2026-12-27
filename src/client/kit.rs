@@ -208,6 +208,10 @@ pub fn holds_glass(host: &dyn ClientHost) -> bool {
     glass(host).is_some()
 }
 
+pub fn wears(id: &str) -> bool {
+    state().worn.iter().any(|w| w == id)
+}
+
 /// A gun is reloaded faster with a pouch.
 pub fn has_pouch() -> bool {
     kit::has_pouch(&state().worn)

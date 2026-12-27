@@ -1,0 +1,57 @@
+{
+  "id": "bazooka",
+  "headshot_multiplier": 1.0,
+  "action": "fixed",
+  "draw_ticks": 16,
+  "spread": {
+    "hip": 5.0,
+    "aim": 0.35,
+    "moving": 3.0,
+    "airborne": 5.0,
+    "crouch_multiplier": 0.7
+  },
+  "aim_seconds": 0.36,
+  "aim_zoom": 1.3,
+  "name": "M1A1 Bazooka",
+  "country": "united_states",
+  "category": "launcher",
+  "ammo": "bazooka_rocket",
+  "magazine": 1,
+  "damage": 44.0,
+  "bolt_ticks": 20,
+  "reload": {
+    "open_ticks": 10,
+    "clip_rounds": 0,
+    "clip_ticks": 0,
+    "round_ticks": 44,
+    "close_ticks": 10
+  },
+  "recoil": {
+    "pitch": 2.0,
+    "yaw": 0.8,
+    "aim_multiplier": 0.8,
+    "recovery": 0.6
+  },
+  "sounds": {
+    "fire": "mortar",
+    "pitch": 1.45,
+    "action": "bolt"
+  },
+  "rocket": {
+    "shown": "bazooka_rocket",
+    "speed": 3.0,
+    "drop": 0.022,
+    "sights": 40,
+    "blast": [
+      44,
+      4.5
+    ],
+    "behind": true
+  },
+  "recipe": {
+    "iron_ingot": 14,
+    "planks": 3,
+    "copper_ingot": 4,
+    "redstone": 3
+  }
+}

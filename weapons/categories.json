@@ -5,5 +5,7 @@
   "assault_rifle": {"name": "Assault Rifle", "effective_range": 48.0, "range": 128.0, "damage_at_range": 0.5},
   "semi_auto_rifle": {"name": "Semi-Automatic Rifle", "effective_range": 64.0, "range": 160.0, "damage_at_range": 0.6},
   "machine_gun": {"name": "Machine Gun", "effective_range": 80.0, "range": 192.0, "damage_at_range": 0.6, "rest": 0.45, "heat_shots": 42},
-  "bolt_action_rifle": {"name": "Bolt-Action Rifle", "effective_range": 96.0, "range": 224.0, "damage_at_range": 0.7}
+  "bolt_action_rifle": {"name": "Bolt-Action Rifle", "effective_range": 96.0, "range": 224.0, "damage_at_range": 0.7},
+  "launcher": {"name": "Rocket Launcher", "effective_range": 60.0, "range": 160.0, "damage_at_range": 1.0},
+  "flamethrower": {"name": "Flamethrower", "effective_range": 8.0, "range": 15.0, "damage_at_range": 0.6}
 }

@@ -1,0 +1,57 @@
+{
+  "id": "panzerfaust",
+  "headshot_multiplier": 1.0,
+  "action": "fixed",
+  "draw_ticks": 16,
+  "spread": {
+    "hip": 5.0,
+    "aim": 0.35,
+    "moving": 3.0,
+    "airborne": 5.0,
+    "crouch_multiplier": 0.7
+  },
+  "aim_seconds": 0.36,
+  "aim_zoom": 1.3,
+  "name": "Panzerfaust",
+  "country": "germany",
+  "category": "launcher",
+  "ammo": "panzerfaust",
+  "magazine": 1,
+  "damage": 64.0,
+  "bolt_ticks": 20,
+  "reload": {
+    "open_ticks": 10,
+    "clip_rounds": 0,
+    "clip_ticks": 0,
+    "round_ticks": 40,
+    "close_ticks": 10
+  },
+  "recoil": {
+    "pitch": 2.4,
+    "yaw": 1.0,
+    "aim_multiplier": 0.8,
+    "recovery": 0.6
+  },
+  "sounds": {
+    "fire": "mortar",
+    "pitch": 1.25,
+    "action": "bolt"
+  },
+  "rocket": {
+    "shown": "piat_bomb",
+    "speed": 1.8,
+    "drop": 0.035,
+    "sights": 25,
+    "blast": [
+      64,
+      5.5
+    ],
+    "behind": true
+  },
+  "effective_range": 35.0,
+  "recipe": {
+    "iron_ingot": 4,
+    "gunpowder": 6,
+    "copper_ingot": 1
+  }
+}

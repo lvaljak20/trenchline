@@ -580,6 +580,15 @@ def rust_geometry(g):
     }}"""
 
 
+def fires(g):
+    f = lambda v: repr(float(v))
+    if "rocket" in g:
+        r = g["rocket"]
+        damage, radius = r["blast"]
+        return f'Fires::Rocket(Rocket {{ shown: "{r["shown"]}", speed: {f(r["speed"])}, drop: {f(r["drop"])}, sights: {f(r["sights"])}, damage: {f(damage)}, radius: {f(radius)}, behind: {str(r.get("behind", False)).lower()} }})'
+    return "Fires::Flame" if "flame" in g else "Fires::Bullets"
+
+
 def rust_weapons(guns, geometry):
     out = [
         "//! The guns' numbers, from weapons/*.json.",
@@ -587,7 +596,7 @@ def rust_weapons(guns, geometry):
         "",
         "use crate::engine::load::Load;",
         "use crate::engine::spec::{",
-        "    Action, Feed, Geometry, GunSpec, Overlay, RecoilSpec, ReloadSpec, SpreadSpec,",
+        "    Action, Feed, Fires, Geometry, GunSpec, Overlay, RecoilSpec, ReloadSpec, Rocket, SpreadSpec,",
         "};",
         "",
     ]
@@ -598,6 +607,7 @@ def rust_weapons(guns, geometry):
     id: "{g['id']}",
     category: "{g['category']}",
     ammo: "{g['ammo']}",
+    fires: {fires(g)},
     action: Action::{rust_name(g['action'])},
     automatic: {str(g.get('automatic', False)).lower()},
     pellets: {g.get('pellets', 1)},
@@ -640,7 +650,7 @@ def rust_weapons(guns, geometry):
     {mechanism(g)}
     stab: 0.0,
     lobs: false,
-    hides_flash: false,
+    hides_flash: {str("flame" in g).lower()},
     heat: {f(1 / g['heat_shots'] if 'heat_shots' in g else 0)},
     load: Load::Ball,
     lamp: false,
@@ -838,7 +848,7 @@ def outfit(models, grenades, gear, lang):
             layered(name, f"gear_{name}", shapes.PISTOL_SHOWN)
         else:
             show(name, kit.TURNS.get(name, (25, 20, -15)) if name in kit.ITEMS else (25, 20, -35 if name in ("stick_grenade", "bundled_charge") else -15))
-            layered(name, f"gear_{name}", shapes.SKIS_SHOWN if name == "skis" else shapes.PACK_SHOWN if name in ("backpack", "parachute", "medkit") else shapes.PISTOL_SHOWN if name == "binoculars" else shapes.GRENADE_SHOWN)
+            layered(name, f"gear_{name}", shapes.SKIS_SHOWN if name == "skis" else shapes.PACK_SHOWN if name in ("backpack", "fuel_tank", "parachute", "medkit") else shapes.PISTOL_SHOWN if name == "binoculars" else shapes.GRENADE_SHOWN)
         write_json(DATA / f"horizon/item/{name}.json", {"template": g.get("template", "minecraft:stick"), "max_stack_size": g.get("stack", 16)} | ({"components": g["components"]} if "components" in g else {}))
     from_front = (152, 18, 0)
     show("gas_mask", from_front)
@@ -1074,6 +1084,9 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         f"tooltip.{MOD}.range": "Range: %s blocks (maximum %s)",
         f"tooltip.{MOD}.pellets": "Damage: %s, %s pellets",
         f"tooltip.{MOD}.magazine": "Magazine: %s rounds",
+        f"tooltip.{MOD}.once": "Fires once, then it is thrown away",
+        f"tooltip.{MOD}.needs_tank": "Needs a Fuel Tank on your back",
+        f"message.{MOD}.no_tank": "Wear a Fuel Tank first: press H for your gear.",
         f"tooltip.{MOD}.rate": "Rate of fire: %s a minute",
         f"tooltip.{MOD}.stab": "Bayonet: %s",
         f"key.{MOD}.reload": "Reload",
@@ -1095,6 +1108,11 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
     )
     for name, a in ammo.items():
         lang[f"item.{MOD}.{name}"] = a["name"]
+        if name in shapes.GRENADES:  # large enough to be seen as what it is
+            icon(models[f"gear_{name}"].values(), 32, (0, 0, -40)).save(item / f"{name}_icon.png")
+            write_json(DATA / f"horizon/item/{name}.json", {"template": "minecraft:iron_nugget", "max_stack_size": a.get("stack", 64)})
+            layered(name, f"gear_{name}", shapes.GRENADE_SHOWN)
+            continue
         AMMO_ICONS[name]().save(item / f"{name}.png")
         flat(name, 64)
     for name, a in attachments.items():
@@ -1145,7 +1163,7 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
                 )
         plain = lambda m: {"type": "minecraft:model", "model": f"{MOD}:item/{m}"}
         # The fitted attachments are named in the item's custom model data, one string a slot.
-        chosen = lambda index, cases, fallback: {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": index, "cases": cases, "fallback": fallback}
+        chosen = lambda index, cases, fallback: {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": index, "cases": cases, "fallback": fallback} if cases else fallback  # the game refuses an empty list
         finished = lambda name, end="": chosen(SLOTS.index("finish"), [{"when": look[1:], "model": plain(f"{name}{look}{end}")} for look in looks if look], plain(f"{name}{end}"))
         layers = [finished(gid)]
         for index, slot in enumerate(SLOTS[:-1]):
@@ -1221,20 +1239,24 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
             if family not in ("fire_quiet", f"fire_{g['sounds']['fire']}"):
                 family = f"{g['sounds']['action']}_{event}"
             pitch = g["sounds"]["pitch"] if event.startswith("fire") else 1.0
-            events[f"gun.{gid}.{event}"] = ([(f, pitch) for f in sounds.files(family)], key)
+            found = GAME_SOUNDS.get(family) or sounds.files(family)
+            events[f"gun.{gid}.{event}"] = ([(f, pitch) for f in found], key)
         if "last" in g["sounds"]:
             key = f"subtitles.{MOD}.gun.{gid}.last"
             lang[key] = f"{g['name']}'s clip pings"
             events[f"gun.{gid}.last"] = ([(f, 1.0) for f in sounds.files(g["sounds"]["last"])], key)
     lang[f"subtitles.{MOD}.gun.crack"] = "Bullet cracks past"
     events["gun.crack"] = ([(f"gun/crack_{k}", 1.0) for k in range(3)], f"subtitles.{MOD}.gun.crack")
+    named = lambda f: f if ":" in f else f"{MOD}:{f}"
     write_json(
         ASSETS / "sounds.json",
-        {k: {"subtitle": sub, "sounds": [{"name": f"{MOD}:{f}", "pitch": p} if p != 1 else f"{MOD}:{f}" for f, p in files]} for k, (files, sub) in events.items()},
+        {k: {"subtitle": sub, "sounds": [{"name": named(f), "pitch": p} if p != 1 else named(f) for f, p in files]} for k, (files, sub) in events.items()},
     )
     write_json(ASSETS / "lang/en_us.json", lang)
 
 
+# What the game itself has a good sound for.
+GAME_SOUNDS = {"fire_flame": ["minecraft:mob/ghast/fireball4"]}
 SLOTS = ["sight", "muzzle", "barrel", "magazine", "under", "stock", "finish"]
 
 

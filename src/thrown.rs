@@ -573,6 +573,10 @@ pub fn let_out(host: &mut dyn ServerHost, level: LevelRef, kind: Kind, at: V3, t
     if kind == Kind::Fire {
         sound(host, level, "minecraft:block.glass.break", at, 1.5, 0.8);
     }
+    settle(level, kind, cells, thrower);
+}
+
+fn settle(level: LevelRef, kind: Kind, cells: Vec<Cell>, thrower: u128) {
     let mut st = state();
     let born = st.now;
     if st.clouds.len() >= MOST_CLOUDS {
@@ -585,6 +589,15 @@ pub fn let_out(host: &mut dyn ServerHost, level: LevelRef, kind: Kind, at: V3, t
         born,
         thrower,
     });
+}
+
+/// Fire on one spot, unless it burns there already.
+pub fn burn(level: LevelRef, at: V3, thrower: u128) {
+    let at = cell(at);
+    let burns = |c: &Cloud| c.kind == Kind::Fire && c.level == level && c.cells.contains(&at);
+    if !state().clouds.iter().any(burns) {
+        settle(level, Kind::Fire, vec![at], thrower);
+    }
 }
 
 fn tick_clouds(host: &mut dyn ServerHost) {

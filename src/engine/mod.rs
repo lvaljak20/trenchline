@@ -13,6 +13,7 @@ pub mod heat;
 pub mod litter;
 pub mod load;
 pub mod recoil;
+pub mod rocket;
 pub mod ski;
 pub mod spec;
 pub mod thrown;

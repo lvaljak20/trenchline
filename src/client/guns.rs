@@ -339,7 +339,7 @@ fn reach_of(saved: &Saved, kind: usize) -> f64 {
 }
 
 /// A ring on the ground.
-fn ring(lines: &mut Vec<WorldLine>, at: V3, wide: f64, colour: u32, width: f32) {
+pub fn ring(lines: &mut Vec<WorldLine>, at: V3, wide: f64, colour: u32, width: f32) {
     const PARTS: u32 = 40;
     let point = |n: u32| {
         let a = f64::from(n) / f64::from(PARTS) * std::f64::consts::TAU;
@@ -364,28 +364,8 @@ fn ring(lines: &mut Vec<WorldLine>, at: V3, wide: f64, colour: u32, width: f32) 
     }
 }
 
-/// The glowing way of the shell, the ring where it comes down and what the gunner aims at.
-pub fn draw_path(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
-    let Some((gun, kind)) = ({
-        let st = state();
-        let gun = st.gun.clone().filter(|g| g.piece.rapid.is_none());
-        gun.map(|g| (g, st.kind))
-    }) else {
-        return;
-    };
-    let Some(path) = path(host, &gun) else { return };
-    let wide = reach_of(&gun.saved, kind);
-    let ready = gun.saved.load().is_some() && gun.wait == 0;
-    let out = path.wanted.is_some_and(|(_, reach)| reach != Reach::Good);
-    let colour = match () {
-        () if out => OUT,
-        () if path.is_on(1.6) => ON,
-        () if ready => READY,
-        () => COLD,
-    };
-    let mut lines = Vec::new();
-    let clock = host.millis() as f64 / 1000.0;
-    let points = &path.flight.points;
+/// A glowing way through these points, seen from so far along it on.
+pub fn trail(lines: &mut Vec<WorldLine>, points: &[V3], colour: u32, clock: f64, begins: f64) {
     let mut gone = 0.0;
     for pair in points.windows(2) {
         let long = (0..3)
@@ -403,7 +383,7 @@ pub fn draw_path(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
                 std::array::from_fn(|i| pair[0][i] + (pair[1][i] - pair[0][i]) * t)
             };
             let far = gone + long * (a + b) / 2.0;
-            if far < BEGINS {
+            if far < begins {
                 continue;
             }
             let wave = ((far / 14.0 - clock * 1.6) * std::f64::consts::TAU).cos() * 0.5 + 0.5;
@@ -434,6 +414,30 @@ pub fn draw_path(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
         }
         gone += long;
     }
+}
+
+/// The glowing way of the shell, the ring where it comes down and what the gunner aims at.
+pub fn draw_path(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
+    let Some((gun, kind)) = ({
+        let st = state();
+        let gun = st.gun.clone().filter(|g| g.piece.rapid.is_none());
+        gun.map(|g| (g, st.kind))
+    }) else {
+        return;
+    };
+    let Some(path) = path(host, &gun) else { return };
+    let wide = reach_of(&gun.saved, kind);
+    let ready = gun.saved.load().is_some() && gun.wait == 0;
+    let out = path.wanted.is_some_and(|(_, reach)| reach != Reach::Good);
+    let colour = match () {
+        () if out => OUT,
+        () if path.is_on(1.6) => ON,
+        () if ready => READY,
+        () => COLD,
+    };
+    let mut lines = Vec::new();
+    let clock = host.millis() as f64 / 1000.0;
+    trail(&mut lines, &path.flight.points, colour, clock, BEGINS);
     if let Some(at) = path.lands().filter(|_| path.flight.ends) {
         let beat = 0.92 + 0.08 * (clock * 5.0).sin();
         ring(&mut lines, at, wide, 0xF0 << 24 | colour, 3.0);

@@ -438,6 +438,55 @@
       "trenchline:gun/bolt_round2"
     ]
   },
+  "gun.piat.fire": {
+    "subtitle": "subtitles.trenchline.gun.piat.fire",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_mortar",
+        "pitch": 1.1
+      }
+    ]
+  },
+  "gun.piat.fire_quiet": {
+    "subtitle": "subtitles.trenchline.gun.piat.fire_quiet",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_quiet",
+        "pitch": 1.1
+      }
+    ]
+  },
+  "gun.piat.bolt": {
+    "subtitle": "subtitles.trenchline.gun.piat.bolt",
+    "sounds": [
+      "trenchline:gun/slide_bolt"
+    ]
+  },
+  "gun.piat.bolt_open": {
+    "subtitle": "subtitles.trenchline.gun.piat.bolt_open",
+    "sounds": [
+      "trenchline:gun/slide_bolt_open"
+    ]
+  },
+  "gun.piat.bolt_close": {
+    "subtitle": "subtitles.trenchline.gun.piat.bolt_close",
+    "sounds": [
+      "trenchline:gun/slide_bolt_close"
+    ]
+  },
+  "gun.piat.clip": {
+    "subtitle": "subtitles.trenchline.gun.piat.clip",
+    "sounds": [
+      "trenchline:gun/slide_clip"
+    ]
+  },
+  "gun.piat.round": {
+    "subtitle": "subtitles.trenchline.gun.piat.round",
+    "sounds": [
+      "trenchline:gun/slide_round1",
+      "trenchline:gun/slide_round2"
+    ]
+  },
   "gun.lebel.fire": {
     "subtitle": "subtitles.trenchline.gun.lebel.fire",
     "sounds": [
@@ -1133,6 +1182,107 @@
       "trenchline:gun/bolt_round2"
     ]
   },
+  "gun.bazooka.fire": {
+    "subtitle": "subtitles.trenchline.gun.bazooka.fire",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_mortar",
+        "pitch": 1.45
+      }
+    ]
+  },
+  "gun.bazooka.fire_quiet": {
+    "subtitle": "subtitles.trenchline.gun.bazooka.fire_quiet",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_quiet",
+        "pitch": 1.45
+      }
+    ]
+  },
+  "gun.bazooka.bolt": {
+    "subtitle": "subtitles.trenchline.gun.bazooka.bolt",
+    "sounds": [
+      "trenchline:gun/bolt_bolt1",
+      "trenchline:gun/bolt_bolt2"
+    ]
+  },
+  "gun.bazooka.bolt_open": {
+    "subtitle": "subtitles.trenchline.gun.bazooka.bolt_open",
+    "sounds": [
+      "trenchline:gun/bolt_bolt_open1",
+      "trenchline:gun/bolt_bolt_open2"
+    ]
+  },
+  "gun.bazooka.bolt_close": {
+    "subtitle": "subtitles.trenchline.gun.bazooka.bolt_close",
+    "sounds": [
+      "trenchline:gun/bolt_bolt_close1",
+      "trenchline:gun/bolt_bolt_close2"
+    ]
+  },
+  "gun.bazooka.clip": {
+    "subtitle": "subtitles.trenchline.gun.bazooka.clip",
+    "sounds": [
+      "trenchline:gun/bolt_clip"
+    ]
+  },
+  "gun.bazooka.round": {
+    "subtitle": "subtitles.trenchline.gun.bazooka.round",
+    "sounds": [
+      "trenchline:gun/bolt_round1",
+      "trenchline:gun/bolt_round2"
+    ]
+  },
+  "gun.flamethrower.fire": {
+    "subtitle": "subtitles.trenchline.gun.flamethrower.fire",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/fireball4",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "gun.flamethrower.fire_quiet": {
+    "subtitle": "subtitles.trenchline.gun.flamethrower.fire_quiet",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_quiet",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "gun.flamethrower.bolt": {
+    "subtitle": "subtitles.trenchline.gun.flamethrower.bolt",
+    "sounds": [
+      "trenchline:gun/slide_bolt"
+    ]
+  },
+  "gun.flamethrower.bolt_open": {
+    "subtitle": "subtitles.trenchline.gun.flamethrower.bolt_open",
+    "sounds": [
+      "trenchline:gun/slide_bolt_open"
+    ]
+  },
+  "gun.flamethrower.bolt_close": {
+    "subtitle": "subtitles.trenchline.gun.flamethrower.bolt_close",
+    "sounds": [
+      "trenchline:gun/slide_bolt_close"
+    ]
+  },
+  "gun.flamethrower.clip": {
+    "subtitle": "subtitles.trenchline.gun.flamethrower.clip",
+    "sounds": [
+      "trenchline:gun/slide_clip"
+    ]
+  },
+  "gun.flamethrower.round": {
+    "subtitle": "subtitles.trenchline.gun.flamethrower.round",
+    "sounds": [
+      "trenchline:gun/slide_round1",
+      "trenchline:gun/slide_round2"
+    ]
+  },
   "gun.carcano.fire": {
     "subtitle": "subtitles.trenchline.gun.carcano.fire",
     "sounds": [
@@ -1572,6 +1722,58 @@
   },
   "gun.karabiner_98k.round": {
     "subtitle": "subtitles.trenchline.gun.karabiner_98k.round",
+    "sounds": [
+      "trenchline:gun/bolt_round1",
+      "trenchline:gun/bolt_round2"
+    ]
+  },
+  "gun.panzerfaust.fire": {
+    "subtitle": "subtitles.trenchline.gun.panzerfaust.fire",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_mortar",
+        "pitch": 1.25
+      }
+    ]
+  },
+  "gun.panzerfaust.fire_quiet": {
+    "subtitle": "subtitles.trenchline.gun.panzerfaust.fire_quiet",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_quiet",
+        "pitch": 1.25
+      }
+    ]
+  },
+  "gun.panzerfaust.bolt": {
+    "subtitle": "subtitles.trenchline.gun.panzerfaust.bolt",
+    "sounds": [
+      "trenchline:gun/bolt_bolt1",
+      "trenchline:gun/bolt_bolt2"
+    ]
+  },
+  "gun.panzerfaust.bolt_open": {
+    "subtitle": "subtitles.trenchline.gun.panzerfaust.bolt_open",
+    "sounds": [
+      "trenchline:gun/bolt_bolt_open1",
+      "trenchline:gun/bolt_bolt_open2"
+    ]
+  },
+  "gun.panzerfaust.bolt_close": {
+    "subtitle": "subtitles.trenchline.gun.panzerfaust.bolt_close",
+    "sounds": [
+      "trenchline:gun/bolt_bolt_close1",
+      "trenchline:gun/bolt_bolt_close2"
+    ]
+  },
+  "gun.panzerfaust.clip": {
+    "subtitle": "subtitles.trenchline.gun.panzerfaust.clip",
+    "sounds": [
+      "trenchline:gun/bolt_clip"
+    ]
+  },
+  "gun.panzerfaust.round": {
+    "subtitle": "subtitles.trenchline.gun.panzerfaust.round",
     "sounds": [
       "trenchline:gun/bolt_round1",
       "trenchline:gun/bolt_round2"

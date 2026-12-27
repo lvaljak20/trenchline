@@ -195,6 +195,7 @@ pub static NOTED: &[&str] = &[
     "blasting_machine",
     "messenger_pigeon",
     "backpack",
+    "fuel_tank",
     "field_radio",
     "ammo_pouch",
     "binoculars",

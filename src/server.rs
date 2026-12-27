@@ -14,10 +14,10 @@ use mod_api::{
 use crate::engine::action::{Hands, Phase, Shot, Step};
 use crate::engine::ballistics::{self, Rng, Stance, V3};
 use crate::engine::load::{Load, THROUGH};
-use crate::engine::spec::GunSpec;
+use crate::engine::spec::{Fires, GunSpec};
 use crate::items::{self, Gun};
 use crate::net::{self, Hit, Reload, ReloadPhase, Shoot, Streak};
-use crate::{base, bench, kit, pigeon, thrown, traps};
+use crate::{base, bench, kit, pigeon, rockets, thrown, traps};
 
 const DAMAGE_TYPE: &str = "trenchline:bullet";
 const PIERCING_TYPE: &str = "trenchline:piercing_bullet";
@@ -167,6 +167,9 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
         return;
     }
     let spec = &spec;
+    if spec.fires == Fires::Flame && !kit::wears(player.uuid(), rockets::TANK) {
+        return;
+    }
     let rounds = items::rounds(&stack, spec);
     let degrees = ballistics::spread(&spec.spread, stance(host, player.entity(), shot.aiming));
     let (yaw, pitch) = (f64::from(shot.yaw), f64::from(shot.pitch));
@@ -180,7 +183,13 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     });
     let Some(&first) = dirs.first() else { return };
     items::set_rounds(&mut stack, rounds - 1);
-    if !put(host, player, slot, Some(stack)) {
+    // In creative it is there again.
+    let creative = player.is_creative(host) == Some(true);
+    if spec.once() && creative {
+        items::set_rounds(&mut stack, 1);
+    }
+    let left = (!spec.once() || creative).then_some(stack);
+    if !put(host, player, slot, left) {
         return;
     }
 
@@ -192,7 +201,8 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     let (sound, volume) = if spec.quiet {
         (event(gun, "fire_quiet"), QUIET_VOLUME)
     } else {
-        (event(gun, "fire"), SHOT_VOLUME)
+        let flame = spec.fires == Fires::Flame;
+        (event(gun, "fire"), if flame { 1.5 } else { SHOT_VOLUME })
     };
     level.play_sound_except(
         host,
@@ -222,7 +232,11 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
             play_near(host, player, "minecraft:block.fire.extinguish", None);
         }
     }
-    bullets(host, level, player, spec, eye, dirs, true);
+    match &spec.fires {
+        Fires::Bullets => bullets(host, level, player, spec, eye, dirs, true),
+        Fires::Rocket(r) => rockets::launch(host, level, player, r, eye, first),
+        Fires::Flame => rockets::flame(host, level, player, spec, eye, first),
+    }
 }
 
 /// Bullets fly from here and hurt what they meet. `held`: from the gun in the player's hands.
@@ -664,6 +678,11 @@ pub fn reload(host: &mut dyn ServerHost, player: PlayerRef, ask: &Reload) {
         return;
     };
     if slot != u32::from(ask.slot) {
+        return;
+    }
+    if ask.start && spec.fires == Fires::Flame && !kit::wears(player.uuid(), rockets::TANK) {
+        let line = mod_api::Text::translate(format!("message.{}.no_tank", crate::ID), Vec::new());
+        let _ = player.action_bar(host, line);
         return;
     }
     let rounds = items::rounds(&stack, &spec);

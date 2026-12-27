@@ -11,6 +11,7 @@ pub struct GunSpec {
     pub category: &'static str,
     /// The path of the item it fires.
     pub ammo: &'static str,
+    pub fires: Fires,
     pub action: Action,
     /// Fires for as long as the trigger is held.
     pub automatic: bool,
@@ -65,6 +66,11 @@ pub struct GunSpec {
 }
 
 impl GunSpec {
+    /// Comes loaded, and is thrown away after its only shot.
+    pub fn once(&self) -> bool {
+        self.ammo == self.id
+    }
+
     /// Whether a reload has to open the action first. `dry`: the gun was empty.
     pub fn opens(&self, dry: bool) -> bool {
         self.geometry.feed != Feed::Top || !(dry && self.holds_open)
@@ -77,6 +83,30 @@ impl GunSpec {
     }
 }
 
+/// What leaves the barrel.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Fires {
+    Bullets,
+    Rocket(Rocket),
+    /// A stream of burning fuel, from the tank on the back.
+    Flame,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rocket {
+    /// The item it looks like as it flies.
+    pub shown: &'static str,
+    /// Blocks a tick, and how much of that it falls faster each tick.
+    pub speed: f64,
+    pub drop: f64,
+    /// How far off its sights are set, in blocks: there it crosses the line of sight.
+    pub sights: f64,
+    pub damage: f64,
+    pub radius: f64,
+    /// Its fire also leaves the back of the tube.
+    pub behind: bool,
+}
+
 /// How a gun gets its next round into the barrel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -85,6 +115,8 @@ pub enum Action {
     Pump,
     SelfLoading,
     Revolver,
+    /// Nothing moves, and no case is left.
+    Fixed,
 }
 
 impl Action {
