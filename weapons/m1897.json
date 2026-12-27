@@ -1,0 +1,22 @@
+{
+  "id": "m1897",
+  "name": "M1897 Trench Gun",
+  "country": "united_states",
+  "category": "shotgun",
+  "ammo": "shotgun_shell",
+  "magazine": 5,
+  "damage": 2.6,
+  "headshot_multiplier": 1.5,
+  "action": "pump",
+  "bolt_ticks": 14,
+  "draw_ticks": 10,
+  "pellets": 9,
+  "automatic": true,
+  "reload": { "open_ticks": 6, "clip_rounds": 0, "clip_ticks": 0, "round_ticks": 11, "close_ticks": 6 },
+  "spread": { "hip": 4.5, "aim": 3.2, "moving": 0.8, "airborne": 2.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 5.0, "yaw": 1.2, "aim_multiplier": 0.8, "recovery": 0.6 },
+  "aim_seconds": 0.2,
+  "aim_zoom": 1.2,
+  "sounds": { "fire": "shotgun", "pitch": 1.0, "action": "bolt" },
+  "recipe": { "iron_ingot": 9, "planks": 4, "copper_ingot": 2 }
+}

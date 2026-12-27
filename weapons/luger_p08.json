@@ -1,0 +1,21 @@
+{
+  "id": "luger_p08",
+  "name": "Luger P08",
+  "country": "germany",
+  "category": "pistol",
+  "ammo": "pistol_round",
+  "magazine": 8,
+  "damage": 6.0,
+  "headshot_multiplier": 2.0,
+  "action": "self_loading",
+  "bolt_ticks": 4,
+  "draw_ticks": 6,
+  "whole_reload": true,
+  "reload": { "open_ticks": 7, "clip_rounds": 8, "clip_ticks": 22, "round_ticks": 0, "close_ticks": 8 },
+  "spread": { "hip": 2.0, "aim": 0.4, "moving": 1.2, "airborne": 3.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 2.4, "yaw": 0.7, "aim_multiplier": 0.8, "recovery": 0.65 },
+  "aim_seconds": 0.14,
+  "aim_zoom": 1.15,
+  "sounds": { "fire": "pistol", "pitch": 1.08, "action": "slide" },
+  "recipe": { "iron_ingot": 5, "planks": 2, "copper_ingot": 2 }
+}

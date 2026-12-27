@@ -1,0 +1,5 @@
+{
+  "rifle_round": {"name": "Rifle Round", "count": 10, "recipe": {"copper_ingot": 2, "gunpowder": 2, "iron_nugget": 3}},
+  "pistol_round": {"name": "Pistol Round", "count": 16, "recipe": {"copper_ingot": 2, "gunpowder": 1, "iron_nugget": 2}},
+  "shotgun_shell": {"name": "Shotgun Shell", "count": 8, "recipe": {"paper": 2, "copper_ingot": 1, "gunpowder": 2, "iron_nugget": 4}}
+}

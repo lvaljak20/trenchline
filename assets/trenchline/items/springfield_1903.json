@@ -1,0 +1,111 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "gui",
+          "ground",
+          "fixed",
+          "on_shelf"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "trenchline:item/springfield_1903_icon"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:model",
+          "model": "trenchline:item/springfield_1903"
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 0,
+          "cases": [
+            {
+              "when": "reflector_sight",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/springfield_1903/reflector_sight"
+              }
+            },
+            {
+              "when": "trench_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/springfield_1903/trench_scope"
+              }
+            },
+            {
+              "when": "sniper_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/springfield_1903/sniper_scope"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 1,
+          "cases": [
+            {
+              "when": "suppressor",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/springfield_1903/suppressor"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 2,
+          "cases": [
+            {
+              "when": "bayonet",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/springfield_1903/bayonet"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 3,
+          "cases": [
+            {
+              "when": "trench_magazine",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/springfield_1903/trench_magazine"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        }
+      ]
+    }
+  }
+}

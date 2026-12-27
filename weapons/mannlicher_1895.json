@@ -1,0 +1,21 @@
+{
+  "id": "mannlicher_1895",
+  "name": "Mannlicher M1895",
+  "country": "austria_hungary",
+  "category": "bolt_action_rifle",
+  "ammo": "rifle_round",
+  "magazine": 5,
+  "damage": 13.0,
+  "headshot_multiplier": 2.0,
+  "action": "straight_bolt",
+  "bolt_ticks": 16,
+  "draw_ticks": 10,
+  "whole_reload": true,
+  "reload": { "open_ticks": 7, "clip_rounds": 5, "clip_ticks": 26, "round_ticks": 0, "close_ticks": 8 },
+  "spread": { "hip": 3.0, "aim": 0.1, "moving": 2.0, "airborne": 4.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 3.9, "yaw": 1.0, "aim_multiplier": 0.75, "recovery": 0.55 },
+  "aim_seconds": 0.23,
+  "aim_zoom": 1.35,
+  "sounds": { "fire": "rifle", "pitch": 0.96, "action": "bolt" },
+  "recipe": { "iron_ingot": 9, "planks": 5, "copper_ingot": 2 }
+}

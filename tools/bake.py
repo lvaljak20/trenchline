@@ -1,0 +1,207 @@
+"""Paints the models: a shade for each face and a grid of pixels over the whole gun.
+
+Each material has a tile for each shade, a picture of 128 by 32 pixels. A face takes its pixels from
+where it lies on the gun, so they line up from one part to the next, as if the gun had been cut from
+one block. The light is painted in here because the game's own would leave the sides too dark.
+"""
+
+import numpy as np
+from PIL import Image
+
+COLUMNS, ROWS = 4, 16
+WIDE, TALL = 128, 32
+SIZE = (COLUMNS * WIDE, ROWS * TALL)
+# Pixels to a model unit, and what is at a tile's upper left corner.
+DENSITY = 3.0
+CORNER = (-22.0, 4.8)
+# How bright the shades are, from a face in shadow to one lit from above.
+SHADES = (0.62, 0.80, 1.0, 1.22)
+
+MATERIALS = {
+    "wood": ((130, 82, 44), "wood"),
+    "wood_dark": ((96, 58, 33), "wood"),
+    "wood_red": ((122, 64, 36), "wood"),
+    "wood_light": ((160, 112, 64), "wood"),
+    "steel": ((132, 136, 142), "metal"),
+    "blued": ((66, 71, 82), "metal"),
+    "black": ((36, 37, 41), "metal"),
+    "brass": ((198, 154, 68), "metal"),
+    "copper": ((182, 106, 66), "metal"),
+    "grip": ((92, 58, 37), "dark wood"),
+    "red": ((156, 40, 33), "plain"),
+    "glass": ((112, 160, 184), "plain"),
+    "bore": ((15, 15, 17), "plain"),
+}
+ORDER = list(MATERIALS)
+
+
+def unit(v):
+    n = np.linalg.norm(v, axis=-1, keepdims=True)
+    return v / np.where(n < 1e-9, 1, n)
+
+
+def texture():
+    rng = np.random.default_rng(1914)
+    out = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
+    out[..., 3] = 255
+    for index, (base, grain) in enumerate(MATERIALS.values()):
+        if grain == "wood":  # streaks a few pixels long, in four tones
+            tone = np.zeros((TALL, WIDE))
+            for row in tone:
+                x = 0
+                while x < WIDE:
+                    long = rng.integers(3, 12)
+                    row[x : x + long] = rng.choice([-0.15, -0.06, 0.0, 0.08], p=[0.18, 0.28, 0.32, 0.22])
+                    x += long
+        elif grain == "metal":  # mostly plain, with worn and dull spots
+            tone = rng.choice([-0.07, 0.0, 0.05, 0.12], (TALL, WIDE), p=[0.18, 0.56, 0.20, 0.06])
+        elif grain == "dark wood":  # short, faint streaks, for something as small as a grip
+            tone = rng.choice([-0.06, 0.0, 0.05], (TALL, WIDE // 2), p=[0.3, 0.45, 0.25]).repeat(2, 1)
+        else:
+            tone = rng.choice([-0.04, 0.0, 0.04], (TALL, WIDE))
+        for shade, light in enumerate(SHADES):
+            place = index * len(SHADES) + shade
+            x, y = place % COLUMNS * WIDE, place // COLUMNS * TALL
+            # Shadows lean to blue and light to yellow, a little.
+            warm = 1 + np.array([0.05, 0.0, -0.06]) * (light - 0.9)
+            out[y : y + TALL, x : x + WIDE, :3] = np.clip(np.array(base) * warm * light * (1 + tone[..., None]), 0, 255)
+    return Image.fromarray(out)
+
+
+# ---------------------------------------------------------------- light
+
+CELL = 0.11
+
+
+class Solid:
+    """Where the model is, in small cells, to find what shades what."""
+
+    def __init__(self, faces):
+        pts = []
+        for _, q, _ in faces:
+            n = int(np.clip(max(np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[2] - q[1]), np.linalg.norm(q[3] - q[0])) / (CELL * 0.7), 1, 140)) + 1
+            t = np.linspace(0, 1, n)
+            u, v = np.meshgrid(t, t)
+            u, v = u.ravel()[:, None], v.ravel()[:, None]
+            pts.append((1 - v) * ((1 - u) * q[0] + u * q[1]) + v * ((1 - u) * q[3] + u * q[2]))
+        pts = np.concatenate(pts)
+        self.low = pts.min(0) - CELL
+        cells = ((pts - self.low) / CELL).astype(int)
+        self.grid = np.zeros(cells.max(0) + 2, bool)
+        self.grid[tuple(cells.T)] = True
+
+    def at(self, p):
+        c = ((p - self.low) / CELL).astype(int)
+        inside = ((c >= 0) & (c < self.grid.shape)).all(-1)
+        c = np.where(inside[..., None], c, 0)
+        return self.grid[c[..., 0], c[..., 1], c[..., 2]] & inside
+
+
+def rays(n=44):
+    i = np.arange(n) + 0.5
+    phi, z = np.pi * (1 + 5**0.5) * i, 1 - 2 * i / n
+    r = np.sqrt(1 - z * z)
+    return np.stack([r * np.cos(phi), r * np.sin(phi), z], -1)
+
+
+def open_sky(solid, p, n):
+    """How much of what a surface sees is not blocked near by, 0 to 1."""
+    d = rays()
+    out = np.zeros(len(p))
+    steps = np.arange(0.24, 1.7, CELL * 1.1)
+    for a in range(0, len(p), 1500):
+        q, k = p[a : a + 1500], n[a : a + 1500]
+        cos = k @ d.T
+        weight = np.clip(cos - 0.12, 0, None)
+        blocked = np.zeros(cos.shape)
+        for s in steps:
+            hit = solid.at(q[:, None] + k[:, None] * 0.13 + d[None] * s)
+            blocked = np.maximum(blocked, hit * (1 - s / 2.0))
+        out[a : a + 1500] = 1 - (blocked * weight).sum(1) / weight.sum(1)
+    return out
+
+
+def shades(normals, sky):
+    """Lit from above, the ends darker than the sides: a shade for each face."""
+    _, y, z = normals.T
+    light = np.select([y > 0.8, y > 0.2, y < -0.5, np.abs(z) > 0.7], [3, 2, 0, 1], 2 - (y < -0.2))
+    return np.clip(light - (sky < 0.55), 0, 3).astype(int)
+
+
+def bake(faces, around=()):
+    """The faces with a place in the texture for each corner: (corners, uv), uv from 0 to 1."""
+    mats = np.array([ORDER.index(m) for m, _, _ in faces])
+    pts = np.stack([q for _, q, _ in faces])
+    nrm = unit(np.stack([n for _, _, n in faces]))
+    # Corners go round so that the front is outward, which is the side the game draws.
+    facing = np.cross(pts[:, 1] - pts[:, 0], pts[:, 2] - pts[:, 0]) + np.cross(pts[:, 2] - pts[:, 0], pts[:, 3] - pts[:, 0])
+    wrong = (facing * nrm).sum(-1) < 0
+    # A triangle's last corner is said twice, and must stay last.
+    triangle = np.linalg.norm(pts[:, 3] - pts[:, 2], axis=-1) < 1e-9
+    for flip, order in ((wrong & ~triangle, [0, 3, 2, 1]), (wrong & triangle, [1, 0, 2, 3])):
+        pts[flip] = pts[flip][:, order]
+    sky = open_sky(Solid(list(faces) + list(around)), pts.mean(1), nrm)
+    tile = mats * len(SHADES) + shades(nrm, sky)
+    # Seen from the side the grid runs along z and y; from above along z and x; from the ends along x and y.
+    x, y, z = pts[..., 0], pts[..., 1], pts[..., 2]
+    ax, ay, az = np.abs(nrm).T[..., None]
+    end = (az > ax) & (az > ay)
+    across = np.where(end, x, z)
+    down = np.where((ay >= ax) & ~end, x, y)
+    u = np.clip((across - CORNER[0]) * DENSITY, 0.02, WIDE - 0.02)
+    v = np.clip((CORNER[1] - down) * DENSITY, 0.02, TALL - 0.02)
+    # A face in the line between two rows of pixels would flicker between them.
+    thin = (v.max(1) - v.min(1)) < 0.05
+    v[thin] = np.floor(v[thin][:, :1]) + 0.5
+    uv = np.stack([(tile[:, None] % COLUMNS * WIDE + u) / SIZE[0], (tile[:, None] // COLUMNS * TALL + v) / SIZE[1]], -1)
+    return pts, uv
+
+
+# ---------------------------------------------------------------- pictures
+
+
+def picture(meshes, turn, size, scale=None, middle=None, margin=1.0):
+    """Draws baked meshes flat, seen along -z after `turn`. Returns RGBA."""
+    tex = np.array(texture())
+    w, h = size
+    pts = np.concatenate([p for p, _ in meshes]) @ turn.T
+    uvs = np.concatenate([t for _, t in meshes]) * [SIZE[0], SIZE[1]]
+    lo, hi = pts.reshape(-1, 3).min(0), pts.reshape(-1, 3).max(0)
+    if scale is None:
+        scale = min((w - 2 * margin) / (hi - lo)[0], (h - 2 * margin) / (hi - lo)[1])
+    if middle is None:
+        middle = (lo + hi) / 2
+    xy = (pts[..., :2] - middle[:2]) * scale * [1, -1] + [w / 2, h / 2]
+    img, depth = np.zeros((h, w, 4), np.uint8), np.full((h, w), -np.inf)
+    for q, z, t in zip(xy, pts[..., 2], uvs):
+        for tri in ((0, 1, 2), (0, 2, 3)):
+            a, b, c = q[list(tri)]
+            area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if area >= -1e-9:  # its back, as y runs down here
+                continue
+            x0, y0 = np.floor(q[list(tri)].min(0) - 0.5).astype(int).clip(0)
+            x1, y1 = np.ceil(q[list(tri)].max(0) + 0.5).astype(int)
+            x1, y1 = min(x1, w), min(y1, h)
+            if x1 <= x0 or y1 <= y0:
+                continue
+            Y, X = np.mgrid[y0:y1, x0:x1] + 0.5
+            wb = ((X - a[0]) * (c[1] - a[1]) - (Y - a[1]) * (c[0] - a[0])) / area
+            wc = ((b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0])) / area
+            wa = 1 - wb - wc
+            Z = wa * z[tri[0]] + wb * z[tri[1]] + wc * z[tri[2]]
+            near = depth[y0:y1, x0:x1]
+            ok = (wa >= -1e-6) & (wb >= -1e-6) & (wc >= -1e-6) & (Z > near)
+            if not ok.any():
+                continue
+            near[ok] = Z[ok]
+            uv = wa[ok][:, None] * t[tri[0]] + wb[ok][:, None] * t[tri[1]] + wc[ok][:, None] * t[tri[2]]
+            img[y0:y1, x0:x1][ok] = tex[uv[:, 1].astype(int), uv[:, 0].astype(int)]
+    return img
+
+
+def turned(yaw, pitch, roll=0.0):
+    a, b, c = np.radians([yaw, pitch, roll])
+    y = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+    x = np.array([[1, 0, 0], [0, np.cos(b), -np.sin(b)], [0, np.sin(b), np.cos(b)]])
+    z = np.array([[np.cos(c), -np.sin(c), 0], [np.sin(c), np.cos(c), 0], [0, 0, 1]])
+    return z @ x @ y

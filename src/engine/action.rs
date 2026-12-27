@@ -7,6 +7,9 @@ use super::spec::GunSpec;
 /// is timed from when this one was due, so the average rate never rises.
 const EARLY_TICKS: i64 = 2;
 
+/// From one thrust of the bayonet to the next.
+pub const STAB_TICKS: i64 = 16;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
     Open,
@@ -76,6 +79,15 @@ impl Hands {
         }
         self.ready_at = self.ready_at.max(now) + gun.bolt_ticks;
         Shot::Fired
+    }
+
+    /// A thrust with the bayonet, if the hands are free. The gun cannot fire until it is over.
+    pub fn stab(&mut self, now: i64) -> bool {
+        let free = self.reload.is_none() && now + EARLY_TICKS >= self.ready_at;
+        if free {
+            self.ready_at = self.ready_at.max(now) + STAB_TICKS;
+        }
+        free
     }
 
     /// Starts a reload, if there is room, ammo and the hands are free.
@@ -149,7 +161,7 @@ fn phase_ticks(gun: &GunSpec, phase: Phase) -> i64 {
     let r = &gun.reload;
     match phase {
         Phase::Open => r.open_ticks,
-        Phase::Load(n) if n == r.clip_rounds => r.clip_ticks,
+        Phase::Load(n) if r.at_once(n) => r.clip_ticks,
         Phase::Load(_) => r.round_ticks,
         Phase::Close => r.close_ticks,
     }
@@ -161,7 +173,8 @@ pub fn next_load(gun: &GunSpec, rounds: u32, available: u32) -> Option<u32> {
     let clip = gun.reload.clip_rounds;
     match room.min(available) {
         0 => None,
-        n if n >= clip => Some(clip),
+        n if gun.reload.whole => Some(n),
+        n if clip > 0 && n >= clip => Some(clip),
         _ => Some(1),
     }
 }
@@ -169,7 +182,7 @@ pub fn next_load(gun: &GunSpec, rounds: u32, available: u32) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapons::LEE_ENFIELD as GUN;
+    use crate::weapons::{GUNS, LEE_ENFIELD as GUN, LEWIS, MP18};
 
     fn ready() -> Hands {
         let mut h = Hands::default();
@@ -178,10 +191,19 @@ mod tests {
     }
 
     /// Runs a reload to its end; returns the rounds in the gun, the rounds left and the ticks taken.
-    fn run(h: &mut Hands, mut rounds: u32, mut available: u32) -> (u32, u32, i64) {
-        assert!(h.start_reload(&GUN, rounds, available, 0).is_some());
+    fn run(h: &mut Hands, rounds: u32, available: u32) -> (u32, u32, i64) {
+        run_gun(&GUN, h, rounds, available)
+    }
+
+    fn run_gun(
+        gun: &GunSpec,
+        h: &mut Hands,
+        mut rounds: u32,
+        mut available: u32,
+    ) -> (u32, u32, i64) {
+        assert!(h.start_reload(gun, rounds, available, 0).is_some());
         for now in 1..2000 {
-            for step in h.tick(&GUN, rounds, available, now) {
+            for step in h.tick(gun, rounds, available, now) {
                 match step {
                     Step::Loaded(n) => {
                         rounds += n;
@@ -214,6 +236,46 @@ mod tests {
             .filter(|t| h.shoot(&GUN, 10, *t) == Shot::Fired)
             .count();
         assert!(fired <= 21, "{fired} shots in the time of 20");
+    }
+
+    #[test]
+    fn every_gun_reloads_to_full_and_no_further() {
+        for gun in GUNS {
+            for start in [0, gun.magazine - 1] {
+                let mut h = Hands::default();
+                h.hold(Some((0, gun)), -100);
+                let (rounds, left, _) = run_gun(gun, &mut h, start, 100);
+                assert_eq!(rounds, gun.magazine, "{}", gun.id);
+                assert_eq!(left, 100 - (gun.magazine - start), "{}", gun.id);
+            }
+        }
+    }
+
+    #[test]
+    fn a_magazine_goes_in_at_once() {
+        assert_eq!(next_load(&LEWIS, 0, 64), Some(47));
+        assert_eq!(next_load(&LEWIS, 40, 3), Some(3));
+    }
+
+    #[test]
+    fn automatic_fire_keeps_its_rate() {
+        let mut h = Hands::default();
+        h.hold(Some((0, &MP18)), -100);
+        let fired = (0..200)
+            .filter(|t| h.shoot(&MP18, 32, *t) == Shot::Fired)
+            .count() as i64;
+        let due = 200 / MP18.bolt_ticks;
+        assert!((due..=due + 2).contains(&fired), "{fired} of {due}");
+    }
+
+    #[test]
+    fn a_thrust_waits_for_the_gun_and_the_gun_for_a_thrust() {
+        let mut h = ready();
+        assert!(h.stab(0));
+        assert!(!h.stab(3));
+        assert_eq!(h.shoot(&GUN, 10, 3), Shot::Busy);
+        assert_eq!(h.shoot(&GUN, 10, STAB_TICKS), Shot::Fired);
+        assert!(!h.stab(STAB_TICKS + 1));
     }
 
     #[test]

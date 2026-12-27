@@ -1,0 +1,22 @@
+{
+  "id": "lewis",
+  "name": "Lewis Gun",
+  "country": "britain",
+  "category": "machine_gun",
+  "ammo": "rifle_round",
+  "magazine": 47,
+  "damage": 6.5,
+  "headshot_multiplier": 1.6,
+  "action": "self_loading",
+  "bolt_ticks": 2,
+  "draw_ticks": 18,
+  "whole_reload": true,
+  "automatic": true,
+  "reload": { "open_ticks": 12, "clip_rounds": 47, "clip_ticks": 52, "round_ticks": 0, "close_ticks": 12 },
+  "spread": { "hip": 5.5, "aim": 0.5, "moving": 3.0, "airborne": 5.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 1.1, "yaw": 0.5, "aim_multiplier": 0.6, "recovery": 0.4 },
+  "aim_seconds": 0.38,
+  "aim_zoom": 1.25,
+  "sounds": { "fire": "mg", "pitch": 1.0, "action": "slide" },
+  "recipe": { "iron_ingot": 18, "planks": 4, "copper_ingot": 6, "redstone": 4 }
+}

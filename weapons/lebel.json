@@ -1,0 +1,20 @@
+{
+  "id": "lebel",
+  "name": "Lebel M1886",
+  "country": "france",
+  "category": "bolt_action_rifle",
+  "ammo": "rifle_round",
+  "magazine": 8,
+  "damage": 13.5,
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "bolt_ticks": 25,
+  "draw_ticks": 10,
+  "reload": { "open_ticks": 9, "clip_rounds": 0, "clip_ticks": 0, "round_ticks": 11, "close_ticks": 11 },
+  "spread": { "hip": 3.1, "aim": 0.08, "moving": 2.0, "airborne": 4.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 3.4, "yaw": 0.8, "aim_multiplier": 0.75, "recovery": 0.6 },
+  "aim_seconds": 0.26,
+  "aim_zoom": 1.35,
+  "sounds": { "fire": "rifle", "pitch": 0.92, "action": "bolt" },
+  "recipe": { "iron_ingot": 9, "planks": 5, "copper_ingot": 2 }
+}

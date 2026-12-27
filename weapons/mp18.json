@@ -1,0 +1,22 @@
+{
+  "id": "mp18",
+  "name": "MP 18",
+  "country": "germany",
+  "category": "submachine_gun",
+  "ammo": "pistol_round",
+  "magazine": 32,
+  "damage": 5.0,
+  "headshot_multiplier": 1.6,
+  "action": "self_loading",
+  "bolt_ticks": 3,
+  "draw_ticks": 10,
+  "whole_reload": true,
+  "automatic": true,
+  "reload": { "open_ticks": 9, "clip_rounds": 32, "clip_ticks": 38, "round_ticks": 0, "close_ticks": 9 },
+  "spread": { "hip": 3.0, "aim": 0.8, "moving": 1.4, "airborne": 3.5, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 1.0, "yaw": 0.45, "aim_multiplier": 0.75, "recovery": 0.45 },
+  "aim_seconds": 0.2,
+  "aim_zoom": 1.2,
+  "sounds": { "fire": "smg", "pitch": 1.0, "action": "slide" },
+  "recipe": { "iron_ingot": 12, "planks": 4, "copper_ingot": 3, "redstone": 2 }
+}

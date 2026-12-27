@@ -1,6 +1,7 @@
 //! Draws the gun and the player's arms in first person. The game keeps the models; each frame only
 //! says where their parts are, which is what makes this cheap from WebAssembly.
 
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use mod_api::{
@@ -9,25 +10,32 @@ use mod_api::{
 };
 
 use crate::engine::anim::{self, UNIT};
+use crate::engine::spec::Overlay;
 use crate::items;
 use crate::models::{self, Part};
 
 const GUN_SPRITE: &str = "trenchline:entity/gun_materials";
 const FLASH_SPRITE: &str = "trenchline:entity/muzzle_flash";
+const RETICLE_SPRITE: &str = "trenchline:entity/reticle";
 const FLASH_SECONDS: f64 = 0.05;
-const MUZZLE: [f64; 3] = [0.0, 0.0, -17.2];
 /// The arms are drawn smaller than vanilla's, to fit the gun, and longer, so their ends stay out of
 /// view.
 const ARM_SCALE: [f32; 3] = [0.30, 0.75, 0.30];
 
 struct Kept {
-    gun: KeptModel,
-    /// The parts' places in the kept gun.
-    bolt: u32,
-    clip: u32,
-    round: u32,
+    /// By the names of `models::ALL`.
+    models: HashMap<&'static str, Shape>,
     /// Wide then slim, each right then left.
     arms: [[KeptModel; 2]; 2],
+}
+
+struct Shape {
+    model: KeptModel,
+    /// The place in the model of each part that moves, if it has it.
+    bolt: Option<u32>,
+    clip: Option<u32>,
+    round: Option<u32>,
+    magazine: Option<u32>,
 }
 
 static KEPT: OnceLock<Option<Kept>> = OnceLock::new();
@@ -37,7 +45,7 @@ pub fn keep_models(host: &mut dyn ClientHost) {
     if KEPT.get().is_none() {
         let kept = keep(host);
         if kept.is_none() {
-            eprintln!("trenchline: the gun's own first-person model could not be made");
+            eprintln!("trenchline: the guns' own first-person models could not be made");
         }
         let _ = KEPT.set(kept);
     }
@@ -45,10 +53,18 @@ pub fn keep_models(host: &mut dyn ClientHost) {
 
 fn keep(host: &mut dyn ClientHost) -> Option<Kept> {
     let id = |path: &str| Identifier::parse(&format!("{}:{path}", crate::ID)).ok();
-    let gun = bake(models::LEE_ENFIELD);
-    let place = |name| gun.part_index(name);
-    let (bolt, clip, round) = (place("bolt")?, place("clip")?, place("round")?);
-    let kept_gun = host.keep_model(&id("lee_enfield")?, &gun).ok()?;
+    let mut kept = HashMap::new();
+    for m in models::ALL.iter() {
+        let tree = bake(&m.parts);
+        let shape = Shape {
+            model: host.keep_model(&id(&m.name)?, &tree).ok()?,
+            bolt: tree.part_index("bolt"),
+            clip: tree.part_index("clip"),
+            round: tree.part_index("round"),
+            magazine: tree.part_index("magazine"),
+        };
+        kept.insert(m.name.as_str(), shape);
+    }
     let mut arm = |layer: &str, side: &str, path: &str| {
         let body = host.bake_layer(layer)?;
         host.keep_model(&id(path)?, body.get_child(side)?).ok()
@@ -64,13 +80,7 @@ fn keep(host: &mut dyn ClientHost) -> Option<Kept> {
             arm(slim, "left_arm", "arm_slim_left")?,
         ],
     ];
-    Some(Kept {
-        gun: kept_gun,
-        bolt,
-        clip,
-        round,
-        arms,
-    })
+    Some(Kept { models: kept, arms })
 }
 
 fn bake(parts: &[Part]) -> ModelPart {
@@ -78,13 +88,12 @@ fn bake(parts: &[Part]) -> ModelPart {
         .iter()
         .map(|part| {
             let faces = part.faces.iter().map(|f| {
-                let [u0, v0, u1, v1] = f.uv;
-                let uv = [(u1, v0), (u0, v0), (u0, v1), (u1, v1)];
-                let vertex = |i: usize| ModelVertex::new(f.corners[i], uv[i].0, uv[i].1);
-                ModelPolygon::new(std::array::from_fn(vertex), f.normal)
+                let vertex = |i: usize| ModelVertex::new(f.corners[i], f.uv[i][0], f.uv[i][1]);
+                // The light is in the texture, so the way a face looks does not matter.
+                ModelPolygon::new(std::array::from_fn(vertex), [0.0, 1.0, 0.0])
             });
             let part_model = ModelPart::new(faces.collect(), Vec::new(), PartPose::ZERO);
-            (part.name.to_owned(), part_model)
+            (part.name.clone(), part_model)
         })
         .collect();
     ModelPart::new(Vec::new(), children, PartPose::ZERO)
@@ -118,10 +127,17 @@ fn draw(
     kept: &Kept,
     view: &super::View,
 ) -> bool {
-    let moving = anim::moving(view.doing);
+    let gun = &view.spec;
+    let Some(shape) = kept.models.get(gun.id) else {
+        return false;
+    };
+    if view.through_scope {
+        return true; // the scope's picture hides the gun
+    }
+    let moving = anim::moving(view.doing, gun);
     let mut sway = view.sway;
     sway.work = moving.work;
-    let mut pose = anim::pose(sway);
+    let mut pose = anim::pose(sway, gun);
     if view.left_handed {
         pose.at[0] = -pose.at[0];
         pose.yaw = -pose.yaw;
@@ -135,28 +151,47 @@ fn draw(
     draw.rotate_about([0.0, 0.0, 1.0], pose.roll as f32, [0.0; 3]);
     // A model's texel is a sixteenth of a block; the gun's unit is smaller.
     draw.scale([(UNIT * 16.0) as f32; 3]);
-    let at = |x: f64, y: f64, z: f64| PartPose::ZERO.translated(x as f32, y as f32, z as f32);
-    let mut bolt = at(0.0, 0.0, moving.bolt_back);
+    draw.set_shade(false);
+    let at = |v: [f64; 3]| PartPose::ZERO.translated(v[0] as f32, v[1] as f32, v[2] as f32);
+    // The bolt turns about a line of its own, which the model's origin need not be on.
+    let (sin, cos) = moving.bolt_lift.to_radians().sin_cos();
+    let axis = gun.geometry.axis;
+    let mut bolt = at([axis * sin, axis - axis * cos, moving.bolt_back]);
     bolt.z_rot = moving.bolt_lift.to_radians() as f32;
-    let load = moving.load.unwrap_or(0.0);
+    let load = at(moving.load.unwrap_or_default());
+    let loading = moving.load.is_some();
     let clip = matches!(view.doing, anim::Doing::Loading { clip: true, .. });
-    let parts = [
-        PartOverride::new(kept.bolt, bolt, true),
-        PartOverride::new(kept.clip, at(0.0, load, 0.0), clip && moving.load.is_some()),
-        PartOverride::new(
-            kept.round,
-            at(0.0, load, 0.0),
-            !clip && moving.load.is_some(),
-        ),
-    ];
-    let drawn = draw.kept_model(kept.gun, &parts, GUN_SPRITE, 0xFFFFFF);
+    let parts: Vec<PartOverride> = [
+        (shape.bolt, bolt, true),
+        (shape.clip, load, loading && clip),
+        (shape.round, load, loading && !clip),
+        (shape.magazine, at(moving.magazine), true),
+    ]
+    .into_iter()
+    .filter_map(|(part, pose, seen)| Some(PartOverride::new(part?, pose, seen)))
+    .collect();
+    let drawn = draw.kept_model(shape.model, &parts, GUN_SPRITE, 0xFFFFFF);
+    for part in &view.parts {
+        let Some(shape) = kept.models.get(format!("fitted_{}", part.id).as_str()) else {
+            continue;
+        };
+        let mount = part.mount(gun).map(|v| (v / 16.0) as f32);
+        draw.push();
+        draw.translate(mount);
+        draw.kept_model(shape.model, &[], GUN_SPRITE, 0xFFFFFF);
+        if let (Overlay::Reflector, Some(height)) = (part.overlay, part.height) {
+            draw_reticle(draw, height);
+        }
+        draw.pop();
+    }
+    draw.set_shade(true);
     draw.pop();
     if !drawn {
         return false;
     }
 
-    if view.since_shot < FLASH_SECONDS {
-        draw_flash(draw, pose.place(MUZZLE), view.since_shot);
+    if view.since_shot < FLASH_SECONDS && !gun.quiet {
+        draw_flash(draw, pose.place(gun.geometry.muzzle), view.since_shot);
     }
     if let Some((skin, slim)) = host.local_player_arm_skin() {
         let side = if view.left_handed { -1.0 } else { 1.0 };
@@ -216,4 +251,18 @@ fn draw_flash(draw: &mut dyn BlockEntityDrawContext, at: [f64; 3], age: f64) {
     draw.quad(FLASH_SPRITE, corners, [0.0, 0.0, 16.0, 16.0], 0xFFFFFF);
     draw.unlit(false);
     draw.pop();
+}
+
+/// The glowing mark in a reflector sight's ring.
+fn draw_reticle(draw: &mut dyn BlockEntityDrawContext, height: f64) {
+    let (y, r) = ((height / 16.0) as f32, 0.55 / 16.0);
+    draw.unlit(true);
+    let corners = [
+        [-r, y + r, 0.0],
+        [-r, y - r, 0.0],
+        [r, y - r, 0.0],
+        [r, y + r, 0.0],
+    ];
+    draw.quad(RETICLE_SPRITE, corners, [0.0, 0.0, 16.0, 16.0], 0xFFFFFF);
+    draw.unlit(false);
 }

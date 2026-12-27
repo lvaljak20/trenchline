@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "up": "trenchline:block/attachment_bench_top",
+    "north": "trenchline:block/attachment_bench_front",
+    "south": "trenchline:block/attachment_bench_front",
+    "east": "trenchline:block/attachment_bench_side",
+    "west": "trenchline:block/attachment_bench_side",
+    "particle": "trenchline:block/attachment_bench_side",
+    "down": "minecraft:block/oak_planks"
+  }
+}

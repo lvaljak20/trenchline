@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "up": "trenchline:block/weapon_station_top",
+    "north": "trenchline:block/weapon_station_front",
+    "south": "trenchline:block/weapon_station_front",
+    "east": "trenchline:block/weapon_station_side",
+    "west": "trenchline:block/weapon_station_side",
+    "particle": "trenchline:block/weapon_station_side",
+    "down": "minecraft:block/oak_planks"
+  }
+}

@@ -9,6 +9,11 @@ pub struct GunSpec {
     pub category: &'static str,
     /// The path of the item it fires.
     pub ammo: &'static str,
+    pub action: Action,
+    /// Fires for as long as the trigger is held.
+    pub automatic: bool,
+    /// Bullets in one shot, each with the gun's damage.
+    pub pellets: u32,
     pub magazine: u32,
     /// Half hearts to the body, before armour.
     pub damage: f64,
@@ -27,17 +32,99 @@ pub struct GunSpec {
     pub recoil: RecoilSpec,
     pub aim_seconds: f64,
     pub aim_zoom: f64,
+    /// The line through the sights, in model units above the bore.
+    pub sight_line: f64,
+    pub overlay: Overlay,
+    /// Suppressed: heard only near by, and no flash.
+    pub quiet: bool,
+    /// The bayonet's damage; 0 without one.
+    pub stab: f64,
+    pub geometry: Geometry,
+}
+
+/// How a gun gets its next round into the barrel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    TurnBolt,
+    StraightBolt,
+    Pump,
+    SelfLoading,
+    Revolver,
+}
+
+impl Action {
+    /// Whether the shooter works it after each shot.
+    pub fn by_hand(self) -> bool {
+        matches!(self, Self::TurnBolt | Self::StraightBolt | Self::Pump)
+    }
+}
+
+/// What is seen through the sights besides the gun.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Overlay {
+    None,
+    /// A glowing mark in the sight's ring.
+    Reflector,
+    /// A picture that fills the screen.
+    Scope,
+}
+
+/// Where rounds go in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Feed {
+    /// From above, through the open bolt.
+    Top,
+    /// The magazine is changed.
+    Magazine,
+    /// Through a gate or port, along `load_dir`.
+    Gate,
+}
+
+/// The gun's shape as the hands and attachments need it. Points are in model units.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Geometry {
+    pub muzzle: [f64; 3],
+    /// The handle that is pulled to work the action.
+    pub knob: [f64; 3],
+    pub grip: [f64; 3],
+    pub fore: [f64; 3],
+    /// How far the moving part slides back, how many degrees it turns, and the height it turns at.
+    pub travel: f64,
+    pub lift: f64,
+    pub axis: f64,
+    /// Where the gun is held from the hip, in blocks from the eye, and how far when aiming.
+    pub hip: [f64; 3],
+    pub eye: f64,
+    pub feed: Feed,
+    /// Where the hand is with a magazine or round in place, and the way it comes from.
+    pub load_at: [f64; 3],
+    pub load_dir: [f64; 3],
+    /// The left hand works the action after a reload.
+    pub rack_left: bool,
+    /// The height and depth of a sight's foot, the bayonet's height, and the magazine well.
+    pub rail: [f64; 2],
+    pub lug: f64,
+    pub well: [f64; 2],
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReloadSpec {
+    /// All the rounds go in at once, in a magazine or a clip that stays in the gun.
+    pub whole: bool,
     pub open_ticks: i64,
-    /// Rounds in one stripper clip.
+    /// Rounds in one clip; 0 when they are only loaded one by one.
     pub clip_rounds: u32,
     pub clip_ticks: i64,
     /// One loose round, when a whole clip does not fit or the player has too few.
     pub round_ticks: i64,
     pub close_ticks: i64,
+}
+
+impl ReloadSpec {
+    /// Whether `n` rounds go in together, on a clip or in a magazine.
+    pub fn at_once(&self, n: u32) -> bool {
+        self.whole || (self.clip_rounds > 0 && n == self.clip_rounds)
+    }
 }
 
 /// Degrees from the line of sight.
@@ -71,6 +158,21 @@ mod tests {
             assert!(0.0 < gun.falloff_start, "{id}");
             assert!(gun.falloff_start < gun.range, "{id}");
             assert!((0.0..=1.0).contains(&gun.falloff_end_multiplier), "{id}");
+        }
+    }
+
+    #[test]
+    fn every_gun_can_be_loaded() {
+        for gun in GUNS {
+            let r = &gun.reload;
+            assert!(gun.magazine > 0 && gun.pellets > 0, "{}", gun.id);
+            assert!(gun.bolt_ticks > 0 && gun.damage > 0.0, "{}", gun.id);
+            assert!(r.whole || r.round_ticks > 0, "{}", gun.id);
+            assert!(
+                !(r.whole || r.clip_rounds > 0) || r.clip_ticks > 0,
+                "{}",
+                gun.id
+            );
         }
     }
 }

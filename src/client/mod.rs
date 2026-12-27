@@ -1,6 +1,7 @@
 //! The client's side: the trigger, aiming, recoil and what is on the screen. It shows a shot at once
 //! and asks the server for it; the rounds in the item, which the server writes, are the truth.
 
+pub mod bench;
 pub mod hand;
 
 use std::sync::{LazyLock, Mutex, MutexGuard};
@@ -11,11 +12,14 @@ use mod_api::{
     Text,
 };
 
+use crate::engine::action::STAB_TICKS;
 use crate::engine::anim::{self, Doing, Sway};
 use crate::engine::ballistics::Rng;
+use crate::engine::fit::Attachment;
 use crate::engine::recoil::{Recoil, ease};
+use crate::engine::spec::{GunSpec, Overlay};
 use crate::items::{self, Gun};
-use crate::net::{self, Draw, Hit, Reload, ReloadPhase, Shoot};
+use crate::net::{self, Draw, Hit, Reload, ReloadPhase, Shoot, Stab};
 use crate::server::event;
 
 const TICK: f64 = 0.05;
@@ -26,13 +30,20 @@ const RESYNC: f64 = 0.6;
 /// In a tooltip line: the text brings its own colour.
 const OWN_COLOUR: u32 = u32::MAX;
 const RELOAD_KEY: &str = "reload";
+const STAB_KEY: &str = "stab";
+/// From here on, a scope's picture takes the place of the gun.
+const IN_SCOPE: f64 = 0.85;
 
 struct Held {
     slot: usize,
     gun: &'static Gun,
+    /// What is fitted to it, and the gun with that.
+    parts: Vec<&'static Attachment>,
+    spec: GunSpec,
     drawn_at: f64,
     ready_at: f64,
     last_shot: f64,
+    last_stab: f64,
     /// Whether the bolt is worked after the last shot, and how many of its sounds have played.
     bolt_sounds: u8,
     rounds: u32,
@@ -53,6 +64,8 @@ struct State {
     held: Option<Held>,
     phase: Option<Phase>,
     pulled: Option<f64>,
+    /// The trigger is still held from a pull, for a gun that keeps firing.
+    holding: bool,
     want_aim: bool,
     aim: f64,
     sprinting: bool,
@@ -74,6 +87,7 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
         held: None,
         phase: None,
         pulled: None,
+        holding: false,
         want_aim: false,
         aim: 0.0,
         sprinting: false,
@@ -96,6 +110,9 @@ pub fn register(r: &mut dyn Registrar) {
     r.register_key_mapping(
         KeyRegistration::new(RELOAD_KEY, "key.keyboard.r").label("key.trenchline.reload"),
     );
+    r.register_key_mapping(
+        KeyRegistration::new(STAB_KEY, "key.keyboard.v").label("key.trenchline.stab"),
+    );
 }
 
 pub fn holds_gun() -> bool {
@@ -105,40 +122,73 @@ pub fn holds_gun() -> bool {
 pub fn pull_trigger() {
     let mut st = state();
     st.pulled = Some(st.now);
+    st.holding = true;
 }
 
 pub fn raise_sights() {
     state().want_aim = true;
 }
 
-fn gun_in_hand(host: &dyn ClientHost) -> Option<(PlayerRef, usize, u32, &'static Gun)> {
+struct InHand {
+    player: PlayerRef,
+    slot: usize,
+    rounds: u32,
+    gun: &'static Gun,
+    parts: Vec<&'static Attachment>,
+    spec: GunSpec,
+}
+
+fn gun_in_hand(host: &dyn ClientHost) -> Option<InHand> {
     let player = host.local_player()?;
     let stack = LivingRef::new(player.entity()).hand_item(host, Hand::Main)?;
-    let gun = items::gun(&stack)?;
-    let slot = player.selected_slot(host)?;
-    Some((player, slot, items::rounds(&stack, gun.spec), gun))
+    let (gun, spec) = items::fitted(&stack)?;
+    Some(InHand {
+        player,
+        slot: player.selected_slot(host)?,
+        rounds: items::rounds(&stack, &spec),
+        gun,
+        parts: items::attachments(&stack),
+        spec,
+    })
 }
 
 /// Once a tick: what is in hand, the keys held and the rounds carried.
 pub fn tick(host: &mut dyn ClientHost) {
     hand::keep_models(host);
-    let Some((player, slot, rounds, gun)) = gun_in_hand(host) else {
+    bench::tick(host);
+    let Some(InHand {
+        player,
+        slot,
+        rounds,
+        gun,
+        parts,
+        spec,
+    }) = gun_in_hand(host)
+    else {
         {
             let mut st = state();
             st.held = None;
             st.phase = None;
             st.pulled = None;
+            st.holding = false;
             st.want_aim = false;
         }
-        // Forget the key, so it does not reload the next gun taken in hand.
-        while host.consume_click(crate::ID, RELOAD_KEY) {}
+        // Forget the keys, so they do nothing to the next gun taken in hand.
+        for key in [RELOAD_KEY, STAB_KEY] {
+            while host.consume_click(crate::ID, key) {}
+        }
         return;
     };
     let aim = matches!(host.mapping("key.use"), Ok(Some(m)) if m.down);
+    let trigger = matches!(host.mapping("key.attack"), Ok(Some(m)) if m.down);
     let sprinting = player.entity().is_sprinting(host) == Some(true);
     let mut reload = false;
     while host.consume_click(crate::ID, RELOAD_KEY) {
         reload = true;
+    }
+    let mut thrust = false;
+    while host.consume_click(crate::ID, STAB_KEY) {
+        thrust = true;
     }
     let count = {
         let st = state();
@@ -157,11 +207,13 @@ pub fn tick(host: &mut dyn ClientHost) {
 
     let mut draw = false;
     let mut start = false;
+    let mut stab = false;
     {
         let mut st = state();
         let st = &mut *st;
         st.ticks = st.ticks.wrapping_add(1);
         st.want_aim = aim;
+        st.holding &= trigger;
         st.sprinting = sprinting;
         if let Some((reserve, left)) = carried {
             st.reserve = reserve;
@@ -175,13 +227,17 @@ pub fn tick(host: &mut dyn ClientHost) {
             draw = true;
             st.phase = None;
             st.pulled = None;
+            st.holding = false;
             let bolt = st.held.as_ref().map_or(0.0, |h| h.ready_at);
             st.held = Some(Held {
                 slot,
                 gun,
                 drawn_at: st.now,
-                ready_at: bolt.max(st.now + gun.spec.draw_ticks as f64 * TICK),
+                ready_at: bolt.max(st.now + spec.draw_ticks as f64 * TICK),
+                parts,
+                spec,
                 last_shot: f64::NEG_INFINITY,
+                last_stab: f64::NEG_INFINITY,
                 bolt_sounds: 2,
                 rounds,
             });
@@ -189,7 +245,16 @@ pub fn tick(host: &mut dyn ClientHost) {
             if st.now - h.last_shot > RESYNC {
                 h.rounds = rounds;
             }
-            start = reload && st.phase.is_none() && st.now >= h.ready_at;
+            // Something was fitted or taken off at the bench.
+            h.parts = parts;
+            h.spec = spec;
+            let free = st.phase.is_none() && st.now >= h.ready_at;
+            start = reload && free;
+            if thrust && free && !start && h.spec.stab > 0.0 {
+                stab = true;
+                h.last_stab = st.now;
+                h.ready_at = st.now + STAB_TICKS as f64 * TICK;
+            }
         }
     }
     let Some(ch) = net::channels() else { return };
@@ -199,6 +264,11 @@ pub fn tick(host: &mut dyn ClientHost) {
     }
     if start {
         let _ = ch.reload.send(host, &Reload { slot, start: true });
+    }
+    if stab {
+        let _ = ch.stab.send(host, &Stab { slot });
+        let swing = "minecraft:entity.player.attack.strong";
+        host.play_local_sound(&SoundPlay::ui(swing).with_volume(0.8), 0);
     }
 }
 
@@ -235,7 +305,7 @@ pub fn frame(host: &mut dyn ClientHost) {
         }
         let mut aiming = false;
         if let Some(h) = st.held.as_mut() {
-            let spec = h.gun.spec;
+            let spec = &h.spec;
             aiming = st.want_aim && !st.sprinting && st.phase.is_none();
             let bolt = spec.bolt_ticks as f64 * TICK;
             for (n, at, name) in [
@@ -250,31 +320,38 @@ pub fn frame(host: &mut dyn ClientHost) {
             if st.pulled.is_some_and(|at| now - at > EAGER) {
                 st.pulled = None;
             }
+            let wanted = st.pulled.is_some() || (spec.automatic && st.holding);
             if st.pulled.is_some() && st.phase.is_some() {
                 // Stop loading and fire with what is in.
                 st.pulled = None;
                 if h.rounds > 0 {
                     stop = Some(h.slot as u8);
                 }
-            } else if st.pulled.is_some() && now >= h.ready_at {
+            } else if wanted && st.phase.is_none() && now >= h.ready_at {
                 st.pulled = None;
                 if h.rounds == 0 {
                     h.ready_at = now + 0.3;
+                    st.holding = false;
                     sounds.push((format!("{}:gun.dry_fire", crate::ID), 1.0));
                 } else {
                     h.rounds -= 1;
                     h.last_shot = now;
-                    h.ready_at = now + bolt;
+                    // Counted from when it was due, or a gun that keeps firing would lose a part of
+                    // a frame with each shot.
+                    let late = now - h.ready_at;
+                    h.ready_at = now + bolt - if late < TICK { late } else { 0.0 };
                     // The last case stays in the gun until the reload opens it.
-                    h.bolt_sounds = if h.rounds > 0 { 0 } else { 2 };
+                    let worked = h.rounds > 0 && spec.action.by_hand();
+                    h.bolt_sounds = if worked { 0 } else { 2 };
                     let side = st.rng.unit() * 2.0 - 1.0;
                     st.recoil.shoot(&spec.recoil, aiming, side);
-                    sounds.push((event(h.gun, "fire"), 0.97 + 0.06 * st.rng.unit() as f32));
+                    let sound = if spec.quiet { "fire_quiet" } else { "fire" };
+                    sounds.push((event(h.gun, sound), 0.97 + 0.06 * st.rng.unit() as f32));
                     shoot = Some((h.slot as u8, st.aim > 0.8));
                 }
             }
         }
-        let seconds = st.held.as_ref().map_or(0.2, |h| h.gun.spec.aim_seconds);
+        let seconds = st.held.as_ref().map_or(0.2, |h| h.spec.aim_seconds);
         toward(&mut st.aim, aiming, dt / seconds);
         toward(&mut st.sprint, st.sprinting && st.phase.is_none(), dt / 0.2);
         turn = st.recoil.step(dt);
@@ -340,7 +417,7 @@ pub fn on_reload_phase(m: &ReloadPhase) {
 
 /// How much closer things look: 1 at the hip.
 fn zoom(st: &State) -> f64 {
-    let full = st.held.as_ref().map_or(1.0, |h| h.gun.spec.aim_zoom);
+    let full = st.held.as_ref().map_or(1.0, |h| h.spec.aim_zoom);
     1.0 + (full - 1.0) * ease(st.aim)
 }
 
@@ -355,9 +432,17 @@ pub fn hides_crosshair() -> bool {
     st.held.is_some() && (st.aim > 0.3 || st.phase.is_some())
 }
 
+fn through_scope(st: &State) -> bool {
+    let scope = |h: &Held| h.spec.overlay == Overlay::Scope;
+    st.aim > IN_SCOPE && st.held.as_ref().is_some_and(scope)
+}
+
 struct View {
     sway: Sway,
     doing: Doing,
+    spec: GunSpec,
+    parts: Vec<&'static Attachment>,
+    through_scope: bool,
     left_handed: bool,
     /// Seconds since the last shot.
     since_shot: f64,
@@ -373,14 +458,14 @@ fn view() -> Option<View> {
             match p.phase {
                 net::PHASE_OPEN => Doing::Opening(t),
                 net::PHASE_LOAD => Doing::Loading {
-                    clip: u32::from(p.count) == h.gun.spec.reload.clip_rounds,
+                    clip: h.spec.reload.at_once(p.count.into()),
                     t,
                 },
                 _ => Doing::Closing(t),
             }
         }
         None => {
-            let t = since / (h.gun.spec.bolt_ticks as f64 * TICK);
+            let t = since / (h.spec.bolt_ticks as f64 * TICK);
             if t < 1.0 && h.rounds > 0 {
                 Doing::Bolting(t)
             } else {
@@ -388,54 +473,95 @@ fn view() -> Option<View> {
             }
         }
     };
-    let draw = h.gun.spec.draw_ticks as f64 * TICK;
+    let draw = h.spec.draw_ticks as f64 * TICK;
     let sway = Sway {
         aim: st.aim,
         kick: (-since / 0.07).exp(),
         sprint: st.sprint,
         work: 0.0,
         lowered: 1.0 - ((st.now - h.drawn_at) / draw).clamp(0.0, 1.0),
+        stab: anim::thrust((st.now - h.last_stab) / (STAB_TICKS as f64 * TICK)),
     };
     Some(View {
         sway,
         doing,
+        spec: h.spec.clone(),
+        parts: h.parts.clone(),
+        through_scope: through_scope(&st),
         left_handed: st.left_handed,
         since_shot: since,
     })
 }
 
-/// The lines under a gun's name when it is pointed at: its category, then its numbers.
+/// The lines under a gun's name when it is pointed at: its category, its numbers and what is on it.
+/// An attachment says what it does.
 pub fn tooltip(stack: &ItemStack, lines: &mut Vec<(Text, u32)>) {
-    let Some(gun) = items::gun(stack) else {
-        return;
-    };
-    let spec = gun.spec;
     let line = |key: &str, colour: &str, values: &[f64]| {
-        let values = values.iter().map(|v| Text::literal(v.to_string()));
+        let round = |v: &f64| (v * 10.0).round() / 10.0;
+        let values = values.iter().map(|v| Text::literal(round(v).to_string()));
         let key = format!("tooltip.{}.{key}", crate::ID);
         let mut text = Text::translate(key, values.collect());
         text.style.color = Some(colour.to_owned());
         (text, OWN_COLOUR)
     };
-    let ours = [
-        line(spec.category, "gold", &[]),
-        line("damage", "gray", &[spec.damage]),
-        line("range", "gray", &[spec.falloff_start, spec.range]),
-        line("magazine", "gray", &[f64::from(spec.magazine)]),
-    ];
+    let mut ours = Vec::new();
+    if let Some((_, gun)) = items::fitted(stack) {
+        ours.push(line(gun.category, "gold", &[]));
+        ours.push(match gun.pellets {
+            1 => line("damage", "gray", &[gun.damage]),
+            n => line("pellets", "gray", &[gun.damage, n.into()]),
+        });
+        ours.push(line("range", "gray", &[gun.falloff_start, gun.range]));
+        ours.push(line("magazine", "gray", &[gun.magazine.into()]));
+        if gun.automatic {
+            ours.push(line("rate", "gray", &[1200.0 / gun.bolt_ticks as f64]));
+        }
+        if gun.stab > 0.0 {
+            ours.push(line("stab", "gray", &[gun.stab]));
+        }
+        for part in items::attachments(stack) {
+            let mut text = Text::translate(format!("item.{}.{}", crate::ID, part.id), Vec::new());
+            text.style.color = Some("blue".to_owned());
+            ours.push((text, OWN_COLOUR));
+        }
+    } else if let Some(part) = items::part(stack) {
+        ours.push(line(part.spec.id, "gray", &[]));
+    }
     let after_name = lines.len().min(1);
     lines.splice(after_name..after_name, ours);
 }
 
+/// What is seen through a scope: a round picture with cross hairs, and black beside it.
+fn draw_scope(draw: &mut dyn DrawContext, [w, h]: [f32; 2]) {
+    let side = (w - h).max(0.0) / 2.0;
+    draw.sprite(
+        "trenchline:scope",
+        [0.0, 0.0, 256.0, 256.0],
+        [side, 0.0, w - 2.0 * side, h],
+        None,
+    );
+    draw.fill([0.0, 0.0, side, h], 0xFF00_0000);
+    draw.fill([w - side, 0.0, side, h], 0xFF00_0000);
+}
+
 /// The rounds in the gun and carried, and a mark when a shot hits.
 pub fn hud(draw: &mut dyn DrawContext) {
-    let (rounds, magazine, reserve, hit) = {
+    let (rounds, magazine, reserve, hit, scope) = {
         let st = state();
         let Some(h) = st.held.as_ref() else { return };
         let hit = st.hit.as_ref().map(|(at, h)| (st.now - at, h.clone()));
-        (h.rounds, h.gun.spec.magazine, st.reserve, hit)
+        (
+            h.rounds,
+            h.spec.magazine,
+            st.reserve,
+            hit,
+            through_scope(&st),
+        )
     };
     let [w, h] = draw.size();
+    if scope {
+        draw_scope(draw, [w, h]);
+    }
     let carried = reserve.map_or("∞".to_owned(), |n| n.to_string());
     let carried = format!(" / {carried}");
     let loaded = rounds.to_string();
@@ -469,14 +595,16 @@ pub fn hud(draw: &mut dyn DrawContext) {
 
 #[cfg(test)]
 mod tests {
+    use crate::attachments::ATTACHMENTS;
     use crate::weapons::GUNS;
 
     /// The game shows a key it has no words for as it is.
     #[test]
     fn every_tooltip_line_has_words() {
         let lang = include_str!("../../assets/trenchline/lang/en_us.json");
-        let categories = GUNS.iter().map(|g| g.category);
-        for key in categories.chain(["damage", "range", "magazine"]) {
+        let keys = GUNS.iter().map(|g| g.category);
+        let keys = keys.chain(ATTACHMENTS.iter().map(|a| a.id));
+        for key in keys.chain(["damage", "pellets", "range", "magazine", "rate", "stab"]) {
             let key = format!("\"tooltip.trenchline.{key}\"");
             assert!(lang.contains(&key), "{key}");
         }

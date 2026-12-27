@@ -53,9 +53,9 @@ Each one ends with something playable.
 
 1. **Setup (done).** Tools, project, GitHub repo and automatic checks. *Done when an empty mod loads in Horizon 26.4.1.*
 2. **One complete gun.** The Lee-Enfield: model, aiming, firing, recoil, bolt, reload, sound and damage. *Done when it works in single player and between two players, and we have confirmed WebAssembly is fast enough.*
-3. **Weapon Station.** Block, screen, recipes and ammunition.
-4. **Attachments on the Lee-Enfield.** Reflector sight, 2x and 5x scopes, bayonet, trench magazine, suppressor and the Attachment Bench.
-5. **WW1 Core guns and v0.1.** The other 13, balanced, with a GitHub download.
+3. **Weapon Station (built, being tested).** Block, screen, recipes and ammunition.
+4. **Attachments on the Lee-Enfield (built, being tested).** Reflector sight, 2x and 5x scopes, bayonet, trench magazine, suppressor and the Attachment Bench.
+5. **WW1 Core guns and v0.1 (built, being tested).** The other 13, balanced, with a GitHub download.
 6. **Grenades, gas and flares.**
 7. **WW1 helmets and uniforms.**
 8. **WW2 Core guns.** 18 guns.
@@ -74,7 +74,7 @@ trenchline/
 │   ├── server.rs         hits, ammo, reloads
 │   ├── client/           aiming, recoil, gun drawing
 │   ├── net.rs            messages between client and server
-│   └── weapons.rs, models.rs   written by tools/generate.py
+│   └── weapons.rs, attachments.rs, recipes.rs, meshes.bin   written by tools/generate.py
 ├── weapons/              one data file per gun: damage, fire rate, recoil
 ├── tools/                generates models, textures, sounds and item files
 ├── assets/  data/        textures, models, sounds, tags

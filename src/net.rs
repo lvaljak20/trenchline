@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 
 use mod_api::{IPayloadContext, PayloadCodec, PayloadId, Registrar, ToClient, ToServer};
 
-use crate::{client, server};
+use crate::{bench, client, server};
 
 /// The gun in `slot` was taken in hand, so its draw time starts.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -27,6 +27,59 @@ pub struct Shoot {
 pub struct Reload {
     pub slot: u8,
     pub start: bool,
+}
+
+/// A thrust with the bayonet.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Stab {
+    pub slot: u8,
+}
+
+/// Where a block is.
+#[derive(Debug, Clone, Copy, PayloadCodec)]
+pub struct BlockAt {
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
+}
+
+impl From<[i32; 3]> for BlockAt {
+    fn from([x, y, z]: [i32; 3]) -> Self {
+        Self { x, y, z }
+    }
+}
+
+impl From<BlockAt> for [i32; 3] {
+    fn from(b: BlockAt) -> Self {
+        [b.x, b.y, b.z]
+    }
+}
+
+/// Make something at the Weapon Station.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Craft {
+    pub at: BlockAt,
+    /// Its place in the recipes.
+    pub recipe: u16,
+    pub times: u8,
+}
+
+/// Put an attachment on the gun in hand, or take it off, at the Attachment Bench.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Fit {
+    pub at: BlockAt,
+    pub slot: u8,
+    /// Its place in the attachments.
+    pub part: u8,
+    pub on: bool,
+}
+
+/// This player opened a bench.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Open {
+    pub at: BlockAt,
+    /// The Attachment Bench, not the Weapon Station.
+    pub bench: bool,
 }
 
 /// This player's shot hit something living.
@@ -55,6 +108,10 @@ pub struct Channels {
     pub draw: ToServer<Draw>,
     pub shoot: ToServer<Shoot>,
     pub reload: ToServer<Reload>,
+    pub stab: ToServer<Stab>,
+    pub craft: ToServer<Craft>,
+    pub fit: ToServer<Fit>,
+    pub open: ToClient<Open>,
     pub hit: ToClient<Hit>,
     pub reload_phase: ToClient<ReloadPhase>,
 }
@@ -78,7 +135,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID).into());
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("1");
+    let mut v = payloads.registrar("2");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -87,6 +144,19 @@ pub fn register(r: &mut dyn Registrar) {
     });
     let reload = v.play_to_server_typed::<Reload>(id("reload"), |m, cx| {
         on_server(cx, |host, player| server::reload(host, player, &m))
+    });
+    let stab = v.play_to_server_typed::<Stab>(id("stab"), |m, cx| {
+        on_server(cx, |host, player| server::stab(host, player, m.slot))
+    });
+    let craft = v.play_to_server_typed::<Craft>(id("craft"), |m, cx| {
+        on_server(cx, |host, player| bench::craft(host, player, &m))
+    });
+    let fit = v.play_to_server_typed::<Fit>(id("fit"), |m, cx| {
+        on_server(cx, |host, player| bench::fit(host, player, &m))
+    });
+    let open = v.play_to_client_typed::<Open>(id("open"), |m, _| {
+        client::bench::ask_open(&m);
+        Ok(())
     });
     let hit = v.play_to_client_typed::<Hit>(id("hit"), |m, _| {
         client::on_hit(&m);
@@ -100,6 +170,10 @@ pub fn register(r: &mut dyn Registrar) {
         draw,
         shoot,
         reload,
+        stab,
+        craft,
+        fit,
+        open,
         hit,
         reload_phase,
     });

@@ -12,13 +12,18 @@ use mod_api::{
 
 use crate::engine::action::{Hands, Phase, Shot, Step};
 use crate::engine::ballistics::{self, Rng, Stance, V3};
+use crate::engine::spec::GunSpec;
 use crate::items::{self, Gun};
 use crate::net::{self, Hit, Reload, ReloadPhase, Shoot};
 
 const DAMAGE_TYPE: &str = "trenchline:bullet";
 /// A sound's volume over 1 is how many times 16 blocks it carries.
 const SHOT_VOLUME: f32 = 6.0;
+const QUIET_VOLUME: f32 = 0.8;
 const HANDLING_VOLUME: f32 = 0.7;
+/// How far a bayonet reaches from the eye, in blocks, and what a charge adds.
+const STAB_REACH: f64 = 4.0;
+const CHARGE: f64 = 1.5;
 /// Blocks added around a target, as vanilla's projectiles have, to forgive a grazing miss.
 const MARGIN: f64 = 0.1;
 /// The level is searched in pieces this long, so a shot over unloaded land still hits what is near.
@@ -60,36 +65,49 @@ pub fn register(r: &mut dyn Registrar) {
     });
 }
 
-/// The gun in the player's main hand and its slot. None for the dead and for spectators.
-fn held(host: &dyn ServerHost, player: PlayerRef) -> Option<(u32, ItemStack, &'static Gun)> {
+struct Held {
+    slot: u32,
+    stack: ItemStack,
+    gun: &'static Gun,
+    /// The gun with what is fitted to it.
+    spec: GunSpec,
+}
+
+/// The gun in the player's main hand. None for the dead and for spectators.
+fn held(host: &dyn ServerHost, player: PlayerRef) -> Option<Held> {
     let living = LivingRef::new(player.entity());
     if player.is_spectator(host) == Some(true) || living.health(host)? <= 0.0 {
         return None;
     }
     let slot = player.selected_slot(host)?;
     let stack = living.hand_item(host, Hand::Main)?;
-    let gun = items::gun(&stack)?;
-    Some((slot as u32, stack, gun))
+    let (gun, spec) = items::fitted(&stack)?;
+    Some(Held {
+        slot: slot as u32,
+        stack,
+        gun,
+        spec,
+    })
 }
 
 /// Runs `act` on the player's hands, told first what the player holds.
 fn with_hands<T>(
     player: PlayerRef,
-    gun: Option<(u32, &'static Gun)>,
+    gun: Option<(u32, &GunSpec)>,
     act: impl FnOnce(&mut Hands, &mut Rng, i64) -> T,
 ) -> T {
     let mut st = state();
     let st = &mut *st;
     let hands = st.players.entry(player.uuid()).or_default();
-    hands.hold(gun.map(|(slot, g)| (slot, g.spec)), st.now);
+    hands.hold(gun, st.now);
     act(hands, &mut st.rng, st.now)
 }
 
 pub fn draw(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
-    if let Some((held_slot, _, gun)) = held(host, player)
-        && held_slot == u32::from(slot)
+    if let Some(h) = held(host, player)
+        && h.slot == u32::from(slot)
     {
-        with_hands(player, Some((held_slot, gun)), |_, _, _| ());
+        with_hands(player, Some((h.slot, &h.spec)), |_, _, _| ());
     }
 }
 
@@ -97,21 +115,30 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     if !shot.yaw.is_finite() || !(-90.0..=90.0).contains(&shot.pitch) {
         return;
     }
-    let Some((slot, mut stack, gun)) = held(host, player) else {
+    let Some(Held {
+        slot,
+        mut stack,
+        gun,
+        spec,
+    }) = held(host, player)
+    else {
         return;
     };
     if slot != u32::from(shot.slot) {
         return;
     }
-    let spec = gun.spec;
+    let spec = &spec;
     let rounds = items::rounds(&stack, spec);
     let degrees = ballistics::spread(&spec.spread, stance(host, player.entity(), shot.aiming));
     let (yaw, pitch) = (f64::from(shot.yaw), f64::from(shot.pitch));
-    let dir = with_hands(player, Some((slot, gun)), |hands, rng, now| {
-        (hands.shoot(spec, rounds, now) == Shot::Fired)
-            .then(|| ballistics::scatter(yaw, pitch, degrees, rng.unit(), rng.unit()))
+    let dirs = with_hands(player, Some((slot, spec)), |hands, rng, now| {
+        let fired = hands.shoot(spec, rounds, now) == Shot::Fired;
+        let pellets = if fired { spec.pellets } else { 0 };
+        (0..pellets)
+            .map(|_| ballistics::scatter(yaw, pitch, degrees, rng.unit(), rng.unit()))
+            .collect::<Vec<_>>()
     });
-    let Some(dir) = dir else { return };
+    let Some(&first) = dirs.first() else { return };
     items::set_rounds(&mut stack, rounds - 1);
     if !put(host, player, slot, Some(stack)) {
         return;
@@ -122,49 +149,118 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
         return;
     };
     // The shooter has heard it already.
-    let sound = event(gun, "fire");
+    let (sound, volume) = if spec.quiet {
+        (event(gun, "fire_quiet"), QUIET_VOLUME)
+    } else {
+        (event(gun, "fire"), SHOT_VOLUME)
+    };
     level.play_sound_except(
         host,
         &sound,
         eye,
         SoundSource::Players,
-        SHOT_VOLUME,
+        volume,
         1.0,
         Some(player),
     );
-    if rounds > 1 {
+    if rounds > 1 && spec.action.by_hand() {
         let mut st = state();
         let at = st.now + spec.bolt_ticks / 4;
         st.later.push((at, player.uuid(), event(gun, "bolt")));
     }
     if let Some(p) = PARTICLES.get() {
         let smoke = ParticleOptions::simple(p.smoke);
-        let mut muzzle = ballistics::along(eye, dir, 1.6);
+        let mut muzzle = ballistics::along(eye, first, 1.6);
         muzzle[1] -= 0.12;
         level.send_particles(host, &smoke, None, muzzle, [0.02; 3], 0.01, 4);
     }
-    match trace(host, level, player, eye, dir, spec.range) {
-        End::Body { target, at, head } => {
-            let distance = distance(eye, at);
-            let amount = ballistics::damage(spec, distance, head) as f32;
-            // Without this, a target hurt by anything in the last half second takes less.
-            target.set_invulnerable_time(host, 0);
-            if target.hurt(host, DAMAGE_TYPE, amount, Some(entity), Some(entity)) != Some(true) {
-                return;
+    // All of a shot's pellets that meet one body hurt it once, together.
+    let mut hurt: Vec<(EntityRef, f64, bool)> = Vec::new();
+    let chips = if dirs.len() > 1 { 3 } else { 10 };
+    for dir in dirs {
+        match trace(host, level, player, eye, dir, spec.range) {
+            End::Body { target, at, head } => {
+                let amount = ballistics::damage(spec, distance(eye, at), head);
+                match hurt.iter_mut().find(|(e, ..)| *e == target) {
+                    Some((_, sum, any_head)) => {
+                        *sum += amount;
+                        *any_head |= head;
+                    }
+                    None => hurt.push((target, amount, head)),
+                }
             }
-            let kill = LivingRef::new(target).health(host).is_none_or(|h| h <= 0.0);
-            if let Some(ch) = net::channels() {
-                let _ = ch.hit.send(host, player, &Hit { head, kill });
+            End::Block { at, block } => {
+                let state = level.block_state(host, block);
+                if let (Some(p), Some(state)) = (PARTICLES.get(), state) {
+                    let dust = ParticleOptions::simple(p.block);
+                    level.send_particles(host, &dust, Some(state), at, [0.05; 3], 0.1, chips);
+                }
             }
+            End::Air => {}
         }
-        End::Block { at, block } => {
-            let state = level.block_state(host, block);
-            if let (Some(p), Some(state)) = (PARTICLES.get(), state) {
-                let chips = ParticleOptions::simple(p.block);
-                level.send_particles(host, &chips, Some(state), at, [0.05; 3], 0.1, 10);
-            }
-        }
-        End::Air => {}
+    }
+    for (target, amount, head) in hurt {
+        wound(host, player, target, DAMAGE_TYPE, amount, head);
+    }
+}
+
+fn wound(
+    host: &mut dyn ServerHost,
+    player: PlayerRef,
+    target: EntityRef,
+    kind: &str,
+    amount: f64,
+    head: bool,
+) {
+    let by = Some(player.entity());
+    // Without this, a target hurt by anything in the last half second takes less.
+    target.set_invulnerable_time(host, 0);
+    if target.hurt(host, kind, amount as f32, by, by) != Some(true) {
+        return;
+    }
+    let kill = LivingRef::new(target).health(host).is_none_or(|h| h <= 0.0);
+    if let Some(ch) = net::channels() {
+        let _ = ch.hit.send(host, player, &Hit { head, kill });
+    }
+}
+
+/// A thrust with the bayonet at what the player looks at.
+pub fn stab(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
+    let Some(h) = held(host, player) else { return };
+    if h.slot != u32::from(slot) || h.spec.stab <= 0.0 {
+        return;
+    }
+    if !with_hands(player, Some((h.slot, &h.spec)), |hands, _, now| {
+        hands.stab(now)
+    }) {
+        return;
+    }
+    let entity = player.entity();
+    let (Some(level), Some(eye), Some([yaw, pitch])) = (
+        player.level(host),
+        entity.eye_position(host),
+        entity.rotation(host),
+    ) else {
+        return;
+    };
+    play_near(
+        host,
+        player,
+        "minecraft:entity.player.attack.strong",
+        Some(player),
+    );
+    let dir = ballistics::scatter(f64::from(yaw), f64::from(pitch), 0.0, 0.0, 0.0);
+    if let End::Body { target, .. } = trace(host, level, player, eye, dir, STAB_REACH) {
+        let charge = entity.is_sprinting(host) == Some(true);
+        let amount = h.spec.stab * if charge { CHARGE } else { 1.0 };
+        wound(
+            host,
+            player,
+            target,
+            "minecraft:player_attack",
+            amount,
+            false,
+        );
     }
 }
 
@@ -246,27 +342,33 @@ fn distance(a: V3, b: V3) -> f64 {
 }
 
 pub fn reload(host: &mut dyn ServerHost, player: PlayerRef, ask: &Reload) {
-    let Some((slot, stack, gun)) = held(host, player) else {
+    let Some(Held {
+        slot,
+        stack,
+        gun,
+        spec,
+    }) = held(host, player)
+    else {
         return;
     };
     if slot != u32::from(ask.slot) {
         return;
     }
-    let rounds = items::rounds(&stack, gun.spec);
+    let rounds = items::rounds(&stack, &spec);
     let available = if ask.start {
         ammo(host, player, gun)
     } else {
         0
     };
-    let step = with_hands(player, Some((slot, gun)), |hands, _, now| {
+    let step = with_hands(player, Some((slot, &spec)), |hands, _, now| {
         if ask.start {
-            hands.start_reload(gun.spec, rounds, available, now)
+            hands.start_reload(&spec, rounds, available, now)
         } else {
-            hands.stop_reload(gun.spec, now)
+            hands.stop_reload(&spec, now)
         }
     });
     if let Some(step) = step {
-        tell(host, player, gun, step);
+        tell(host, player, gun, &spec, step);
     }
 }
 
@@ -297,7 +399,12 @@ fn take_ammo(host: &mut dyn ServerHost, player: PlayerRef, gun: &Gun, mut count:
     }
 }
 
-fn put(host: &mut dyn ServerHost, player: PlayerRef, slot: u32, stack: Option<ItemStack>) -> bool {
+pub fn put(
+    host: &mut dyn ServerHost,
+    player: PlayerRef,
+    slot: u32,
+    stack: Option<ItemStack>,
+) -> bool {
     match player.set_inventory_slot(host, slot, stack) {
         Ok(()) => true,
         Err(e) => {
@@ -336,16 +443,22 @@ pub fn tick(host: &mut dyn ServerHost) {
 }
 
 fn tick_reload(host: &mut dyn ServerHost, player: PlayerRef) {
-    let Some((slot, mut stack, gun)) = held(host, player) else {
+    let Some(Held {
+        slot,
+        mut stack,
+        gun,
+        spec,
+    }) = held(host, player)
+    else {
         with_hands(player, None, |_, _, _| ());
         return done(host, player);
     };
-    let rounds = items::rounds(&stack, gun.spec);
+    let rounds = items::rounds(&stack, &spec);
     let available = ammo(host, player, gun);
-    let (steps, dropped) = with_hands(player, Some((slot, gun)), |hands, _, now| {
+    let (steps, dropped) = with_hands(player, Some((slot, &spec)), |hands, _, now| {
         // Another gun was taken in hand since the last tick.
         let dropped = !hands.reloading();
-        (hands.tick(gun.spec, rounds, available, now), dropped)
+        (hands.tick(&spec, rounds, available, now), dropped)
     });
     if dropped {
         return done(host, player);
@@ -357,7 +470,7 @@ fn tick_reload(host: &mut dyn ServerHost, player: PlayerRef) {
                 take_ammo(host, player, gun, n);
             }
         }
-        tell(host, player, gun, step);
+        tell(host, player, gun, &spec, step);
     }
 }
 
@@ -373,14 +486,12 @@ fn done(host: &mut dyn ServerHost, player: PlayerRef) {
 }
 
 /// Shows a step of the reload to the player and lets everyone near hear it.
-fn tell(host: &mut dyn ServerHost, player: PlayerRef, gun: &Gun, step: Step) {
+fn tell(host: &mut dyn ServerHost, player: PlayerRef, gun: &Gun, spec: &GunSpec, step: Step) {
     let (phase, count, ticks, sound) = match step {
         Step::Loaded(_) => return,
         Step::Finished => return done(host, player),
         Step::Began(Phase::Open, t) => (net::PHASE_OPEN, 0, t, "bolt_open"),
-        Step::Began(Phase::Load(n), t) if n == gun.spec.reload.clip_rounds => {
-            (net::PHASE_LOAD, n, t, "clip")
-        }
+        Step::Began(Phase::Load(n), t) if spec.reload.at_once(n) => (net::PHASE_LOAD, n, t, "clip"),
         Step::Began(Phase::Load(n), t) => (net::PHASE_LOAD, n, t, "round"),
         Step::Began(Phase::Close, t) => (net::PHASE_CLOSE, 0, t, "bolt_close"),
     };
@@ -411,7 +522,7 @@ fn play_near(host: &mut dyn ServerHost, player: PlayerRef, sound: &str, except: 
 
 /// The id of one of the gun's sounds.
 pub fn event(gun: &Gun, name: &str) -> String {
-    format!("{}:gun.{}.{name}", crate::ID, gun.spec.id)
+    format!("{}:gun.{}.{name}", crate::ID, gun.base.id)
 }
 
 pub fn logged_out(player: u128) {
@@ -427,7 +538,15 @@ mod tests {
     fn every_gun_has_its_sounds() {
         let sounds = include_str!("../assets/trenchline/sounds.json");
         for gun in GUNS {
-            for name in ["fire", "bolt", "bolt_open", "bolt_close", "clip", "round"] {
+            for name in [
+                "fire",
+                "fire_quiet",
+                "bolt",
+                "bolt_open",
+                "bolt_close",
+                "clip",
+                "round",
+            ] {
                 let event = format!("\"gun.{}.{name}\"", gun.id);
                 assert!(sounds.contains(&event), "{event} is not in sounds.json");
             }

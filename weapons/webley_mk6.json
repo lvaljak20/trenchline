@@ -1,0 +1,21 @@
+{
+  "id": "webley_mk6",
+  "name": "Webley Mk VI",
+  "country": "britain",
+  "category": "pistol",
+  "ammo": "pistol_round",
+  "magazine": 6,
+  "damage": 8.5,
+  "headshot_multiplier": 2.0,
+  "action": "revolver",
+  "bolt_ticks": 9,
+  "draw_ticks": 7,
+  "whole_reload": true,
+  "reload": { "open_ticks": 9, "clip_rounds": 6, "clip_ticks": 26, "round_ticks": 0, "close_ticks": 9 },
+  "spread": { "hip": 2.2, "aim": 0.5, "moving": 1.2, "airborne": 3.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 4.2, "yaw": 0.9, "aim_multiplier": 0.8, "recovery": 0.6 },
+  "aim_seconds": 0.15,
+  "aim_zoom": 1.15,
+  "sounds": { "fire": "pistol", "pitch": 0.8, "action": "revolver" },
+  "recipe": { "iron_ingot": 5, "planks": 2, "copper_ingot": 1 }
+}

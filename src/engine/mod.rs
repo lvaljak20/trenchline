@@ -5,5 +5,7 @@
 pub mod action;
 pub mod anim;
 pub mod ballistics;
+pub mod craft;
+pub mod fit;
 pub mod recoil;
 pub mod spec;

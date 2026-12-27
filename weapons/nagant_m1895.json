@@ -1,0 +1,20 @@
+{
+  "id": "nagant_m1895",
+  "name": "Nagant M1895",
+  "country": "russia",
+  "category": "pistol",
+  "ammo": "pistol_round",
+  "magazine": 7,
+  "damage": 7.0,
+  "headshot_multiplier": 2.0,
+  "action": "revolver",
+  "bolt_ticks": 10,
+  "draw_ticks": 7,
+  "reload": { "open_ticks": 7, "clip_rounds": 0, "clip_ticks": 0, "round_ticks": 12, "close_ticks": 7 },
+  "spread": { "hip": 2.1, "aim": 0.45, "moving": 1.2, "airborne": 3.0, "crouch_multiplier": 0.7 },
+  "recoil": { "pitch": 2.8, "yaw": 0.7, "aim_multiplier": 0.8, "recovery": 0.65 },
+  "aim_seconds": 0.15,
+  "aim_zoom": 1.15,
+  "sounds": { "fire": "pistol", "pitch": 1.0, "action": "revolver" },
+  "recipe": { "iron_ingot": 4, "planks": 2, "copper_ingot": 2 }
+}

@@ -3,23 +3,29 @@
 //! This file connects the mod to the game. The rules are in `engine`, which knows nothing of the
 //! game; `server` decides what happens and `client` shows it.
 
+mod attachments;
+mod bench;
 mod client;
 mod engine;
 mod items;
 mod models;
 mod net;
+mod recipes;
 mod server;
 mod weapons;
 
 use mod_api::{
-    self, CalculatePlayerTurnEvent, ClientHost, ClientTickPostEvent, ComputeFovEvent, Flow,
-    GuiLayerPreEvent, GuiRenderPostEvent, Hooks, InteractionAttempt, InteractionKey,
-    InteractionKeyMappingTriggeredEvent, ItemTooltipEvent, PlayerLoggedOutEvent, Registrar,
-    RegistrationContext, RenderFramePreEvent, RenderHandEvent, ServerHost, ServerTickEvent,
+    self, BakeModelLoaderEvent, CalculatePlayerTurnEvent, ClientHost, ClientTickPostEvent,
+    ComputeFovEvent, Flow, GuiLayerPreEvent, GuiRenderPostEvent, Hooks, InteractionAttempt,
+    InteractionKey, InteractionKeyMappingTriggeredEvent, ItemTooltipEvent, PlayerLoggedOutEvent,
+    RegisterModelLoadersEvent, Registrar, RegistrationContext, RenderFramePreEvent,
+    RenderHandEvent, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent,
+    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ServerHost, ServerTickEvent,
     ServerTickPhase,
 };
 
 pub const ID: &str = "trenchline";
+const MESH_LOADER: &str = "trenchline:mesh";
 
 #[derive(Default)]
 struct Mod;
@@ -29,6 +35,7 @@ impl Hooks for Mod {
     fn register(&self, r: &mut dyn Registrar, _: &RegistrationContext) {
         items::register(r);
         server::register(r);
+        bench::register(r);
         client::register(r);
         net::register(r);
     }
@@ -43,6 +50,20 @@ impl Hooks for Mod {
         server::logged_out(event.player);
     }
 
+    fn register_model_loaders(
+        &self,
+        _: &RegistrationContext,
+        event: &mut RegisterModelLoadersEvent<'_>,
+    ) {
+        event.loaders.push(MESH_LOADER.to_owned());
+    }
+
+    fn bake_model_loader(&self, _: &RegistrationContext, event: &mut BakeModelLoaderEvent<'_>) {
+        if event.loader == MESH_LOADER {
+            event.quads.extend(models::quads(event.config));
+        }
+    }
+
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
         client::tick(host);
     }
@@ -54,7 +75,7 @@ impl Hooks for Mod {
     /// With a gun in hand, attack fires it and use aims it: neither hits, digs or uses anything.
     fn interaction_key_mapping_triggered(
         &self,
-        _: &mut dyn ClientHost,
+        host: &mut dyn ClientHost,
         event: &mut InteractionKeyMappingTriggeredEvent,
     ) -> Flow {
         if !client::holds_gun() {
@@ -66,6 +87,8 @@ impl Hooks for Mod {
                     client::pull_trigger();
                 }
             }
+            // A gun must not keep its owner from the benches.
+            InteractionKey::Use if client::bench::pointed_at(host) => return Flow::Continue,
             InteractionKey::Use => client::raise_sights(),
             _ => return Flow::Continue,
         }
@@ -98,6 +121,52 @@ impl Hooks for Mod {
 
     fn item_tooltip(&self, _: &dyn ClientHost, event: &mut ItemTooltipEvent<'_>) {
         client::tooltip(event.stack, event.lines);
+    }
+
+    fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
+        if host.mod_screen() == Some(ID) {
+            client::bench::draw(host, event);
+        }
+    }
+
+    fn screen_mouse_button_pressed_pre(
+        &self,
+        host: &dyn ClientHost,
+        event: &mut ScreenMouseButtonPressedPreEvent<'_>,
+    ) -> Flow {
+        if host.mod_screen() != Some(ID) {
+            return Flow::Continue;
+        }
+        client::bench::click(event.screen.mouse, event.button, event.modifiers);
+        event.cancelled = true;
+        Flow::Cancel
+    }
+
+    fn screen_mouse_scrolled_pre(
+        &self,
+        host: &dyn ClientHost,
+        event: &mut ScreenMouseScrolledPreEvent<'_>,
+    ) -> Flow {
+        if host.mod_screen() != Some(ID) {
+            return Flow::Continue;
+        }
+        client::bench::scroll(event.scroll[1]);
+        event.cancelled = true;
+        Flow::Cancel
+    }
+
+    /// The inventory key closes the screen, as it does a vanilla one's.
+    fn screen_key_pressed_pre(
+        &self,
+        host: &dyn ClientHost,
+        event: &mut ScreenKeyPressedPreEvent<'_>,
+    ) -> Flow {
+        if host.mod_screen() == Some(ID) && client::bench::closes(host, event.key) {
+            client::bench::ask_close();
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
+        Flow::Continue
     }
 
     fn render_hand(&self, host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {

@@ -17,8 +17,95 @@
       }
     ],
     "fallback": {
-      "type": "minecraft:model",
-      "model": "trenchline:item/lee_enfield"
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:model",
+          "model": "trenchline:item/lee_enfield"
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 0,
+          "cases": [
+            {
+              "when": "reflector_sight",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lee_enfield/reflector_sight"
+              }
+            },
+            {
+              "when": "trench_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lee_enfield/trench_scope"
+              }
+            },
+            {
+              "when": "sniper_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lee_enfield/sniper_scope"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 1,
+          "cases": [
+            {
+              "when": "suppressor",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lee_enfield/suppressor"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 2,
+          "cases": [
+            {
+              "when": "bayonet",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lee_enfield/bayonet"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 3,
+          "cases": [
+            {
+              "when": "trench_magazine",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lee_enfield/trench_magazine"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        }
+      ]
     }
   }
 }

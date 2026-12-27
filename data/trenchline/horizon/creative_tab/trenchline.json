@@ -1,8 +1,31 @@
 {
   "title": "itemGroup.trenchline.trenchline",
-  "icon": "trenchline:lee_enfield",
+  "icon": "trenchline:webley_mk6",
   "items": [
+    "trenchline:weapon_station",
+    "trenchline:attachment_bench",
+    "trenchline:webley_mk6",
+    "trenchline:lewis",
     "trenchline:lee_enfield",
-    "trenchline:rifle_round"
+    "trenchline:lebel",
+    "trenchline:nagant_m1895",
+    "trenchline:mosin_nagant",
+    "trenchline:m1897",
+    "trenchline:m1911",
+    "trenchline:springfield_1903",
+    "trenchline:carcano",
+    "trenchline:luger_p08",
+    "trenchline:mp18",
+    "trenchline:gewehr_98",
+    "trenchline:mannlicher_1895",
+    "trenchline:rifle_round",
+    "trenchline:pistol_round",
+    "trenchline:shotgun_shell",
+    "trenchline:reflector_sight",
+    "trenchline:trench_scope",
+    "trenchline:sniper_scope",
+    "trenchline:suppressor",
+    "trenchline:bayonet",
+    "trenchline:trench_magazine"
   ]
 }

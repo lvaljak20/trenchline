@@ -9,15 +9,12 @@
   "headshot_multiplier": 2.0,
   "bolt_ticks": 20,
   "draw_ticks": 10,
-  "reload": {
-    "open_ticks": 8,
-    "clip_rounds": 5,
-    "clip_ticks": 28,
-    "round_ticks": 12,
-    "close_ticks": 10
-  },
+  "reload": { "open_ticks": 8, "clip_rounds": 5, "clip_ticks": 28, "round_ticks": 12, "close_ticks": 10 },
   "spread": { "hip": 3.0, "aim": 0.08, "moving": 2.0, "airborne": 4.0, "crouch_multiplier": 0.7 },
   "recoil": { "pitch": 3.4, "yaw": 0.8, "aim_multiplier": 0.75, "recovery": 0.6 },
   "aim_seconds": 0.22,
-  "aim_zoom": 1.35
+  "aim_zoom": 1.35,
+  "action": "turn_bolt",
+  "sounds": { "fire": "rifle", "pitch": 1.0, "action": "bolt" },
+  "recipe": { "iron_ingot": 8, "planks": 5, "copper_ingot": 2, "gold_nugget": 4 }
 }

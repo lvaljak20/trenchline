@@ -1,0 +1,66 @@
+{
+  "reflector_sight": {
+    "name": "Reflector Sight",
+    "slot": "sight",
+    "categories": ["pistol", "submachine_gun", "shotgun", "bolt_action_rifle", "machine_gun"],
+    "zoom": 1.25,
+    "overlay": "reflector",
+    "aim_spread": 0.9,
+    "aim_seconds": 1.0,
+    "note": "A glowing ring, as patented in 1900",
+    "recipe": {"copper_ingot": 3, "glass_pane": 1, "glowstone_dust": 2, "iron_nugget": 4}
+  },
+  "trench_scope": {
+    "name": "Trench Scope",
+    "slot": "sight",
+    "categories": ["bolt_action_rifle", "machine_gun"],
+    "zoom": 2.0,
+    "overlay": "scope",
+    "aim_spread": 0.6,
+    "aim_seconds": 1.2,
+    "note": "2x, after the Periscopic Prism and Aldis",
+    "recipe": {"copper_ingot": 3, "glass_pane": 2, "iron_ingot": 1}
+  },
+  "sniper_scope": {
+    "name": "Sniper Scope",
+    "slot": "sight",
+    "categories": ["bolt_action_rifle"],
+    "zoom": 5.0,
+    "overlay": "scope",
+    "aim_spread": 0.3,
+    "aim_seconds": 1.45,
+    "note": "5x, after the Winchester A5",
+    "recipe": {"copper_ingot": 4, "glass_pane": 3, "iron_ingot": 2, "amethyst_shard": 2}
+  },
+  "suppressor": {
+    "name": "Suppressor",
+    "slot": "muzzle",
+    "categories": ["pistol", "submachine_gun", "bolt_action_rifle"],
+    "guns_except": ["webley_mk6"],
+    "quiet": true,
+    "range": 0.8,
+    "recoil": 0.9,
+    "note": "Quiet, with no flash",
+    "recipe": {"iron_ingot": 4, "wool": 2, "leather": 1}
+  },
+  "bayonet": {
+    "name": "Bayonet",
+    "slot": "barrel",
+    "categories": ["bolt_action_rifle", "shotgun"],
+    "stab": 9.0,
+    "aim_seconds": 1.12,
+    "note": "Stab with the bayonet key. Harder at a sprint",
+    "recipe": {"iron_ingot": 3, "planks": 1}
+  },
+  "trench_magazine": {
+    "name": "Trench Magazine",
+    "slot": "magazine",
+    "categories": ["bolt_action_rifle"],
+    "guns_only": ["lee_enfield", "gewehr_98", "springfield_1903"],
+    "magazine": 25,
+    "reload": 1.15,
+    "aim_seconds": 1.1,
+    "note": "Holds 25 rounds",
+    "recipe": {"iron_ingot": 5, "copper_ingot": 1}
+  }
+}
