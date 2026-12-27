@@ -33,6 +33,7 @@ pub const PLACED: &str = "placed_";
 
 impl Model {
     /// Whether it is neither a gun nor a part of one.
+    #[cfg(test)]
     pub fn is_gear(&self) -> bool {
         let kinds = [GEAR, WORN, PLACED];
         kinds.iter().any(|k| self.name.starts_with(k))

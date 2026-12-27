@@ -73,13 +73,13 @@ def rings(material, loops, closed=True, cap=(True, True)):
 def around(r, sides):
     """The corners of a square or an octagon that looks as thick as a circle, flat side up."""
     a = np.arange(sides) / sides * 2 * np.pi + np.pi / sides
-    r = r * (1.27 if sides == 4 else 1.05)
+    r = r * {4: 1.27, 8: 1.05}.get(sides, 1.0)
     return r * np.cos(a), r * np.sin(a)
 
 
-def lathe(material, profile, x=0.0, y=0.0, cap=(True, True)):
-    """A profile of (z, radius) turned about a line along z."""
-    sides = 8 if max(r for _, r in profile) >= FAT else 4
+def lathe(material, profile, x=0.0, y=0.0, cap=(True, True), sides=None):
+    """A profile of (z, radius) turned about a line along z. With many `sides` it looks round."""
+    sides = sides or (8 if max(r for _, r in profile) >= FAT else 4)
     loops = []
     for z, r in profile:
         px, py = around(r, sides)

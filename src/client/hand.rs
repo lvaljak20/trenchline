@@ -177,7 +177,9 @@ fn draw(
         draw.push();
         draw.translate(mount);
         draw.kept_model(shape.model, &[], GUN_SPRITE, 0xFFFFFF);
-        if let (Overlay::Reflector, Some(height)) = (part.overlay, part.height) {
+        if let (Overlay::Reflector, Some(height), true) =
+            (part.overlay, part.height, view.sway.aim > 0.6)
+        {
             draw_reticle(draw, height);
         }
         draw.pop();
@@ -253,7 +255,7 @@ fn draw_flash(draw: &mut dyn BlockEntityDrawContext, at: [f64; 3], age: f64) {
 
 /// The glowing mark in a reflector sight's ring.
 fn draw_reticle(draw: &mut dyn BlockEntityDrawContext, height: f64) {
-    let (y, r) = ((height / 16.0) as f32, 0.55 / 16.0);
+    let (y, r) = ((height / 16.0) as f32, 0.50 / 16.0);
     draw.unlit(true);
     let corners = [
         [-r, y + r, 0.0],

@@ -716,28 +716,43 @@ def bench(kind):
     return {k: Image.fromarray(np.clip(v, 0, 255).astype(np.uint8)) for k, v in {"side": side, "front": front, "top": top}.items()}
 
 
+def soft(distance, width=1.0):
+    """How much of a pixel a shape covers whose edge is `distance` away, for smooth edges."""
+    return np.clip(0.5 - distance / width, 0, 1)
+
+
 def reticle():
-    """The reflector's glowing ring and dot."""
-    n = 32
+    """The reflex sight's glowing dot in a thin ring. The game draws a pixel or leaves it out."""
+    n = 128
     y, x = np.mgrid[0:n, 0:n] - (n - 1) / 2
     r = np.hypot(x, y)
-    lit = (np.abs(r - 12) < 1.1) | (r < 1.7) | ((np.abs(y) < 0.8) & (r > 12) & (r < 15.5))
+    ring, dot = np.abs(r - 50) < 1.6, r < 5.5
+    ticks = (r > 50) & (r < 60) & ((np.abs(x) < 1.6) | (np.abs(y) < 1.6)) & (y > -50)
     img = np.zeros((n, n, 4), np.uint8)
-    img[lit] = (255, 92, 40, 255)
+    img[ring | ticks] = (255, 74, 40, 255)
+    img[dot] = (255, 74, 40, 255)
+    img[r < 2.6] = (255, 190, 150, 255)
     return Image.fromarray(img)
 
 
 def scope_ring():
-    """What a scope shows round the picture: black, with a soft edge, and a pointed post and wires."""
-    n = 256
+    """What a scope shows round the picture: black, with a soft edge, a pointed post and wires."""
+    n = 512
     y, x = np.mgrid[0:n, 0:n] - (n - 1) / 2
-    r = np.hypot(x, y) / (n / 2)
-    alpha = np.clip((r - 0.90) / 0.07, 0, 1)
-    shade = np.clip((r - 0.70) / 0.25, 0, 1) * 0.35
-    alpha = np.maximum(alpha, shade)
-    wires = (np.abs(y) < 0.9) & (np.abs(x) > 14) | (np.abs(x) < 0.9) & (y > 10)
-    thick = (np.abs(y) < 2.6) & (np.abs(x) > 52) | (np.abs(x) < 2.6) & (y > 48)
-    alpha[(wires | thick) & (r < 0.95)] = 0.92
+    r = np.hypot(x, y)
+    out = r / (n / 2)
+    alpha = np.maximum(np.clip((out - 0.93) / 0.03, 0, 1), np.clip((out - 0.70) / 0.25, 0, 1) ** 2 * 0.5)
+    ax, ay = np.abs(x), np.abs(y)
+    wires = np.maximum(soft(ay - 0.7) * (ax > 16), soft(ax - 0.7) * (ay > 16) * (y > 0))
+    # The side bars and the post run to a point
+    bars = soft(ay - np.clip((ax - 96) / 5, 0, 4.5)) * (ax > 96)
+    post = soft(ax - np.clip((y - 90) / 5, 0, 4.5)) * (y > 90)
+    marks = np.zeros_like(r)
+    for k in range(1, 4):  # to hold over at range
+        marks = np.maximum(marks, soft(np.abs(y - 24 * k) - 0.7) * (ax < 9 - 2 * k))
+    dot = soft(r - 1.6)
+    for shape in (wires, bars, post, marks, dot):
+        alpha = np.maximum(alpha, shape * 0.95)
     img = np.zeros((n, n, 4), np.uint8)
     img[..., 3] = (alpha * 255).astype(np.uint8)
     return Image.fromarray(img)
@@ -782,6 +797,15 @@ def content(guns, models, sheets, displays, geometry, attachments, ammo, grenade
         f"screen.{MOD}.no_fits": "Nothing fits this gun.",
         f"screen.{MOD}.none_carried": "You carry none",
         f"screen.{MOD}.craft_many": "Shift: craft up to 8",
+        f"hud.{MOD}.reloading": "Reloading",
+        f"hud.{MOD}.reload": "Reload",
+        f"hud.{MOD}.no_ammo": "Out of ammunition",
+        **{f"stat.{MOD}.{k}": v for k, v in {
+            "zoom": "Zoom", "magazine": "Magazine", "stab": "Stab damage", "aim_seconds": "Aim time", "aim_spread": "Aimed spread",
+            "recoil": "Recoil", "range": "Range", "reload": "Reload time", "quiet": "Quiet, no flash", "damage": "Damage",
+        }.items()},
+        f"screen.{MOD}.empty_slot": "Empty",
+        f"screen.{MOD}.fitted": "fitted",
         f"tooltip.{MOD}.damage": "Damage: %s",
         f"tooltip.{MOD}.range": "Range: %s blocks (maximum %s)",
         f"tooltip.{MOD}.pellets": "Damage: %s, %s pellets",

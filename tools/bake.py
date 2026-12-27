@@ -8,7 +8,7 @@ one block. The light is painted in here because the game's own would leave the s
 import numpy as np
 from PIL import Image
 
-COLUMNS, ROWS = 4, 60
+COLUMNS, ROWS = 4, 64
 WIDE, TALL = 128, 32
 SIZE = (COLUMNS * WIDE, ROWS * TALL)
 # Pixels to a model unit, and what is at a tile's upper left corner.
@@ -83,6 +83,11 @@ MATERIALS = {
     "gun_blue": ((104, 122, 136), "metal"),
     "gun_khaki": ((104, 106, 72), "metal"),
     "gun_grey": ((94, 104, 98), "metal"),
+    # Machined parts, which look smooth and round: sights and what goes on a barrel.
+    "smooth_black": ((58, 61, 68), "smooth"),
+    "smooth_steel": ((138, 143, 150), "smooth"),
+    "smooth_brass": ((192, 148, 66), "smooth"),
+    "lens": ((66, 84, 150), "smooth"),
 }
 ORDER = list(MATERIALS)
 
@@ -117,11 +122,18 @@ def texture():
             tone = rng.choice([-0.22, -0.08, 0.06, 0.18], (TALL // 2, WIDE), p=[0.2, 0.3, 0.3, 0.2]).repeat(2, 0)
         else:
             tone = rng.choice([-0.04, 0.0, 0.04], (TALL, WIDE))
+        if grain == "smooth":  # no pixels, but every light there is, from left to right
+            light = np.linspace(0, 1, WIDE)[:, None]
+            colour = np.array(base) * (0.22 + 1.25 * light) + 190 * np.clip(light - 0.72, 0, 1) ** 1.2
+            tile = np.broadcast_to(np.clip(colour, 0, 255), (TALL, WIDE, 3))
         for shade, light in enumerate(SHADES):
             place = index * len(SHADES) + shade
             x, y = place % COLUMNS * WIDE, place // COLUMNS * TALL
             # Shadows lean to blue and light to yellow, a little.
             warm = 1 + np.array([0.05, 0.0, -0.06]) * (light - 0.9)
+            if grain == "smooth":
+                out[y : y + TALL, x : x + WIDE, :3] = tile
+                continue
             out[y : y + TALL, x : x + WIDE, :3] = np.clip(np.array(base) * warm * light * (1 + tone[..., None]), 0, 255)
     return Image.fromarray(out)
 
@@ -213,6 +225,29 @@ def shades(normals, sky):
     return np.clip(light - (sky < 0.55), 0, 3).astype(int)
 
 
+SMOOTH = [i for i, (_, grain) in enumerate(MATERIALS.values()) if grain == "smooth"]
+GLINT = np.array([0.36, 0.93, 0.0])
+
+
+def glow(mats, pts, nrm, sky):
+    """The light on smooth materials at each corner, 0 to 1. Faces that meet at a shallow angle share
+    the light where they do, so that a tube of many sides looks round."""
+    out = np.zeros(pts.shape[:2])
+    meet = {}
+    which = np.flatnonzero(np.isin(mats, SMOOTH))
+    key = lambda f, c: (mats[f], *np.round(pts[f, c] * 500).astype(int))
+    for f in which:
+        for c in range(4):
+            meet.setdefault(key(f, c), set()).add(f)
+    for f in which:
+        for c in range(4):
+            near = [g for g in meet[key(f, c)] if nrm[g] @ nrm[f] > 0.7]
+            n, seen = unit(nrm[near].sum(0)), sky[near].mean()
+            light = 0.12 + 0.40 * (n[1] * 0.5 + 0.5) + 0.14 * abs(n[0]) + 0.36 * max(0, n @ GLINT) ** 16
+            out[f, c] = light * (0.55 + 0.45 * seen)
+    return out
+
+
 def bake(faces, around=(), density=DENSITY, corner=CORNER, lit=True):
     """The faces with a place in the texture for each corner: (corners, uv), uv from 0 to 1."""
     mats = np.array([ORDER.index(m) for m, _, _ in faces])
@@ -227,6 +262,8 @@ def bake(faces, around=(), density=DENSITY, corner=CORNER, lit=True):
         pts[flip] = pts[flip][:, order]
     sky = open_sky(Solid(list(faces) + list(around)), pts.mean(1), nrm)
     shade = shades(nrm, sky) if lit else 2 - (sky < 0.5)
+    smooth = np.isin(mats, SMOOTH)
+    shade[smooth] = 0
     tile = mats * len(SHADES) + shade
     # Seen from the side the grid runs along z and y; from above along z and x; from the ends along x and y.
     x, y, z = pts[..., 0], pts[..., 1], pts[..., 2]
@@ -239,6 +276,8 @@ def bake(faces, around=(), density=DENSITY, corner=CORNER, lit=True):
     # A face in the line between two rows of pixels would flicker between them.
     thin = (v.max(1) - v.min(1)) < 0.05
     v[thin] = np.floor(v[thin][:, :1]) + 0.5
+    u[smooth] = np.clip(glow(mats, pts, nrm, sky)[smooth] * WIDE, 1, WIDE - 1)
+    v[smooth] = TALL / 2 + 0.5
     uv = np.stack([(tile[:, None] % COLUMNS * WIDE + u) / SIZE[0], (tile[:, None] // COLUMNS * TALL + v) / SIZE[1]], -1)
     return pts, uv
 

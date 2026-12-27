@@ -12,26 +12,32 @@ use mod_api::{
 
 use crate::bench::MOST;
 use crate::engine::craft;
-use crate::engine::fit::Attachment;
+use crate::engine::fit::{Attachment, Slot};
 use crate::items::{self, Catalog};
 use crate::net::{self, Craft, Fit, Open};
 use crate::recipes::{RECIPES, TABS};
 
 type Rect = [f32; 4];
 
-const PANEL: [f32; 2] = [316.0, 196.0];
+/// The least and the most a screen takes, where the window has the room.
+const LEAST: [f32; 2] = [312.0, 212.0];
+const MOST_WIDE: f32 = 384.0;
 const ROW: f32 = 18.0;
 const TAB_ROW: f32 = 16.0;
-const TABS_WIDTH: f32 = 84.0;
-const LIST_WIDTH: f32 = 108.0;
-const TOP: f32 = 20.0;
+const TABS_WIDTH: f32 = 94.0;
+const TOP: f32 = 24.0;
+/// The boxes for what is fitted to a gun.
+const BOX: f32 = 22.0;
 const SHIFT: u32 = 1;
 
-const FRAME: u32 = 0xFF1B_1A17;
-const BOARD: u32 = 0xF03A_362E;
-const SUNK: u32 = 0xFF26_231E;
-const CHOSEN: u32 = 0xFF6B_5F45;
-const HOVERED: u32 = 0xFF4A_4437;
+const FRAME: u32 = 0xFF12_110E;
+const BOARD: u32 = 0xFF35_322B;
+const HEAD: u32 = 0xFF29_2620;
+const LIGHT: u32 = 0xFF4E_493D;
+const BRASS: u32 = 0xFFB8_9450;
+const SUNK: u32 = 0xFF1E_1C18;
+const CHOSEN: u32 = 0xFF5C_5038;
+const HOVERED: u32 = 0xFF3C_372C;
 const TITLE: u32 = 0xFFE8_DCC0;
 const TEXT: u32 = 0xFFFF_FFFF;
 const FAINT: u32 = 0xFFA8_A090;
@@ -267,6 +273,9 @@ impl Page<'_, '_> {
         if chosen || hovered {
             self.draw.fill(rect, if chosen { CHOSEN } else { HOVERED });
         }
+        if chosen {
+            self.draw.fill([rect[0], rect[1], 2.0, rect[3]], BRASS);
+        }
         if hovered {
             self.draw.request_cursor(CursorShape::PointingHand);
         }
@@ -286,17 +295,40 @@ impl Page<'_, '_> {
         }
     }
 
-    /// The board all screens are on. Returns its upper left corner.
-    fn panel(&mut self, title: &str) -> [f32; 2] {
+    /// The board all screens are on, `[x, y, w, h]`.
+    fn panel(&mut self, title: &str) -> Rect {
         let size = self.draw.size();
-        let [x, y] = [0, 1].map(|i| ((size[i] - PANEL[i]) / 2.0).floor());
-        let [w, h] = PANEL;
-        self.draw.fill([0.0, 0.0, size[0], size[1]], 0x9010_100C);
+        let [w, h] = [(size[0] - 8.0).clamp(LEAST[0], MOST_WIDE), LEAST[1]];
+        let (x, y) = (((size[0] - w) / 2.0).floor(), ((size[1] - h) / 2.0).floor());
+        self.draw
+            .fill_gradient([0.0, 0.0, size[0], size[1]], 0xA010_100C, 0xC808_0806);
         self.draw.fill([x - 2.0, y - 2.0, w + 4.0, h + 4.0], FRAME);
+        self.draw.fill([x - 1.0, y - 1.0, w + 2.0, h + 2.0], LIGHT);
         self.draw.fill([x, y, w, h], BOARD);
+        self.draw.fill([x, y, w, 18.0], HEAD);
+        self.draw.fill([x, y + 18.0, w, 1.0], BRASS);
         let title = self.words_of("block", title);
-        self.draw.text(&title, [x + 6.0, y + 6.0], TITLE, true);
-        [x, y]
+        self.draw.text(&title, [x + 7.0, y + 5.0], TITLE, true);
+        [x, y, w, h]
+    }
+
+    /// A sunken box, darker at its upper edge.
+    fn well(&mut self, [x, y, w, h]: Rect) {
+        self.draw.fill([x - 1.0, y - 1.0, w + 2.0, h + 2.0], FRAME);
+        self.draw.fill([x, y, w, h], SUNK);
+        self.draw.fill([x - 1.0, y + h, w + 2.0, 1.0], LIGHT);
+    }
+
+    /// A bar beside a list that shows where in it one is.
+    fn bar(&mut self, [x, y, w, h]: Rect, all: usize, first: usize, last: usize) {
+        if last - first >= all {
+            return;
+        }
+        let of = |n: usize| (n as f32 / all as f32 * h).round();
+        let x = x + w - 3.0;
+        self.draw.fill([x, y, 3.0, h], HEAD);
+        self.draw
+            .fill([x, y + of(first), 3.0, of(last) - of(first)], BRASS);
     }
 
     fn words_of(&self, kind: &str, path: &str) -> String {
@@ -369,11 +401,11 @@ impl Seen {
 }
 
 fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
-    let [x, y] = page.panel("weapon_station");
-    let height = PANEL[1] - TOP - 6.0;
+    let [x, y, w, h] = page.panel("weapon_station");
+    let height = h - TOP - 7.0;
     for (n, tab) in TABS.iter().enumerate() {
         let rect = [
-            x + 4.0,
+            x + 5.0,
             y + TOP + n as f32 * TAB_ROW,
             TABS_WIDTH,
             TAB_ROW - 1.0,
@@ -387,44 +419,65 @@ fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
         );
         let words = page.words_of("tab", tab);
         let colour = if chosen { TEXT } else { FAINT };
-        page.line(&words, [x + 8.0, rect[1] + 4.0], TABS_WIDTH - 6.0, colour);
+        page.line(&words, [x + 11.0, rect[1] + 4.0], TABS_WIDTH - 7.0, colour);
     }
 
-    let list_x = x + TABS_WIDTH + 8.0;
-    page.draw.fill([list_x, y + TOP, LIST_WIDTH, height], SUNK);
+    let list = station_list(x, y, w, height);
+    let [list_x, list_y, wide, _] = list;
+    page.well(list);
     let makings = catalog.makings.iter().enumerate();
     let rows: Vec<_> = makings.filter(|(_, m)| m.recipe.tab == seen.tab).collect();
     let (first, last, scrolls) = window(rows.len(), height, seen.scrolled);
+    let row_wide = if scrolls > 0 { wide - 4.0 } else { wide };
     for (row, (n, making)) in rows[first..last].iter().enumerate() {
-        let rect = [list_x, y + TOP + row as f32 * ROW, LIST_WIDTH, ROW];
+        let rect = [list_x, list_y + row as f32 * ROW, row_wide, ROW];
         page.ground(rect, Act::Pick(*n), *n == seen.picked, FocusKind::Row);
         let icon = ItemStack::of(making.result);
         page.draw
-            .item_stack(&icon, [list_x + 1.0, rect[1] + 1.0], 16.0);
+            .item_stack(&icon, [list_x + 3.0, rect[1] + 1.0], 16.0);
+        // What can be made now stands out.
+        let costs = making.cost.iter().zip(making.recipe.cost);
+        let can = seen.creative || { costs }.all(|(items, cost)| seen.count(items) >= cost.count);
         let name = page.name(making.result);
         page.line(
             &name,
-            [list_x + 20.0, rect[1] + 5.0],
-            LIST_WIDTH - 22.0,
-            TEXT,
+            [list_x + 22.0, rect[1] + 5.0],
+            row_wide - 24.0,
+            if can { TEXT } else { FAINT },
         );
     }
+    page.bar(list, rows.len(), first, last);
 
     let Some(making) = catalog.makings.get(seen.picked) else {
         return scrolls;
     };
     let recipe = making.recipe;
-    let dx = list_x + LIST_WIDTH + 6.0;
-    let width = x + PANEL[0] - dx - 6.0;
+    let dx = list_x + wide + 8.0;
+    let width = x + w - dx - 7.0;
     let icon = ItemStack::of(making.result);
-    page.draw.item_stack(&icon, [dx, y + TOP], 32.0);
+    page.well([dx, y + TOP, width, 36.0]);
+    page.draw
+        .item_stack(&icon, [dx + (width - 32.0) / 2.0, y + TOP + 2.0], 32.0);
     if recipe.count > 1 {
         let count = format!("x{}", recipe.count);
-        page.draw
-            .text(&count, [dx + 36.0, y + TOP + 12.0], TEXT, true);
+        let at = dx + width - 3.0 - page.draw.text_width(&count);
+        page.draw.text(&count, [at, y + TOP + 26.0], TEXT, true);
     }
     let name = page.name(making.result);
-    let mut line_y = page.lines(&name, [dx, y + TOP + 36.0], width, TITLE) + 3.0;
+    let mut line_y = page.lines(&name, [dx, y + TOP + 41.0], width, TITLE);
+    if let Some(gun) = items::gun(&icon) {
+        let g = gun.base;
+        for (key, value) in [
+            ("damage", g.damage * f64::from(g.pellets)),
+            ("range", g.falloff_start),
+            ("magazine", g.magazine.into()),
+        ] {
+            let value = tidy(value);
+            stat(page, key, &value, TEXT, [dx, line_y], width);
+            line_y += 9.0;
+        }
+    }
+    line_y += 3.0;
     let mut have = Vec::new();
     for (items, cost) in making.cost.iter().zip(recipe.cost) {
         let carried = seen.count(items);
@@ -432,21 +485,26 @@ fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
         // Where any of a group will do, each is shown in turn.
         let shown = items[(seen.ticks / 20) as usize % items.len()];
         let icon = ItemStack::of(shown);
+        let rect = [dx, line_y, width, COST];
         page.draw.item_stack(&icon, [dx, line_y], 16.0);
+        let enough = seen.creative || carried >= cost.count;
+        let count = format!("{carried}/{}", cost.count);
+        let colour = if enough { ENOUGH } else { SHORT };
+        let at = dx + width - page.draw.text_width(&count);
+        page.draw.text(&count, [at, line_y + 4.0], colour, false);
         let name = match cost.group {
             Some(group) => page.words_of("screen", &format!("any_{group}")),
             None => page.name(shown),
         };
-        page.line(&name, [dx + 19.0, line_y], width - 19.0, TEXT);
-        let enough = seen.creative || carried >= cost.count;
-        let count = format!("{carried} / {}", cost.count);
-        let colour = if enough { ENOUGH } else { SHORT };
-        page.line(&count, [dx + 19.0, line_y + 9.0], width - 19.0, colour);
-        line_y += 20.0;
+        page.line(&name, [dx + 19.0, line_y + 4.0], at - dx - 22.0, TEXT);
+        if inside(rect, page.mouse) {
+            let words = Text::literal(name);
+            let _ = page.draw.gui_tooltip(&[words], page.mouse);
+        }
+        line_y += COST;
     }
     let can = seen.creative || craft::times(recipe.cost, &have, 1) > 0;
-    let bottom = y + PANEL[1] - 6.0;
-    let rect = [dx, bottom - 20.0, width, 20.0];
+    let rect = [dx, y + h - 27.0, width, 20.0];
     page.button(rect, "craft", Act::Craft(seen.picked), can);
     if can && inside(rect, page.mouse) {
         let hint = Text::translate(format!("screen.{}.craft_many", crate::ID), Vec::new());
@@ -455,63 +513,181 @@ fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
     scrolls
 }
 
+/// A row of what a recipe costs.
+const COST: f32 = 17.0;
+
+/// Where the list of recipes is: it takes half of what a wide screen has over.
+fn station_list(x: f32, y: f32, w: f32, height: f32) -> Rect {
+    let wide = 98.0 + ((w - LEAST[0]) / 2.0).floor();
+    [x + TABS_WIDTH + 11.0, y + TOP, wide, height]
+}
+
+fn tidy(value: f64) -> String {
+    ((value * 10.0).round() / 10.0).to_string()
+}
+
+/// A name on the left and its number on the right.
+fn stat(
+    page: &mut Page<'_, '_>,
+    key: &str,
+    value: &str,
+    colour: u32,
+    [x, y]: [f32; 2],
+    width: f32,
+) {
+    let at = x + width - page.draw.text_width(value);
+    page.draw.text(value, [at, y], colour, false);
+    let words = page.words_of("stat", key);
+    page.line(&words, [x, y], at - x - 3.0, FAINT);
+}
+
+/// What an attachment changes on a gun: the name of it, how much, and whether that is good.
+fn changes(a: &Attachment, magazine: u32) -> Vec<(&'static str, String, bool)> {
+    let mut out = Vec::new();
+    if let Some(zoom) = a.zoom {
+        out.push(("zoom", format!("{}x", tidy_two(zoom)), true));
+    }
+    if let Some(rounds) = a.magazine {
+        out.push(("magazine", rounds.to_string(), rounds >= magazine));
+    }
+    if a.stab > 0.0 {
+        out.push(("stab", tidy(a.stab), true));
+    }
+    // Of all these but the range, less is better.
+    for (key, by, more) in [
+        ("aim_spread", a.aim_spread, false),
+        ("aim_seconds", a.aim_seconds, false),
+        ("recoil", a.recoil, false),
+        ("reload", a.reload, false),
+        ("range", a.range, true),
+    ] {
+        let percent = ((by - 1.0) * 100.0).round();
+        if percent != 0.0 {
+            out.push((key, format!("{percent:+}%"), (percent > 0.0) == more));
+        }
+    }
+    if a.quiet {
+        out.push(("quiet", String::new(), true));
+    }
+    out
+}
+
+fn tidy_two(value: f64) -> String {
+    ((value * 100.0).round() / 100.0).to_string()
+}
+
 fn attachments(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
-    let [x, y] = page.panel("attachment_bench");
+    let [x, y, w, h] = page.panel("attachment_bench");
     let held = seen.held.as_ref();
     let Some((stack, gun)) = held.and_then(|s| Some((s, items::gun(s)?))) else {
         let words = page.words_of("screen", "no_gun");
-        page.draw
-            .text(&words, [x + 8.0, y + TOP + 8.0], FAINT, false);
+        let at = x + (w - page.draw.text_width(&words)) / 2.0;
+        page.draw.text(&words, [at, y + h / 2.0], FAINT, false);
         return 0;
     };
     let on: Vec<&Attachment> = items::attachments(stack);
-    page.draw.item_stack(stack, [x + 6.0, y + TOP], 32.0);
-    let name = page.host.hover_name(stack);
-    page.draw
-        .text(&name, [x + 44.0, y + TOP + 4.0], TEXT, false);
-    let fitted: Vec<_> = on.iter().map(|a| page.words_of("item", a.id)).collect();
-    page.line(
-        &fitted.join(", "),
-        [x + 44.0, y + TOP + 16.0],
-        PANEL[0] - 50.0,
-        FAINT,
-    );
-
     let parts = catalog.parts.iter().enumerate();
     let rows: Vec<_> = parts.filter(|(_, p)| p.spec.goes_on(gun.base)).collect();
+
+    // The gun, and a box for each place it has for something.
+    page.well([x + 7.0, y + TOP + 1.0, 36.0, 36.0]);
+    page.draw.item_stack(stack, [x + 9.0, y + TOP + 3.0], 32.0);
+    let name = page.host.hover_name(stack);
+    let mut at = x + w - 7.0;
+    for slot in Slot::ALL.iter().rev() {
+        let first = rows.iter().find(|(_, p)| p.spec.slot == *slot);
+        let Some(first) = first else { continue };
+        let n = &first.0;
+        let fitted = rows
+            .iter()
+            .find(|(_, p)| on.iter().any(|a| a.id == p.spec.id) && p.spec.slot == *slot);
+        at -= BOX;
+        let rect = [at, y + TOP + 3.0, BOX - 2.0, BOX - 2.0];
+        page.well(rect);
+        let act = Act::Pick(fitted.map_or(*n, |(n, _)| *n));
+        page.ground(rect, act, false, FocusKind::Row);
+        if fitted.is_none() {
+            // What could go there, faintly
+            let icon = ItemStack::of(first.1.item);
+            page.draw.item_stack(&icon, [at + 2.0, y + TOP + 5.0], 16.0);
+            page.draw.fill(rect, SUNK & 0x00FF_FFFF | 0xB800_0000);
+        }
+        if let Some((_, p)) = fitted {
+            let icon = ItemStack::of(p.item);
+            page.draw.item_stack(&icon, [at + 2.0, y + TOP + 5.0], 16.0);
+            page.draw
+                .fill([at, y + TOP + 3.0 + BOX - 3.0, BOX - 2.0, 1.0], ENOUGH);
+        }
+        if inside(rect, page.mouse) {
+            let mut words = vec![Text::literal(page.words_of("slot", slot.name()))];
+            words.push(Text::literal(match fitted {
+                Some((_, p)) => page.name(p.item),
+                None => page.words_of("screen", "empty_slot"),
+            }));
+            let _ = page.draw.gui_tooltip(&words, page.mouse);
+        }
+        at -= 3.0;
+    }
+    page.line(&name, [x + 50.0, y + TOP + 6.0], at - x - 54.0, TITLE);
+    let fitted = page.words_of("screen", "fitted");
+    let sum = format!("{} / {} {fitted}", on.len(), {
+        let mut slots: Vec<_> = rows.iter().map(|(_, p)| p.spec.slot).collect();
+        slots.dedup();
+        slots.len()
+    });
+    page.draw
+        .text(&sum, [x + 50.0, y + TOP + 18.0], FAINT, false);
     if rows.is_empty() {
         let words = page.words_of("screen", "no_fits");
         page.draw
-            .text(&words, [x + 8.0, y + TOP + 44.0], FAINT, false);
+            .text(&words, [x + 8.0, y + TOP + 48.0], FAINT, false);
         return 0;
     }
-    let (top, wide) = (y + TOP + 38.0, 160.0);
-    let height = PANEL[1] - TOP - 44.0;
-    page.draw.fill([x + 6.0, top, wide, height], SUNK);
+
+    let (top, wide) = (y + TOP + 44.0, (w * 0.46).floor());
+    let height = y + h - 7.0 - top;
+    let list = [x + 7.0, top, wide, height];
+    page.well(list);
     let (first, last, scrolls) = window(rows.len(), height, seen.scrolled);
     let picked = rows.iter().find(|(n, _)| *n == seen.picked);
     let (n, part) = *picked.unwrap_or(&rows[0]);
     for (row, (m, p)) in rows[first..last].iter().enumerate() {
-        let rect = [x + 6.0, top + row as f32 * ROW, wide, ROW];
+        let rect = [x + 7.0, top + row as f32 * ROW, wide, ROW];
         page.ground(rect, Act::Pick(*m), *m == n, FocusKind::Row);
         let icon = ItemStack::of(p.item);
-        page.draw.item_stack(&icon, [x + 7.0, rect[1] + 1.0], 16.0);
+        page.draw.item_stack(&icon, [x + 10.0, rect[1] + 1.0], 16.0);
         let is_on = on.iter().any(|a| a.id == p.spec.id);
-        let colour = if is_on { ENOUGH } else { TEXT };
+        let has = is_on || seen.creative || seen.count(&[p.item]) > 0;
+        let colour = match (is_on, has) {
+            (true, _) => ENOUGH,
+            (_, true) => TEXT,
+            _ => FAINT,
+        };
         let name = page.name(p.item);
-        page.line(&name, [x + 26.0, rect[1] + 5.0], wide - 24.0, colour);
+        page.line(&name, [x + 30.0, rect[1] + 5.0], wide - 28.0, colour);
     }
+    page.bar(list, rows.len(), first, last);
 
-    let dx = x + wide + 14.0;
-    let width = x + PANEL[0] - dx - 6.0;
+    let dx = x + wide + 16.0;
+    let width = x + w - dx - 7.0;
     let name = page.name(part.item);
-    let line_y = page.lines(&name, [dx, top], width, TITLE);
+    let mut line_y = page.lines(&name, [dx, top], width, TITLE);
     let slot = page.words_of("slot", part.spec.slot.name());
     page.line(&slot, [dx, line_y], width, FAINT);
+    line_y += 13.0;
+    for (key, value, good) in changes(part.spec, gun.base.magazine) {
+        let colour = if good { ENOUGH } else { SHORT };
+        if value.is_empty() {
+            let words = page.words_of("stat", key);
+            page.line(&words, [dx, line_y], width, colour);
+        } else {
+            stat(page, key, &value, colour, [dx, line_y], width);
+        }
+        line_y += 10.0;
+    }
     let note = page.words_of("tooltip", part.spec.id);
-    let line_y = page.lines(&note, [dx, line_y + 14.0], width, TEXT);
-    let bottom = y + PANEL[1] - 6.0;
-    let rect = [dx, bottom - 20.0, width, 20.0];
+    let rect = [dx, y + h - 27.0, width, 20.0];
+    let line_y = page.lines(&note, [dx, line_y + 4.0], width, TEXT);
     if on.iter().any(|a| a.id == part.spec.id) {
         page.button(rect, "remove", Act::Fit { part: n, on: false }, true);
         return scrolls;
@@ -520,7 +696,7 @@ fn attachments(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize
     page.button(rect, "fit", Act::Fit { part: n, on: true }, can);
     if !can {
         let words = page.words_of("screen", "none_carried");
-        page.line(&words, [dx, line_y + 4.0], width, SHORT);
+        page.line(&words, [dx, line_y + 2.0], width, SHORT);
     }
     scrolls
 }
@@ -538,7 +714,7 @@ mod tests {
 
     #[test]
     fn every_tab_fits_the_screen_and_has_recipes_and_words() {
-        assert!(TABS.len() as f32 * TAB_ROW <= PANEL[1] - TOP);
+        assert!(TABS.len() as f32 * TAB_ROW <= LEAST[1] - TOP);
         let lang = include_str!("../../assets/trenchline/lang/en_us.json");
         for (n, tab) in TABS.iter().enumerate() {
             assert!(RECIPES.iter().any(|r| r.tab == n), "{tab}");
@@ -550,8 +726,43 @@ mod tests {
     #[test]
     fn every_recipe_fits_the_screen() {
         for r in RECIPES {
-            let costs = r.cost.len() as f32 * 20.0;
-            assert!(TOP + 36.0 + 23.0 + costs <= PANEL[1] - 26.0, "{}", r.result);
+            let costs = r.cost.len() as f32 * COST;
+            let stats = if crate::weapons::GUNS.iter().any(|g| g.id == r.result) {
+                27.0
+            } else {
+                0.0
+            };
+            // A name may take two lines, but a gun's takes one or its costs are three at most.
+            let name = if stats > 0.0 { 10.0 } else { 20.0 };
+            let end = TOP + 41.0 + name + stats + 3.0 + costs;
+            assert!(end <= LEAST[1] - 28.0, "{} ends at {end}", r.result);
+        }
+    }
+
+    #[test]
+    fn an_attachment_says_what_it_changes() {
+        for a in crate::attachments::ATTACHMENTS {
+            let all = changes(a, 5);
+            assert!(!all.is_empty() && all.len() <= 6, "{}", a.id);
+            assert!(all.iter().any(|(_, _, good)| *good), "{}", a.id);
+        }
+        let lang = include_str!("../../assets/trenchline/lang/en_us.json");
+        for key in [
+            "zoom",
+            "magazine",
+            "stab",
+            "aim_seconds",
+            "aim_spread",
+            "recoil",
+            "range",
+            "reload",
+            "quiet",
+            "damage",
+        ] {
+            assert!(
+                lang.contains(&format!("\"stat.trenchline.{key}\"")),
+                "{key}"
+            );
         }
     }
 }

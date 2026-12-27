@@ -194,16 +194,17 @@ impl Hooks for Mod {
     }
 
     fn gui_layer_pre(&self, _: &dyn ClientHost, event: &mut GuiLayerPreEvent<'_>) -> Flow {
-        if event.layer == "minecraft:crosshair" && client::hides_crosshair() {
+        let crosshair = event.layer == "minecraft:crosshair" && client::hides_crosshair();
+        if crosshair || client::hud::hides(event.layer) {
             event.cancelled = true;
             return Flow::Cancel;
         }
         Flow::Continue
     }
 
-    fn gui_render_post(&self, _: &dyn ClientHost, event: &mut GuiRenderPostEvent<'_>) {
+    fn gui_render_post(&self, host: &dyn ClientHost, event: &mut GuiRenderPostEvent<'_>) {
         if !event.gui_hidden {
-            client::hud(event.batch);
+            client::hud::draw(host, event.batch);
         }
     }
 

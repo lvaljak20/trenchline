@@ -4,6 +4,7 @@
 pub mod bench;
 pub mod guns;
 pub mod hand;
+pub mod hud;
 pub mod keep;
 pub mod ski;
 pub mod throw;
@@ -13,13 +14,12 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use mod_api::item::item_stack::ItemStack;
 use mod_api::{
-    ClientHost, DrawContext, Hand, KeyRegistration, LivingRef, PlayerRef, Registrar, SoundPlay,
-    Text,
+    ClientHost, Hand, KeyRegistration, LivingRef, PlayerRef, Registrar, SoundPlay, Text,
 };
 
 use crate::engine::action::STAB_TICKS;
 use crate::engine::anim::{self, Doing, Sway};
-use crate::engine::ballistics::Rng;
+use crate::engine::ballistics::{Rng, Stance, spread};
 use crate::engine::fit::Attachment;
 use crate::engine::recoil::{Recoil, ease};
 use crate::engine::spec::{GunSpec, Overlay};
@@ -76,6 +76,8 @@ struct State {
     aim: f64,
     sprinting: bool,
     sprint: f64,
+    /// Degrees a shot can stray, gliding to what it is now.
+    strays: f64,
     recoil: Recoil,
     /// Rounds carried; none in creative, where they do not run out.
     reserve: Option<u32>,
@@ -98,6 +100,7 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
         aim: 0.0,
         sprinting: false,
         sprint: 0.0,
+        strays: 0.0,
         recoil: Recoil::default(),
         reserve: Some(0),
         left_handed: false,
@@ -194,6 +197,13 @@ pub fn tick(host: &mut dyn ClientHost) {
     let aim = aim && !crate::thrown::blinded(host, player.entity());
     let trigger = matches!(host.mapping("key.attack"), Ok(Some(m)) if m.down);
     let sprinting = player.entity().is_sprinting(host) == Some(true);
+    let moves = player.entity().velocity(host).unwrap_or_default();
+    let stance = Stance {
+        aiming: false,
+        moving: moves[0] * moves[0] + moves[2] * moves[2] > 0.0025,
+        airborne: player.entity().on_ground(host) == Some(false),
+        crouching: player.entity().is_crouching(host) == Some(true),
+    };
     let mut reload = false;
     while host.consume_click(crate::ID, RELOAD_KEY) {
         reload = true;
@@ -227,6 +237,7 @@ pub fn tick(host: &mut dyn ClientHost) {
         st.want_aim = aim;
         st.holding &= trigger;
         st.sprinting = sprinting;
+        st.strays += (spread(&spec.spread, stance) - st.strays) * 0.45;
         if let Some((reserve, left)) = carried {
             st.reserve = reserve;
             st.left_handed = left;
@@ -441,7 +452,14 @@ pub fn current_zoom() -> f64 {
 
 pub fn hides_crosshair() -> bool {
     let st = state();
-    st.held.is_some() && (st.aim > 0.3 || st.phase.is_some())
+    // It has its own (`hud`).
+    st.held.is_some()
+}
+
+/// The name of the gun in hand.
+fn held_words(host: &dyn ClientHost) -> Option<String> {
+    let id = state().held.as_ref()?.spec.id;
+    host.translate(&format!("item.{}.{id}", crate::ID))
 }
 
 fn through_scope(st: &State) -> bool {
@@ -546,68 +564,6 @@ pub fn tooltip(stack: &ItemStack, lines: &mut Vec<(Text, u32)>) {
     }
     let after_name = lines.len().min(1);
     lines.splice(after_name..after_name, ours);
-}
-
-/// What is seen through a scope: a round picture with cross hairs, and black beside it.
-fn draw_scope(draw: &mut dyn DrawContext, [w, h]: [f32; 2]) {
-    let side = (w - h).max(0.0) / 2.0;
-    draw.sprite(
-        "trenchline:scope",
-        [0.0, 0.0, 256.0, 256.0],
-        [side, 0.0, w - 2.0 * side, h],
-        None,
-    );
-    draw.fill([0.0, 0.0, side, h], 0xFF00_0000);
-    draw.fill([w - side, 0.0, side, h], 0xFF00_0000);
-}
-
-/// The rounds in the gun and carried, and a mark when a shot hits.
-pub fn hud(draw: &mut dyn DrawContext) {
-    let (rounds, magazine, reserve, hit, scope) = {
-        let st = state();
-        let Some(h) = st.held.as_ref() else { return };
-        let hit = st.hit.as_ref().map(|(at, h)| (st.now - at, h.clone()));
-        (
-            h.rounds,
-            h.spec.magazine,
-            st.reserve,
-            hit,
-            through_scope(&st),
-        )
-    };
-    let [w, h] = draw.size();
-    if scope {
-        draw_scope(draw, [w, h]);
-    }
-    let carried = reserve.map_or("∞".to_owned(), |n| n.to_string());
-    let carried = format!(" / {carried}");
-    let loaded = rounds.to_string();
-    let colour = match rounds {
-        0 => 0xFFFF_5555,
-        n if n * 4 <= magazine => 0xFFFF_CC55,
-        _ => 0xFFFF_FFFF,
-    };
-    let x = w - 8.0 - draw.text_width(&carried);
-    let y = h - 16.0;
-    draw.text(&carried, [x, y], 0xFFAA_AAAA, true);
-    let x = x - draw.text_width(&loaded);
-    draw.text(&loaded, [x, y], colour, true);
-
-    let Some((age, hit)) = hit.filter(|(age, _)| *age < 0.3) else {
-        return;
-    };
-    let alpha = ((1.0 - age / 0.3) * 255.0) as u32;
-    let rgb = match (hit.kill, hit.head) {
-        (true, _) => 0xFF4444,
-        (_, true) => 0xFFCC44,
-        _ => 0xFFFFFF,
-    };
-    let (cx, cy, thin) = (w / 2.0, h / 2.0, 0.6);
-    for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-        let at = |r: f32, side: f32| [cx + sx * r - sy * side, cy + sy * r + sx * side];
-        let corners = [at(3.5, thin), at(7.5, thin), at(7.5, -thin), at(3.5, -thin)];
-        draw.quad(corners, alpha << 24 | rgb);
-    }
 }
 
 #[cfg(test)]

@@ -26,7 +26,7 @@ pub static ATTACHMENTS: &[Attachment] = &[
         ],
         zoom: Some(1.25),
         overlay: Overlay::Reflector,
-        height: Some(1.3),
+        height: Some(1.5),
         magazine: None,
         aim_seconds: 1.0,
         aim_spread: 0.9,
