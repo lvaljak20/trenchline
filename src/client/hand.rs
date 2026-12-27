@@ -54,7 +54,11 @@ pub fn keep_models(host: &mut dyn ClientHost) {
 fn keep(host: &mut dyn ClientHost) -> Option<Kept> {
     let id = |path: &str| Identifier::parse(&format!("{}:{path}", crate::ID)).ok();
     let mut kept = HashMap::new();
-    for m in models::ALL.iter() {
+    // The game itself draws what is only thrown or worn.
+    let guns = models::ALL
+        .iter()
+        .filter(|m| !m.name.starts_with(models::GEAR));
+    for m in guns {
         let tree = bake(&m.parts);
         let shape = Shape {
             model: host.keep_model(&id(&m.name)?, &tree).ok()?,

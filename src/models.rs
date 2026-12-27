@@ -24,6 +24,9 @@ pub struct Model {
     pub parts: Vec<Part>,
 }
 
+/// How the names begin of the models that are thrown or worn, not shot.
+pub const GEAR: &str = "gear_";
+
 pub static ALL: LazyLock<Vec<Model>> =
     LazyLock::new(|| read(include_bytes!("meshes.bin")).unwrap_or_default());
 
@@ -140,12 +143,15 @@ mod tests {
     use super::*;
     use crate::attachments::ATTACHMENTS;
     use crate::engine::spec::Feed;
+    use crate::grenades::GRENADES;
     use crate::weapons::GUNS;
 
     #[test]
     fn the_whole_file_is_read() {
         let bytes: &[u8] = include_bytes!("meshes.bin");
-        assert_eq!(ALL.len(), GUNS.len() + ATTACHMENTS.len());
+        let gear = ALL.iter().filter(|m| m.name.starts_with(GEAR)).count();
+        assert!(gear > GRENADES.len());
+        assert_eq!(ALL.len(), GUNS.len() + ATTACHMENTS.len() + gear);
         assert!(read(&bytes[..bytes.len() - 1]).is_none());
     }
 
@@ -175,6 +181,9 @@ mod tests {
         let faces = |m: &Model| m.parts.iter().map(|p| p.faces.len()).sum::<usize>();
         assert!(ALL.iter().all(|m| faces(m) <= 8192));
         assert!(ALL.iter().map(faces).sum::<usize>() < 60_000);
+        for g in GRENADES {
+            assert!(part(&format!("{GEAR}{}/all", g.id)).is_some(), "{}", g.id);
+        }
     }
 
     #[test]

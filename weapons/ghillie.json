@@ -1,0 +1,15 @@
+{
+  "note": "Hides you from mobs, best when you crouch or keep still.",
+  "pieces": {
+    "hood": {"name": "Hood", "wear": "head", "armor": 1, "durability": 80, "string": 3},
+    "smock": {"name": "Smock", "wear": "chest", "armor": 2, "durability": 110, "string": 5},
+    "trousers": {"name": "Trousers", "wear": "legs", "armor": 1, "durability": 100, "string": 4}
+  },
+  "terrains": {
+    "woodland": {"name": "Woodland", "colours": ["foliage", "foliage_dark", "straw"], "recipe": {"wheat": 3, "vine": 2}},
+    "desert": {"name": "Desert", "colours": ["sand", "sand_dark", "straw"], "recipe": {"wheat": 2, "sand": 4}},
+    "snow": {"name": "Snow", "colours": ["snow", "snow_dark", "snow_grey"], "recipe": {"white_wool": 1, "snowball": 4}},
+    "autumn": {"name": "Autumn", "colours": ["rust", "autumn_brown", "ochre"], "recipe": {"wheat": 3, "orange_dye": 1, "brown_dye": 1}},
+    "jungle": {"name": "Jungle", "colours": ["jungle", "jungle_dark", "jungle_light"], "recipe": {"bamboo": 3, "vine": 3}}
+  }
+}

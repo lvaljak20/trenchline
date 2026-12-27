@@ -29,6 +29,7 @@ pub fn times(cost: &[Cost], have: &[u32], most: u32) -> u32 {
 mod tests {
     use super::*;
     use crate::attachments::ATTACHMENTS;
+    use crate::grenades::NOTED;
     use crate::recipes::{RECIPES, TABS};
     use crate::weapons::GUNS;
 
@@ -51,6 +52,9 @@ mod tests {
         for gun in GUNS {
             assert_eq!(made(gun.id), 1, "{}", gun.id);
             assert_eq!(made(gun.ammo), 1, "{}", gun.ammo);
+        }
+        for id in NOTED {
+            assert_eq!(made(id), 1, "{id}");
         }
         for a in ATTACHMENTS {
             assert_eq!(made(a.id), 1, "{}", a.id);

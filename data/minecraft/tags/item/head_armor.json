@@ -1,0 +1,31 @@
+{
+  "values": [
+    "trenchline:gas_mask",
+    "trenchline:ghillie_woodland_hood",
+    "trenchline:ghillie_desert_hood",
+    "trenchline:ghillie_snow_hood",
+    "trenchline:ghillie_autumn_hood",
+    "trenchline:ghillie_jungle_hood",
+    "trenchline:britain_soldier_headgear",
+    "trenchline:britain_officer_headgear",
+    "trenchline:britain_general_headgear",
+    "trenchline:france_soldier_headgear",
+    "trenchline:france_officer_headgear",
+    "trenchline:france_general_headgear",
+    "trenchline:russia_soldier_headgear",
+    "trenchline:russia_officer_headgear",
+    "trenchline:russia_general_headgear",
+    "trenchline:united_states_soldier_headgear",
+    "trenchline:united_states_officer_headgear",
+    "trenchline:united_states_general_headgear",
+    "trenchline:italy_soldier_headgear",
+    "trenchline:italy_officer_headgear",
+    "trenchline:italy_general_headgear",
+    "trenchline:germany_soldier_headgear",
+    "trenchline:germany_officer_headgear",
+    "trenchline:germany_general_headgear",
+    "trenchline:austria_hungary_soldier_headgear",
+    "trenchline:austria_hungary_officer_headgear",
+    "trenchline:austria_hungary_general_headgear"
+  ]
+}

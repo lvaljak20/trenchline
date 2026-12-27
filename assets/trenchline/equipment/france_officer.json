@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "trenchline:france_officer"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "trenchline:france_officer"
+      }
+    ]
+  }
+}

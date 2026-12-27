@@ -1,0 +1,30 @@
+{
+  "values": [
+    "trenchline:ghillie_woodland_smock",
+    "trenchline:ghillie_desert_smock",
+    "trenchline:ghillie_snow_smock",
+    "trenchline:ghillie_autumn_smock",
+    "trenchline:ghillie_jungle_smock",
+    "trenchline:britain_soldier_tunic",
+    "trenchline:britain_officer_tunic",
+    "trenchline:britain_general_tunic",
+    "trenchline:france_soldier_tunic",
+    "trenchline:france_officer_tunic",
+    "trenchline:france_general_tunic",
+    "trenchline:russia_soldier_tunic",
+    "trenchline:russia_officer_tunic",
+    "trenchline:russia_general_tunic",
+    "trenchline:united_states_soldier_tunic",
+    "trenchline:united_states_officer_tunic",
+    "trenchline:united_states_general_tunic",
+    "trenchline:italy_soldier_tunic",
+    "trenchline:italy_officer_tunic",
+    "trenchline:italy_general_tunic",
+    "trenchline:germany_soldier_tunic",
+    "trenchline:germany_officer_tunic",
+    "trenchline:germany_general_tunic",
+    "trenchline:austria_hungary_soldier_tunic",
+    "trenchline:austria_hungary_officer_tunic",
+    "trenchline:austria_hungary_general_tunic"
+  ]
+}

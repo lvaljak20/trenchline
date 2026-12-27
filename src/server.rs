@@ -204,7 +204,7 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     }
 }
 
-fn wound(
+pub fn wound(
     host: &mut dyn ServerHost,
     player: PlayerRef,
     target: EntityRef,
@@ -267,7 +267,7 @@ pub fn stab(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
 fn stance(host: &dyn ServerHost, e: EntityRef, aiming: bool) -> Stance {
     let v = e.velocity(host).unwrap_or_default();
     Stance {
-        aiming: aiming && e.is_sprinting(host) != Some(true),
+        aiming: aiming && e.is_sprinting(host) != Some(true) && !crate::thrown::blinded(host, e),
         moving: v[0] * v[0] + v[2] * v[2] > 0.0025,
         airborne: e.on_ground(host) == Some(false) && e.vehicle(host).is_none(),
         crouching: e.is_crouching(host) == Some(true),

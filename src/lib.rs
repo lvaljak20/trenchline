@@ -6,22 +6,26 @@
 mod attachments;
 mod bench;
 mod client;
+mod config;
 mod engine;
+mod grenades;
 mod items;
 mod models;
 mod net;
 mod recipes;
 mod server;
+mod thrown;
 mod weapons;
 
 use mod_api::{
     self, BakeModelLoaderEvent, CalculatePlayerTurnEvent, ClientHost, ClientTickPostEvent,
-    ComputeFovEvent, Flow, GuiLayerPreEvent, GuiRenderPostEvent, Hooks, InteractionAttempt,
-    InteractionKey, InteractionKeyMappingTriggeredEvent, ItemTooltipEvent, PlayerLoggedOutEvent,
-    RegisterModelLoadersEvent, Registrar, RegistrationContext, RenderFramePreEvent,
-    RenderHandEvent, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent,
-    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ServerHost, ServerTickEvent,
-    ServerTickPhase,
+    ComputeFovEvent, ConfigLoadingEvent, ConfigReloadingEvent, Flow, GuiLayerPreEvent,
+    GuiRenderPostEvent, Hooks, HostSide, InteractionAttempt, InteractionKey,
+    InteractionKeyMappingTriggeredEvent, ItemTooltipEvent, LivingVisibilityEvent,
+    PlayerLoggedOutEvent, RegisterConfigsEvent, RegisterModelLoadersEvent, Registrar,
+    RegistrationContext, RenderFramePreEvent, RenderHandEvent, ScreenKeyPressedPreEvent,
+    ScreenMouseButtonPressedPreEvent, ScreenMouseScrolledPreEvent, ScreenRenderPostEvent,
+    ServerHost, ServerStoppingEvent, ServerTickEvent, ServerTickPhase,
 };
 
 pub const ID: &str = "trenchline";
@@ -35,6 +39,7 @@ impl Hooks for Mod {
     fn register(&self, r: &mut dyn Registrar, _: &RegistrationContext) {
         items::register(r);
         server::register(r);
+        thrown::register(r);
         bench::register(r);
         client::register(r);
         net::register(r);
@@ -43,11 +48,33 @@ impl Hooks for Mod {
     fn server_tick(&self, host: &mut dyn ServerHost, event: &mut ServerTickEvent<'_>) {
         if matches!(event.phase, ServerTickPhase::ServerTickStart { .. }) {
             server::tick(host);
+            thrown::tick(host);
         }
     }
 
     fn player_logged_out(&self, _: &mut dyn ServerHost, event: &mut PlayerLoggedOutEvent<'_>) {
         server::logged_out(event.player);
+        thrown::logged_out(event.player);
+    }
+
+    fn server_stopping(&self, _: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
+        thrown::stop();
+    }
+
+    fn living_visibility(&self, host: &dyn mod_api::Host, event: &mut LivingVisibilityEvent) {
+        thrown::hide(host, event);
+    }
+
+    fn register_configs(&self, _: HostSide, event: &mut RegisterConfigsEvent<'_>) {
+        config::register(event.configs);
+    }
+
+    fn config_loading(&self, _: HostSide, event: &mut ConfigLoadingEvent<'_>) {
+        config::read(event.config);
+    }
+
+    fn config_reloading(&self, _: HostSide, event: &mut ConfigReloadingEvent<'_>) {
+        config::read(event.config);
     }
 
     fn register_model_loaders(
@@ -78,6 +105,20 @@ impl Hooks for Mod {
         host: &mut dyn ClientHost,
         event: &mut InteractionKeyMappingTriggeredEvent,
     ) -> Flow {
+        if client::throw::holds() {
+            let soft = match event.key {
+                InteractionKey::Attack => false,
+                InteractionKey::Use if client::bench::pointed_at(host) => return Flow::Continue,
+                InteractionKey::Use => true,
+                _ => return Flow::Continue,
+            };
+            if event.attempt == InteractionAttempt::Press {
+                client::throw::press(soft);
+            }
+            event.swing_hand = false;
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
         if !client::holds_gun() {
             return Flow::Continue;
         }

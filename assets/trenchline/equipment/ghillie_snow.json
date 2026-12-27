@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "trenchline:ghillie_snow"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "trenchline:ghillie_snow"
+      }
+    ]
+  }
+}

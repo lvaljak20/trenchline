@@ -1,0 +1,16 @@
+{
+  "ranks": {
+    "soldier": {"name": "Soldier's", "armor": [2, 3, 2, 1], "durability": [165, 160, 150, 130]},
+    "officer": {"name": "Officer's", "armor": [2, 3, 2, 1], "durability": [165, 160, 150, 130]},
+    "general": {"name": "General's", "armor": [2, 3, 2, 1], "durability": [165, 160, 150, 130]}
+  },
+  "countries": {
+    "britain": {"name": "British", "cloth": "khaki", "boots": "puttees", "hats": {"soldier": ["brodie", "Brodie Helmet"], "officer": ["cap", "Officer's Cap"], "general": ["cap", "General's Cap"]}},
+    "france": {"name": "French", "cloth": "horizon_blue", "boots": "puttees", "hats": {"soldier": ["adrian", "Adrian Helmet"], "officer": ["kepi", "Officer's Kepi"], "general": ["kepi", "General's Kepi"]}},
+    "russia": {"name": "Russian", "cloth": "russian", "boots": "jackboots", "hats": {"soldier": ["papakha", "Papakha"], "officer": ["cap", "Officer's Cap"], "general": ["cap", "General's Cap"]}},
+    "united_states": {"name": "American", "cloth": "olive", "boots": "puttees", "hats": {"soldier": ["brodie", "M1917 Helmet"], "officer": ["campaign", "Campaign Hat"], "general": ["cap", "General's Cap"]}},
+    "italy": {"name": "Italian", "cloth": "italian", "boots": "puttees", "hats": {"soldier": ["adrian", "Adrian Helmet"], "officer": ["kepi", "Officer's Cap"], "general": ["kepi", "General's Cap"]}},
+    "germany": {"name": "German", "cloth": "feldgrau", "boots": "jackboots", "hats": {"soldier": ["stahlhelm", "Stahlhelm M1916"], "officer": ["pickelhaube", "Pickelhaube"], "general": ["cap", "General's Cap"]}},
+    "austria_hungary": {"name": "Austro-Hungarian", "cloth": "pike_grey", "boots": "puttees", "hats": {"soldier": ["field_cap", "Field Cap"], "officer": ["kepi", "Officer's Cap"], "general": ["kepi", "General's Cap"]}}
+  }
+}

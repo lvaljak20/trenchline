@@ -1,0 +1,14 @@
+{
+  "mills_bomb": {"name": "Mills Bomb", "note": "British. Explodes after 4 seconds; hold to cook it.", "fuse": 80, "speed": 1.1, "blast": [26, 7], "count": 2, "recipe": {"iron_ingot": 2, "gunpowder": 3, "copper_ingot": 1}},
+  "f1_grenade": {"name": "F1 Grenade", "note": "French. Explodes after 4 seconds; hold to cook it.", "fuse": 80, "speed": 1.15, "blast": [24, 7], "count": 2, "recipe": {"iron_ingot": 2, "gunpowder": 3, "iron_nugget": 3}},
+  "stick_grenade": {"name": "Stick Grenade", "note": "German. Flies further, with a smaller blast. Hold to cook it.", "fuse": 90, "speed": 1.4, "blast": [22, 5], "count": 2, "recipe": {"iron_ingot": 1, "gunpowder": 3, "stick": 2}},
+  "egg_grenade": {"name": "Egg Grenade", "note": "German. Small and light. Hold to cook it.", "fuse": 80, "speed": 1.3, "blast": [16, 4.5], "count": 4, "recipe": {"iron_ingot": 2, "gunpowder": 4}},
+  "no69_grenade": {"name": "No. 69 Grenade", "note": "British. Explodes on contact.", "impact": true, "fuse": 200, "speed": 1.2, "blast": [16, 4.5], "count": 2, "recipe": {"iron_ingot": 1, "gunpowder": 3, "paper": 2, "copper_ingot": 1}},
+  "bundled_charge": {"name": "Bundled Charge", "note": "Seven grenades in one. A big blast, but a short throw.", "fuse": 100, "speed": 0.75, "blast": [50, 10], "count": 1, "recipe": {"iron_ingot": 3, "gunpowder": 9, "stick": 2, "string": 3}},
+  "smoke_grenade": {"name": "Smoke Grenade", "note": "Makes a wall of smoke.", "fuse": 40, "speed": 1.15, "cloud": "smoke", "count": 2, "recipe": {"iron_ingot": 1, "gunpowder": 1, "white_dye": 1, "coal": 2}},
+  "incendiary_grenade": {"name": "Incendiary Grenade", "note": "Sets the ground alight on contact. Blocks do not burn.", "impact": true, "fuse": 200, "speed": 1.05, "cloud": "fire", "count": 2, "recipe": {"glass_bottle": 2, "gunpowder": 1, "blaze_powder": 1, "coal": 2}},
+  "tear_gas_grenade": {"name": "Tear Gas Grenade", "note": "Blurs the view and spoils the aim. A gas mask stops it.", "fuse": 50, "speed": 1.15, "cloud": "tear", "count": 2, "recipe": {"iron_ingot": 1, "gunpowder": 1, "sugar": 2, "white_dye": 1}},
+  "chlorine_grenade": {"name": "Chlorine Grenade", "note": "Deadly yellow-green gas. A gas mask stops it.", "fuse": 50, "speed": 1.15, "cloud": "chlorine", "count": 2, "recipe": {"iron_ingot": 2, "gunpowder": 1, "poisonous_potato": 1, "lime_dye": 1}},
+  "phosgene_grenade": {"name": "Phosgene Grenade", "note": "Nearly invisible gas that harms some seconds later. A gas mask stops it.", "fuse": 50, "speed": 1.15, "cloud": "phosgene", "count": 1, "recipe": {"iron_ingot": 2, "gunpowder": 1, "poisonous_potato": 1, "fermented_spider_eye": 1}},
+  "mustard_gas_grenade": {"name": "Mustard Gas Grenade", "note": "Slows and burns, and stays for a long time. A gas mask stops it.", "fuse": 50, "speed": 1.15, "cloud": "mustard", "count": 1, "recipe": {"iron_ingot": 2, "gunpowder": 1, "yellow_dye": 1, "spider_eye": 2}}
+}

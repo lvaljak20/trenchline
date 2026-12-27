@@ -3,6 +3,7 @@
 
 pub mod bench;
 pub mod hand;
+pub mod throw;
 
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
@@ -18,6 +19,7 @@ use crate::engine::ballistics::Rng;
 use crate::engine::fit::Attachment;
 use crate::engine::recoil::{Recoil, ease};
 use crate::engine::spec::{GunSpec, Overlay};
+use crate::engine::thrown::Effect;
 use crate::items::{self, Gun};
 use crate::net::{self, Draw, Hit, Reload, ReloadPhase, Shoot, Stab};
 use crate::server::event;
@@ -156,6 +158,7 @@ fn gun_in_hand(host: &dyn ClientHost) -> Option<InHand> {
 pub fn tick(host: &mut dyn ClientHost) {
     hand::keep_models(host);
     bench::tick(host);
+    throw::tick(host);
     let Some(InHand {
         player,
         slot,
@@ -180,6 +183,7 @@ pub fn tick(host: &mut dyn ClientHost) {
         return;
     };
     let aim = matches!(host.mapping("key.use"), Ok(Some(m)) if m.down);
+    let aim = aim && !crate::thrown::blinded(host, player.entity());
     let trigger = matches!(host.mapping("key.attack"), Ok(Some(m)) if m.down);
     let sprinting = player.entity().is_sprinting(host) == Some(true);
     let mut reload = false;
@@ -526,6 +530,11 @@ pub fn tooltip(stack: &ItemStack, lines: &mut Vec<(Text, u32)>) {
         }
     } else if let Some(part) = items::part(stack) {
         ours.push(line(part.spec.id, "gray", &[]));
+    } else if let Some(id) = items::noted(stack) {
+        ours.push(line(id, "gray", &[]));
+        if let Some(Effect::Blast { damage, radius }) = items::grenade(stack).map(|g| g.effect) {
+            ours.push(line("blast", "gray", &[damage, radius]));
+        }
     }
     let after_name = lines.len().min(1);
     lines.splice(after_name..after_name, ours);
@@ -604,7 +613,10 @@ mod tests {
         let lang = include_str!("../../assets/trenchline/lang/en_us.json");
         let keys = GUNS.iter().map(|g| g.category);
         let keys = keys.chain(ATTACHMENTS.iter().map(|a| a.id));
-        for key in keys.chain(["damage", "pellets", "range", "magazine", "rate", "stab"]) {
+        let keys = keys.chain(crate::grenades::NOTED.iter().copied());
+        for key in keys.chain([
+            "blast", "damage", "pellets", "range", "magazine", "rate", "stab",
+        ]) {
             let key = format!("\"tooltip.trenchline.{key}\"");
             assert!(lang.contains(&key), "{key}");
         }

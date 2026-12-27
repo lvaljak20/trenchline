@@ -26,6 +26,22 @@
     "trenchline:sniper_scope",
     "trenchline:suppressor",
     "trenchline:bayonet",
-    "trenchline:trench_magazine"
+    "trenchline:trench_magazine",
+    "trenchline:mills_bomb",
+    "trenchline:f1_grenade",
+    "trenchline:stick_grenade",
+    "trenchline:egg_grenade",
+    "trenchline:no69_grenade",
+    "trenchline:bundled_charge",
+    "trenchline:smoke_grenade",
+    "trenchline:incendiary_grenade",
+    "trenchline:tear_gas_grenade",
+    "trenchline:chlorine_grenade",
+    "trenchline:phosgene_grenade",
+    "trenchline:mustard_gas_grenade",
+    "trenchline:flare_pistol",
+    "trenchline:white_flare",
+    "trenchline:red_flare",
+    "trenchline:green_flare"
   ]
 }

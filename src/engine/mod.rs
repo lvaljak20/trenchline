@@ -1,11 +1,13 @@
-//! The gun rules. Nothing here knows about the game, so all of it can be unit-tested.
+//! The rules of the guns, grenades and gas. Nothing here knows about the game, so all of it can be unit-tested.
 //!
 //! Times on the server are in ticks (20 a second); on the client they are in seconds.
 
 pub mod action;
 pub mod anim;
 pub mod ballistics;
+pub mod cloud;
 pub mod craft;
 pub mod fit;
 pub mod recoil;
 pub mod spec;
+pub mod thrown;

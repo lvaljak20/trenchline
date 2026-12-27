@@ -10,6 +10,8 @@ use crate::attachments::ATTACHMENTS;
 use crate::engine::craft::Recipe;
 use crate::engine::fit::{self, Attachment, Slot};
 use crate::engine::spec::GunSpec;
+use crate::engine::thrown::Grenade;
+use crate::grenades::{GRENADES, NOTED};
 use crate::recipes::RECIPES;
 use crate::weapons::GUNS;
 
@@ -32,7 +34,29 @@ pub struct Making {
     pub cost: Vec<Vec<ItemKey>>,
 }
 
+pub struct Flare {
+    pub item: ItemKey,
+    pub colour: [f32; 3],
+    /// Whether it lights the ground below, and is no mere signal.
+    pub lights_ground: bool,
+}
+
+pub struct Gear {
+    pub flare_pistol: ItemKey,
+    pub flares: [Flare; 3],
+    pub mask: ItemKey,
+    /// The hoods, the smocks and the trousers, for every terrain.
+    pub ghillie: [Vec<ItemKey>; 3],
+}
+
+/// The seconds in gas that a mask's filter lasts: its durability in weapons/gear.json.
+pub const MASK_SECONDS: u32 = 300;
+
 pub struct Catalog {
+    pub grenades: Vec<(ItemKey, &'static Grenade)>,
+    pub gear: Gear,
+    /// The items that a line under their name explains.
+    pub noted: Vec<(ItemKey, &'static str)>,
     pub guns: Vec<Gun>,
     pub parts: Vec<Part>,
     pub makings: Vec<Making>,
@@ -69,7 +93,36 @@ pub fn register(r: &mut dyn Registrar) {
             .collect(),
     });
     let makings = makings.collect();
+    let grenades = GRENADES.iter().map(|g| (r.item_key(&ours(g.id)), g));
+    let grenades = grenades.collect();
+    let mut flare = |id: &str, colour, lights_ground| Flare {
+        item: r.item_key(&ours(id)),
+        colour,
+        lights_ground,
+    };
+    let flares = [
+        flare("white_flare", [1.0, 0.97, 0.85], true),
+        flare("red_flare", [1.0, 0.12, 0.08], false),
+        flare("green_flare", [0.15, 1.0, 0.25], false),
+    ];
+    let gear = Gear {
+        flare_pistol: r.item_key(&ours("flare_pistol")),
+        flares,
+        mask: r.item_key(&ours("gas_mask")),
+        ghillie: ["_hood", "_smock", "_trousers"].map(|piece| {
+            let suits = NOTED.iter().filter(|id| id.starts_with("ghillie_"));
+            let ours = suits.filter(|id| id.ends_with(piece));
+            ours.map(|id| r.item_key(&format!("{}:{id}", crate::ID)))
+                .collect()
+        }),
+    };
     let _ = CATALOG.set(Catalog {
+        grenades,
+        gear,
+        noted: NOTED
+            .iter()
+            .map(|id| (r.item_key(&ours(id)), *id))
+            .collect(),
         guns,
         parts,
         makings,
@@ -86,6 +139,17 @@ pub fn gun(stack: &ItemStack) -> Option<&'static Gun> {
 pub fn part(stack: &ItemStack) -> Option<&'static Part> {
     let item = stack.item();
     catalog()?.parts.iter().find(|p| p.item == item)
+}
+
+pub fn grenade(stack: &ItemStack) -> Option<&'static Grenade> {
+    let item = stack.item();
+    let found = catalog()?.grenades.iter().find(|(i, _)| *i == item)?;
+    Some(found.1)
+}
+
+pub fn flare(stack: &ItemStack) -> Option<&'static Flare> {
+    let item = stack.item();
+    catalog()?.gear.flares.iter().find(|f| f.item == item)
 }
 
 /// The gun a stack is, with what is fitted to it.
@@ -212,4 +276,34 @@ pub fn stacks(item: ItemKey, mut count: u32, most: u32) -> Vec<ItemStack> {
         count -= n;
     }
     out
+}
+
+/// The item's path, when a line under its name says what it is for.
+pub fn noted(stack: &ItemStack) -> Option<&'static str> {
+    let item = stack.item();
+    let noted = &catalog()?.noted;
+    noted.iter().find(|(i, _)| *i == item).map(|(_, id)| *id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MASK_SECONDS;
+    use crate::grenades::NOTED;
+
+    /// The bar on the mask must be empty when its filter is.
+    #[test]
+    fn a_mask_lasts_as_long_as_its_item_says() {
+        let item = include_str!("../data/trenchline/horizon/item/gas_mask.json");
+        assert!(item.contains(&format!("\"minecraft:max_damage\": {MASK_SECONDS},")));
+    }
+    #[test]
+    fn every_ghillie_suit_is_whole() {
+        let pieces = |end: &str| {
+            let suits = NOTED.iter().filter(|id| id.starts_with("ghillie_"));
+            suits.filter(|id| id.ends_with(end)).count()
+        };
+        assert!(pieces("_hood") >= 5);
+        assert_eq!(pieces("_hood"), pieces("_smock"));
+        assert_eq!(pieces("_hood"), pieces("_trousers"));
+    }
 }

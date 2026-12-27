@@ -8,12 +8,14 @@ one block. The light is painted in here because the game's own would leave the s
 import numpy as np
 from PIL import Image
 
-COLUMNS, ROWS = 4, 16
+COLUMNS, ROWS = 4, 48
 WIDE, TALL = 128, 32
 SIZE = (COLUMNS * WIDE, ROWS * TALL)
 # Pixels to a model unit, and what is at a tile's upper left corner.
 DENSITY = 3.0
 CORNER = (-22.0, 4.8)
+# The same for what is worn, which is larger all round and has bigger pixels.
+WORN = {"density": 1.5, "corner": (-22.0, 11.0)}
 # How bright the shades are, from a face in shadow to one lit from above.
 SHADES = (0.62, 0.80, 1.0, 1.22)
 
@@ -31,6 +33,41 @@ MATERIALS = {
     "red": ((156, 40, 33), "plain"),
     "glass": ((112, 160, 184), "plain"),
     "bore": ((15, 15, 17), "plain"),
+    # Cloth and gear. New ones go at the end, or the others' pixels would change.
+    "khaki": ((134, 116, 78), "cloth"),
+    "horizon_blue": ((122, 146, 172), "cloth"),
+    "russian": ((126, 120, 82), "cloth"),
+    "olive": ((108, 98, 66), "cloth"),
+    "italian": ((118, 128, 108), "cloth"),
+    "feldgrau": ((92, 104, 92), "cloth"),
+    "pike_grey": ((124, 136, 150), "cloth"),
+    "felt_red": ((164, 36, 34), "cloth"),
+    "navy": ((40, 48, 78), "cloth"),
+    "leather": ((104, 66, 40), "plain"),
+    "helmet_green": ((86, 90, 66), "metal"),
+    "helmet_grey": ((84, 92, 84), "metal"),
+    "helmet_blue": ((92, 112, 136), "metal"),
+    "fur": ((98, 92, 88), "fur"),
+    "foliage": ((86, 104, 52), "fur"),
+    "foliage_dark": ((58, 74, 38), "fur"),
+    "straw": ((156, 138, 82), "fur"),
+    "canvas": ((152, 138, 104), "cloth"),
+    "white": ((222, 220, 212), "plain"),
+    "signal_green": ((58, 140, 62), "plain"),
+    "chlorine": ((186, 200, 62), "plain"),
+    "mustard": ((176, 132, 48), "plain"),
+    "flame": ((206, 104, 36), "plain"),
+    "sand": ((208, 186, 134), "fur"),
+    "sand_dark": ((168, 140, 92), "fur"),
+    "snow": ((230, 236, 240), "fur"),
+    "snow_dark": ((192, 204, 214), "fur"),
+    "snow_grey": ((146, 152, 156), "fur"),
+    "rust": ((158, 86, 40), "fur"),
+    "autumn_brown": ((104, 72, 42), "fur"),
+    "ochre": ((188, 142, 56), "fur"),
+    "jungle": ((48, 100, 40), "fur"),
+    "jungle_dark": ((30, 62, 34), "fur"),
+    "jungle_light": ((92, 146, 52), "fur"),
 }
 ORDER = list(MATERIALS)
 
@@ -57,6 +94,10 @@ def texture():
             tone = rng.choice([-0.07, 0.0, 0.05, 0.12], (TALL, WIDE), p=[0.18, 0.56, 0.20, 0.06])
         elif grain == "dark wood":  # short, faint streaks, for something as small as a grip
             tone = rng.choice([-0.06, 0.0, 0.05], (TALL, WIDE // 2), p=[0.3, 0.45, 0.25]).repeat(2, 1)
+        elif grain == "cloth":  # a weave
+            tone = rng.choice([-0.06, 0.0, 0.05], (TALL, WIDE), p=[0.25, 0.5, 0.25])
+        elif grain == "fur":  # tufts, two pixels tall
+            tone = rng.choice([-0.22, -0.08, 0.06, 0.18], (TALL // 2, WIDE), p=[0.2, 0.3, 0.3, 0.2]).repeat(2, 0)
         else:
             tone = rng.choice([-0.04, 0.0, 0.04], (TALL, WIDE))
         for shade, light in enumerate(SHADES):
@@ -128,7 +169,7 @@ def shades(normals, sky):
     return np.clip(light - (sky < 0.55), 0, 3).astype(int)
 
 
-def bake(faces, around=()):
+def bake(faces, around=(), density=DENSITY, corner=CORNER):
     """The faces with a place in the texture for each corner: (corners, uv), uv from 0 to 1."""
     mats = np.array([ORDER.index(m) for m, _, _ in faces])
     pts = np.stack([q for _, q, _ in faces])
@@ -148,8 +189,8 @@ def bake(faces, around=()):
     end = (az > ax) & (az > ay)
     across = np.where(end, x, z)
     down = np.where((ay >= ax) & ~end, x, y)
-    u = np.clip((across - CORNER[0]) * DENSITY, 0.02, WIDE - 0.02)
-    v = np.clip((CORNER[1] - down) * DENSITY, 0.02, TALL - 0.02)
+    u = np.clip((across - corner[0]) * density, 0.02, WIDE - 0.02)
+    v = np.clip((corner[1] - down) * density, 0.02, TALL - 0.02)
     # A face in the line between two rows of pixels would flicker between them.
     thin = (v.max(1) - v.min(1)) < 0.05
     v[thin] = np.floor(v[thin][:, :1]) + 0.5

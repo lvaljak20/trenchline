@@ -23,16 +23,27 @@ Fourteen guns of the First World War, all made from vanilla materials:
 - **Weapon Station:** makes guns, ammunition and attachments, with a tab for each country.
 - **Attachment Bench:** hold a gun and use the bench to fit a reflector sight, a 2x or 5x scope, a bayonet, a trench magazine or a suppressor. Not every part fits every gun.
 
+- **Grenades:** six explosive ones, smoke and fire, and tear gas, chlorine, phosgene and mustard gas. Gas sinks into trenches. A gas mask stops it while its filter lasts.
+- **Flares:** a white flare lights the ground, and red and green ones are signals.
+- **Uniforms:** soldier, officer and general for each of the seven countries. Ranks differ in looks only.
+- **Ghillie suits:** woodland, desert, snow, autumn and jungle. Mobs notice the wearer from less far away.
+
+![Grenades, flares and headgear](docs/gear.png)
+
+Grenades do not break blocks. To change that, set `explosions_break_blocks = true` in `config/trenchline-server.toml`.
+
 | Control | Action |
 |---|---|
 | Attack (left mouse) | Fire. Hold it for the automatic guns. |
 | Use, held (right mouse) | Aim down the sights |
 | R | Reload. Fire to stop early. |
 | V | Thrust with a fitted bayonet |
+| Attack, with a grenade | Hold to cook it, let go to throw. Use instead of attack throws it a short way. |
+| Attack, with the flare pistol | Fire a flare, from the other hand first |
 
 ## Planned
 
-Grenades and gas, helmets and uniforms, the guns of the Second World War, and heavy weapons. See [PLAN.md](PLAN.md) and the full list in [docs/ARSENAL.md](docs/ARSENAL.md).
+The guns of the Second World War, and heavy weapons. See [PLAN.md](PLAN.md) and the full list in [docs/ARSENAL.md](docs/ARSENAL.md).
 
 ## Compatibility
 
@@ -56,7 +67,7 @@ On Windows, keep the project in a short path such as `C:\dev\trenchline`. In a d
 
 To try it, copy that file into the game folder's `horizon-mods/` and add the line `mod.trenchline:true` to `horizon-mods.txt`.
 
-Item files, models, textures, sounds, `src/weapons.rs`, `src/attachments.rs`, `src/recipes.rs` and `src/meshes.bin` are written by a script. After changing a file in `weapons/` or `tools/`, run:
+Item files, models, textures, sounds, `src/weapons.rs`, `src/attachments.rs`, `src/recipes.rs`, `src/grenades.rs` and `src/meshes.bin` are written by a script. After changing a file in `weapons/` or `tools/`, run:
 
 ```text
 pip install pillow numpy scipy imageio-ffmpeg

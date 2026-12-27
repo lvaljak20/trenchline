@@ -1,0 +1,23 @@
+{
+  "template": "minecraft:iron_helmet",
+  "components": {
+    "minecraft:max_damage": 300,
+    "minecraft:equippable": {
+      "slot": "head",
+      "equip_sound": "minecraft:item.armor.equip_leather",
+      "camera_overlay": "trenchline:misc/gas_mask"
+    },
+    "minecraft:attribute_modifiers": [
+      {
+        "type": "minecraft:armor",
+        "id": "minecraft:armor.helmet",
+        "amount": 1.0,
+        "operation": "add_value",
+        "slot": "head"
+      }
+    ],
+    "minecraft:repairable": {
+      "items": "minecraft:leather"
+    }
+  }
+}

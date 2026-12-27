@@ -21,6 +21,7 @@ type Rect = [f32; 4];
 
 const PANEL: [f32; 2] = [316.0, 196.0];
 const ROW: f32 = 18.0;
+const TAB_ROW: f32 = 16.0;
 const TABS_WIDTH: f32 = 84.0;
 const LIST_WIDTH: f32 = 108.0;
 const TOP: f32 = 20.0;
@@ -371,7 +372,12 @@ fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
     let [x, y] = page.panel("weapon_station");
     let height = PANEL[1] - TOP - 6.0;
     for (n, tab) in TABS.iter().enumerate() {
-        let rect = [x + 4.0, y + TOP + n as f32 * ROW, TABS_WIDTH, ROW - 1.0];
+        let rect = [
+            x + 4.0,
+            y + TOP + n as f32 * TAB_ROW,
+            TABS_WIDTH,
+            TAB_ROW - 1.0,
+        ];
         let chosen = n == seen.tab;
         page.ground(
             rect,
@@ -381,7 +387,7 @@ fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
         );
         let words = page.words_of("tab", tab);
         let colour = if chosen { TEXT } else { FAINT };
-        page.line(&words, [x + 8.0, rect[1] + 5.0], TABS_WIDTH - 6.0, colour);
+        page.line(&words, [x + 8.0, rect[1] + 4.0], TABS_WIDTH - 6.0, colour);
     }
 
     let list_x = x + TABS_WIDTH + 8.0;
@@ -532,7 +538,7 @@ mod tests {
 
     #[test]
     fn every_tab_fits_the_screen_and_has_recipes_and_words() {
-        assert!(TABS.len() as f32 * ROW <= PANEL[1] - TOP);
+        assert!(TABS.len() as f32 * TAB_ROW <= PANEL[1] - TOP);
         let lang = include_str!("../../assets/trenchline/lang/en_us.json");
         for (n, tab) in TABS.iter().enumerate() {
             assert!(RECIPES.iter().any(|r| r.tab == n), "{tab}");

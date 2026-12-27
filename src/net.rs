@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 
 use mod_api::{IPayloadContext, PayloadCodec, PayloadId, Registrar, ToClient, ToServer};
 
-use crate::{bench, client, server};
+use crate::{bench, client, server, thrown};
 
 /// The gun in `slot` was taken in hand, so its draw time starts.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -33,6 +33,29 @@ pub struct Reload {
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct Stab {
     pub slot: u8,
+}
+
+/// The pin of the grenade in hand was pulled.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Prime {
+    pub slot: u8,
+}
+
+/// The primed grenade is let go.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Throw {
+    pub yaw: f32,
+    pub pitch: f32,
+    /// A short throw.
+    pub soft: bool,
+}
+
+/// The flare pistol's trigger was pulled.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Fire {
+    pub slot: u8,
+    pub yaw: f32,
+    pub pitch: f32,
 }
 
 /// Where a block is.
@@ -109,6 +132,9 @@ pub struct Channels {
     pub shoot: ToServer<Shoot>,
     pub reload: ToServer<Reload>,
     pub stab: ToServer<Stab>,
+    pub prime: ToServer<Prime>,
+    pub throw: ToServer<Throw>,
+    pub flare: ToServer<Fire>,
     pub craft: ToServer<Craft>,
     pub fit: ToServer<Fit>,
     pub open: ToClient<Open>,
@@ -135,7 +161,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID).into());
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("2");
+    let mut v = payloads.registrar("3");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -147,6 +173,15 @@ pub fn register(r: &mut dyn Registrar) {
     });
     let stab = v.play_to_server_typed::<Stab>(id("stab"), |m, cx| {
         on_server(cx, |host, player| server::stab(host, player, m.slot))
+    });
+    let prime = v.play_to_server_typed::<Prime>(id("prime"), |m, cx| {
+        on_server(cx, |host, player| thrown::prime(host, player, &m))
+    });
+    let throw = v.play_to_server_typed::<Throw>(id("throw"), |m, cx| {
+        on_server(cx, |host, player| thrown::throw(host, player, &m))
+    });
+    let flare = v.play_to_server_typed::<Fire>(id("flare"), |m, cx| {
+        on_server(cx, |host, player| thrown::fire_flare(host, player, &m))
     });
     let craft = v.play_to_server_typed::<Craft>(id("craft"), |m, cx| {
         on_server(cx, |host, player| bench::craft(host, player, &m))
@@ -171,6 +206,9 @@ pub fn register(r: &mut dyn Registrar) {
         shoot,
         reload,
         stab,
+        prime,
+        throw,
+        flare,
         craft,
         fit,
         open,
