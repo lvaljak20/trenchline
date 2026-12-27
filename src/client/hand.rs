@@ -1,7 +1,6 @@
 //! Draws the gun and the player's arms in first person. The game keeps the models; each frame only
 //! says where their parts are, which is what makes this cheap from WebAssembly.
 
-use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use mod_api::{
@@ -9,12 +8,13 @@ use mod_api::{
     ModelVertex, PartOverride, PartPose, RenderHandEvent,
 };
 
+use super::keep::Shapes;
 use crate::engine::anim::{self, UNIT};
 use crate::engine::spec::Overlay;
 use crate::items;
-use crate::models::{self, Part};
+use crate::models::{Model, Part};
 
-pub const GUN_SPRITE: &str = "trenchline:entity/gun_materials";
+const GUN_SPRITE: &str = "trenchline:entity/gun_materials";
 const FLASH_SPRITE: &str = "trenchline:entity/muzzle_flash";
 const RETICLE_SPRITE: &str = "trenchline:entity/reticle";
 const FLASH_SECONDS: f64 = 0.05;
@@ -22,14 +22,10 @@ const FLASH_SECONDS: f64 = 0.05;
 /// view.
 const ARM_SCALE: [f32; 3] = [0.30, 0.75, 0.30];
 
-struct Kept {
-    /// By the names of `models::ALL`.
-    models: HashMap<&'static str, Shape>,
-    /// Wide then slim, each right then left.
-    arms: [[KeptModel; 2]; 2],
-}
+/// The arms' models, wide then slim, each right then left.
+type Arms = [[KeptModel; 2]; 2];
 
-struct Shape {
+pub struct Shape {
     model: KeptModel,
     /// The place in the model of each part that moves, if it has it.
     bolt: Option<u32>,
@@ -38,41 +34,42 @@ struct Shape {
     magazine: Option<u32>,
 }
 
-static KEPT: OnceLock<Option<Kept>> = OnceLock::new();
+pub static KEPT: Shapes<Shape> = Shapes::new();
+static ARMS: OnceLock<Option<Arms>> = OnceLock::new();
 
-/// Hands the models to the game, once.
-pub fn keep_models(host: &mut dyn ClientHost) {
-    if KEPT.get().is_none() {
-        let kept = keep(host);
-        if kept.is_none() {
-            eprintln!("trenchline: the guns' own first-person models could not be made");
+fn id(path: &str) -> Option<Identifier> {
+    Identifier::parse(&format!("{}:{path}", crate::ID)).ok()
+}
+
+pub fn keep(host: &mut dyn ClientHost, m: &Model) -> Option<Shape> {
+    let tree = bake(&m.parts);
+    Some(Shape {
+        model: host.keep_model(&id(&m.name)?, &tree).ok()?,
+        bolt: tree.part_index("bolt"),
+        clip: tree.part_index("clip"),
+        round: tree.part_index("round"),
+        magazine: tree.part_index("magazine"),
+    })
+}
+
+/// Hands the arms to the game, once.
+pub fn keep_arms(host: &mut dyn ClientHost) {
+    if ARMS.get().is_none() {
+        let arms = arms(host);
+        if arms.is_none() {
+            eprintln!("trenchline: the arms that hold the guns could not be made");
         }
-        let _ = KEPT.set(kept);
+        let _ = ARMS.set(arms);
     }
 }
 
-fn keep(host: &mut dyn ClientHost) -> Option<Kept> {
-    let id = |path: &str| Identifier::parse(&format!("{}:{path}", crate::ID)).ok();
-    let mut kept = HashMap::new();
-    // The game itself draws what is only thrown or worn.
-    let guns = models::ALL.iter().filter(|m| !m.is_gear());
-    for m in guns {
-        let tree = bake(&m.parts);
-        let shape = Shape {
-            model: host.keep_model(&id(&m.name)?, &tree).ok()?,
-            bolt: tree.part_index("bolt"),
-            clip: tree.part_index("clip"),
-            round: tree.part_index("round"),
-            magazine: tree.part_index("magazine"),
-        };
-        kept.insert(m.name.as_str(), shape);
-    }
+fn arms(host: &mut dyn ClientHost) -> Option<Arms> {
     let mut arm = |layer: &str, side: &str, path: &str| {
         let body = host.bake_layer(layer)?;
         host.keep_model(&id(path)?, body.get_child(side)?).ok()
     };
     let (wide, slim) = ("minecraft:player#main", "minecraft:player_slim#main");
-    let arms = [
+    Some([
         [
             arm(wide, "right_arm", "arm_right")?,
             arm(wide, "left_arm", "arm_left")?,
@@ -81,8 +78,7 @@ fn keep(host: &mut dyn ClientHost) -> Option<Kept> {
             arm(slim, "right_arm", "arm_slim_right")?,
             arm(slim, "left_arm", "arm_slim_left")?,
         ],
-    ];
-    Some(Kept { models: kept, arms })
+    ])
 }
 
 pub fn bake(parts: &[Part]) -> ModelPart {
@@ -112,10 +108,10 @@ pub fn render(host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flo
     }
     if event.render.hand == Hand::Main {
         // Without the kept models the item's own model is drawn, which is still a rifle.
-        let (Some(Some(kept)), Some(view)) = (KEPT.get(), super::view()) else {
+        let (Some(Some(arms)), Some(view)) = (ARMS.get(), super::view()) else {
             return Flow::Continue;
         };
-        if !draw(host, &mut *event.draw, kept, &view) {
+        if !draw(host, &mut *event.draw, arms, &view) {
             return Flow::Continue;
         }
     }
@@ -126,11 +122,11 @@ pub fn render(host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flo
 fn draw(
     host: &dyn ClientHost,
     draw: &mut dyn BlockEntityDrawContext,
-    kept: &Kept,
+    arms: &Arms,
     view: &super::View,
 ) -> bool {
     let gun = &view.spec;
-    let Some(shape) = kept.models.get(gun.id) else {
+    let Some(shape) = KEPT.get(gun.id) else {
         return false;
     };
     if view.through_scope {
@@ -174,7 +170,7 @@ fn draw(
     .collect();
     let drawn = draw.kept_model(shape.model, &parts, GUN_SPRITE, 0xFFFFFF);
     for part in &view.parts {
-        let Some(shape) = kept.models.get(format!("fitted_{}", part.id).as_str()) else {
+        let Some(shape) = KEPT.get(&format!("fitted_{}", part.id)) else {
             continue;
         };
         let mount = part.mount(gun).map(|v| (v / 16.0) as f32);
@@ -197,7 +193,7 @@ fn draw(
     }
     if let Some((skin, slim)) = host.local_player_arm_skin() {
         let side = if view.left_handed { -1.0 } else { 1.0 };
-        let arms = &kept.arms[usize::from(slim)];
+        let arms = &arms[usize::from(slim)];
         let (trigger, fore) = if view.left_handed { (1, 0) } else { (0, 1) };
         let width = if slim { 0.5 } else { 1.0 };
         // The shoulders are behind and below the eye.

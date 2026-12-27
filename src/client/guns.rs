@@ -1,16 +1,18 @@
 //! Guns that stand on the ground, on the client: their models, and the keys of who is at one.
 
 use std::collections::HashMap;
-use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use mod_api::{BlockEntityDrawContext, ClientHost, Identifier, KeptModel};
 
-use super::hand::{GUN_SPRITE, bake};
+use super::hand::bake;
+use super::keep::Shapes;
 use crate::artillery::Saved;
 use crate::engine::artillery::{self as rules, Piece};
-use crate::models::{self, PLACED};
+use crate::models::{Model, Part};
 use crate::net::{self, WorkGun};
 
+const SPRITE: &str = "trenchline:entity/placed_materials";
 /// The models' unit is a tenth of a block, and the game takes sixteenths.
 const SCALE: f32 = 1.6;
 /// Blocks the barrel goes back, for each block of its length.
@@ -22,8 +24,11 @@ const LEG: f64 = 0.96;
 /// Ticks in which a barrel gets two thirds of the way to where the server says it points.
 const EASE: f64 = 1.2;
 
-/// By the piece's id: each part's name and model.
-static KEPT: OnceLock<HashMap<&'static str, Vec<(&'static str, KeptModel)>>> = OnceLock::new();
+/// Each part's name and model.
+type Parts = Vec<(&'static str, KeptModel)>;
+
+/// By the piece's id.
+pub static KEPT: Shapes<Parts> = Shapes::new();
 
 struct Shown {
     aim: [f64; 2],
@@ -47,28 +52,16 @@ fn state() -> MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn keep(host: &mut dyn ClientHost) {
-    let mut kept: HashMap<_, Vec<_>> = HashMap::new();
-    for m in models::ALL.iter() {
-        let Some(id) = m.name.strip_prefix(PLACED) else {
-            continue;
-        };
-        for part in &m.parts {
-            let key = format!("{}:{}/{}", crate::ID, m.name, part.name);
-            let tree = bake(std::slice::from_ref(part));
-            let model = Identifier::parse(&key)
-                .ok()
-                .and_then(|key| host.keep_model(&key, &tree).ok());
-            match model {
-                Some(model) => kept
-                    .entry(id)
-                    .or_default()
-                    .push((part.name.as_str(), model)),
-                None => eprintln!("trenchline: {key} will not be seen"),
-            }
-        }
-    }
-    let _ = KEPT.set(kept);
+pub fn keep(host: &mut dyn ClientHost, m: &'static Model) -> Option<Parts> {
+    let keep_one = |part: &'static Part| {
+        let key = format!("{}:{}/{}", crate::ID, m.name, part.name);
+        let tree = bake(std::slice::from_ref(part));
+        let model = host
+            .keep_model(&Identifier::parse(&key).ok()?, &tree)
+            .ok()?;
+        Some((part.name.as_str(), model))
+    };
+    m.parts.iter().map(keep_one).collect()
 }
 
 pub fn on_crew(on: bool) {
@@ -93,9 +86,6 @@ pub fn press(fire: bool) {
 
 /// Once a tick.
 pub fn tick(host: &mut dyn ClientHost) {
-    if KEPT.get().is_none() {
-        keep(host);
-    }
     if host.local_player().is_none() {
         *state() = State::default(); // the world was left
         return;
@@ -133,7 +123,7 @@ fn glide(pos: [i32; 3], aim: [f64; 2], now: f64) -> [f64; 2] {
 }
 
 pub fn draw(draw: &mut dyn BlockEntityDrawContext, piece: &Piece, pos: [i32; 3], saved: &Saved) {
-    let Some(parts) = KEPT.get().and_then(|k| k.get(piece.id)) else {
+    let Some(parts) = KEPT.get(piece.id) else {
         return;
     };
     let [yaw, up] = glide(pos, saved.aim, draw.animation_time());
@@ -170,7 +160,7 @@ pub fn draw(draw: &mut dyn BlockEntityDrawContext, piece: &Piece, pos: [i32; 3],
             _ => {}
         }
         draw.scale([SCALE; 3]);
-        draw.kept_model(*model, &[], GUN_SPRITE, 0xFFFFFF);
+        draw.kept_model(*model, &[], SPRITE, 0xFFFFFF);
         draw.pop();
     }
     draw.pop();
@@ -192,6 +182,7 @@ fn bipod(piece: &Piece, up: f64) -> ([f32; 3], f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::{self, PLACED};
     use crate::pieces::PIECES;
 
     #[test]

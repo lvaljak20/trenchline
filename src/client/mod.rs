@@ -4,6 +4,7 @@
 pub mod bench;
 pub mod guns;
 pub mod hand;
+pub mod keep;
 pub mod ski;
 pub mod throw;
 pub mod worn;
@@ -160,7 +161,8 @@ fn gun_in_hand(host: &dyn ClientHost) -> Option<InHand> {
 
 /// Once a tick: what is in hand, the keys held and the rounds carried.
 pub fn tick(host: &mut dyn ClientHost) {
-    hand::keep_models(host);
+    hand::keep_arms(host);
+    keep::tick(host);
     bench::tick(host);
     throw::tick(host);
     worn::tick(host);

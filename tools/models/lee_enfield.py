@@ -11,7 +11,7 @@ PARTS = {
     + handguard("wood", -14.5, -2.7, half=0.66, y=0.10, h=0.66)
     + handguard("wood", -0.5, 0.55, half=0.66, y=0.10, h=0.62)
     + barrel(-15.0)
-    + receiver("steel")
+    + receiver("blued")
     + trigger(6.4)
     + plate("blued", [(1.7, -1.2), (5.05, -1.2), (4.95, -3.15), (4.6, -3.35), (2.0, -3.62), (1.75, -3.35)], 0.50)
     + [f for x in (-0.24, 0.24) for z in (2.7, 3.9) for f in block("steel", (x * 2.04, -3.1, z), (x * 2.14, -1.5, z + 0.12))]

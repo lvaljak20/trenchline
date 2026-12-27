@@ -99,9 +99,14 @@ def aimed(name, parts):
     return out
 
 
+def kind(name):
+    """Which texture a model is drawn with: each kind has its own, or one would be too large."""
+    return next((k for k in ("gear", "worn", "placed") if name.startswith(k + "_")), "gun")
+
+
 def item_model(names, display, at=(0, 0, 0)):
     """An item's model that the mod itself makes from its meshes (`mesh` in src/models.rs)."""
-    sprite = f"{MOD}:item/gun_materials"
+    sprite = f"{MOD}:item/{kind(names[0])}_materials"
     return {
         "loader": f"{MOD}:mesh",
         "mesh": names,
@@ -738,14 +743,16 @@ def scope_ring():
     return Image.fromarray(img)
 
 
-def content(guns, models, displays, geometry, attachments, ammo, grenades, gear):
+def content(guns, models, sheets, displays, geometry, attachments, ammo, grenades, gear):
     item = ASSETS / "textures" / "item"
     entity = ASSETS / "textures" / "entity"
     item.mkdir(parents=True, exist_ok=True)
     entity.mkdir(parents=True, exist_ok=True)
     # The item sheet is for the model in hands and on the ground, the entity one for first person.
-    bake.texture().save(item / "gun_materials.png")
-    bake.texture().save(entity / "gun_materials.png")
+    for name, sheet in sheets.items():
+        sheet.save(item / f"{name}_materials.png")
+        if name != "gear":  # only ever items
+            sheet.save(entity / f"{name}_materials.png")
     muzzle_flash().save(entity / "muzzle_flash.png")
     reticle().save(entity / "reticle.png")
     gui = ASSETS / "textures/gui/sprites"
@@ -991,14 +998,18 @@ def main():
     with ProcessPoolExecutor(4) as pool:
         models = dict(zip(names, pool.map(bake_all, names)))
     write_text(ROOT / "src/weapons.rs", rust_weapons(guns, geometry))
-    (ROOT / "src/meshes.bin").write_bytes(meshes_file(models))
+    sheets, placed_in = {}, {}
+    for k in ("gun", "gear", "worn", "placed"):
+        sheets[k], some = bake.sheet({name: m for name, m in models.items() if kind(name) == k}, entity=k != "gear")
+        placed_in |= some
+    (ROOT / "src/meshes.bin").write_bytes(meshes_file({name: placed_in[name] for name in models}))
     write_text(ROOT / "src/attachments.rs", rust_attachments(guns, attachments))
     write_text(ROOT / "src/recipes.rs", rust_recipes(guns, attachments, ammo, grenades, gear))
     write_text(ROOT / "src/grenades.rs", rust_grenades(grenades, gear))
     write_text(ROOT / "src/pieces.rs", artillery.rust(PIECES, SHELLS, placed.PIECES))
     written = [ROOT / f"src/{n}.rs" for n in ("pieces", "weapons", "attachments", "recipes", "grenades")]
     subprocess.run(["rustfmt", "--edition", "2024", *written], check=True)
-    content(guns, models, displays, geometry, attachments, ammo, grenades, gear)
+    content(guns, models, sheets, displays, geometry, attachments, ammo, grenades, gear)
     if not args.no_sound:
         sounds.write(ASSETS / "sounds")
 

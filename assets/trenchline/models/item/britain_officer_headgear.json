@@ -9,8 +9,8 @@
     0.0
   ],
   "textures": {
-    "materials": "trenchline:item/gun_materials",
-    "particle": "trenchline:item/gun_materials"
+    "materials": "trenchline:item/gear_materials",
+    "particle": "trenchline:item/gear_materials"
   },
   "display": {
     "firstperson_righthand": {

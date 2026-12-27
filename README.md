@@ -72,7 +72,7 @@ You need [Rust](https://rustup.rs) and Horizon's mod tool:
 ```text
 cargo install --locked --git https://github.com/horizon-rust/horizon --rev <commit> cargo-horizon-mod
 cargo horizon-mod check
-cargo horizon-mod build --wasm
+python tools/build.py
 ```
 
 Replace `<commit>` with the `sdk` value in `Cargo.toml`, so the tool matches the Horizon build the mod is made for.

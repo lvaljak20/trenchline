@@ -24,10 +24,10 @@ PLACED = {"density": 1.4, "corner": (-34.0, 10.5)}
 SHADES = (0.62, 0.80, 1.0, 1.22)
 
 MATERIALS = {
-    "wood": ((130, 82, 44), "wood"),
-    "wood_dark": ((96, 58, 33), "wood"),
-    "wood_red": ((122, 64, 36), "wood"),
-    "wood_light": ((160, 112, 64), "wood"),
+    "wood": ((112, 75, 48), "wood"),
+    "wood_dark": ((86, 57, 38), "wood"),
+    "wood_red": ((108, 62, 42), "wood"),
+    "wood_light": ((146, 107, 68), "wood"),
     "steel": ((132, 136, 142), "metal"),
     "blued": ((66, 71, 82), "metal"),
     "black": ((36, 37, 41), "metal"),
@@ -97,16 +97,18 @@ def texture():
     out = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
     out[..., 3] = 255
     for index, (base, grain) in enumerate(MATERIALS.values()):
-        if grain == "wood":  # streaks a few pixels long, in four tones
+        if grain == "wood":  # long, calm boards of nearly one colour, with a few thin dark lines of grain
             tone = np.zeros((TALL, WIDE))
             for row in tone:
                 x = 0
                 while x < WIDE:
-                    long = rng.integers(3, 12)
-                    row[x : x + long] = rng.choice([-0.15, -0.06, 0.0, 0.08], p=[0.18, 0.28, 0.32, 0.22])
+                    long = rng.integers(10, 30)
+                    row[x : x + long] = rng.choice([-0.035, 0.0, 0.03])
                     x += long
+                for x in rng.integers(0, WIDE, 3):
+                    row[x : x + rng.integers(3, 9)] = -0.11
         elif grain == "metal":  # mostly plain, with worn and dull spots
-            tone = rng.choice([-0.07, 0.0, 0.05, 0.12], (TALL, WIDE), p=[0.18, 0.56, 0.20, 0.06])
+            tone = rng.choice([-0.04, 0.0, 0.03, 0.09], (TALL, WIDE), p=[0.16, 0.62, 0.18, 0.04])
         elif grain == "dark wood":  # short, faint streaks, for something as small as a grip
             tone = rng.choice([-0.06, 0.0, 0.05], (TALL, WIDE // 2), p=[0.3, 0.45, 0.25]).repeat(2, 1)
         elif grain == "cloth":  # a weave
@@ -122,6 +124,33 @@ def texture():
             warm = 1 + np.array([0.05, 0.0, -0.06]) * (light - 0.9)
             out[y : y + TALL, x : x + WIDE, :3] = np.clip(np.array(base) * warm * light * (1 + tone[..., None]), 0, 255)
     return Image.fromarray(out)
+
+
+# The game draws nothing with an entity's texture larger than this, and says so nowhere.
+LARGEST = (1024, 512)
+
+
+def sheet(models, entity=True):
+    """A texture of only the tiles that these models use, and the models with their places in it.
+    One for items alone may be larger than an entity's."""
+    tiles = lambda uv: (uv.mean(1) * SIZE // (WIDE, TALL)).astype(int) @ (1, COLUMNS)
+    used = np.unique(np.concatenate([tiles(uv) for parts in models.values() for _, uv in parts.values()]))
+    wide = LARGEST[0] // WIDE
+    size = np.array([LARGEST[0], TALL * 2 ** int(np.ceil(np.log2(np.ceil(len(used) / wide))))])
+    if entity and size[1] > LARGEST[1]:
+        raise SystemExit(f"{len(used)} tiles do not fit a texture of {LARGEST}: use fewer materials")
+    corner = lambda tile, columns: np.stack([tile % columns * WIDE, tile // columns * TALL], -1)
+    whole, out = texture(), Image.new("RGBA", tuple(int(n) for n in size))
+    for place, tile in enumerate(used):
+        x, y = (int(n) for n in corner(tile, COLUMNS))
+        out.paste(whole.crop((x, y, x + WIDE, y + TALL)), tuple(int(n) for n in corner(place, wide)))
+
+    def moved(pts, uv):
+        old = tiles(uv)
+        by = corner(np.searchsorted(used, old), wide) - corner(old, COLUMNS)
+        return pts, (uv * SIZE + by[:, None]) / size
+
+    return out, {name: {k: moved(*part) for k, part in parts.items()} for name, parts in models.items()}
 
 
 # ---------------------------------------------------------------- light

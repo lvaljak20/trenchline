@@ -3,7 +3,7 @@
 //! the game has posed them.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use mod_api::{
     BlockEntityDrawContext, ClientHost, EntityLayers, EntityRenderLayer, EntityRenderState,
@@ -11,10 +11,10 @@ use mod_api::{
     ModelPolygon, ModelVertex, PartOverride, PartPose, PlayerModel, PosedParts,
 };
 
-use super::hand::GUN_SPRITE;
+use super::keep::Shapes;
 use crate::grenades::CLOTHES;
 use crate::items;
-use crate::models::{self, Part, WORN};
+use crate::models::{Model, Part};
 
 /// The slots with raised parts. What is on the head is an item's model already.
 const SLOTS: [EquipmentSlot; 3] = [
@@ -37,17 +37,18 @@ const OTHERS: [&str; 3] = [
 ];
 /// Ticks after which one no longer in view is forgotten.
 const FORGET: u32 = 40;
+const SPRITE: &str = "trenchline:entity/worn_materials";
 /// The tint of what was just hurt.
 const HURT: u32 = 0xFF_8080;
 
-struct Shape {
+pub struct Shape {
     model: KeptModel,
     /// Which part of the model goes with which of the body's.
     parts: Vec<(u32, HumanoidPart)>,
 }
 
-/// In the order of `CLOTHES`.
-static KEPT: OnceLock<Vec<Option<Shape>>> = OnceLock::new();
+/// By the ids in `CLOTHES`.
+pub static KEPT: Shapes<Shape> = Shapes::new();
 
 /// What one in view wears: its places in `CLOTHES`.
 #[derive(Default)]
@@ -103,31 +104,19 @@ fn normal(c: [[f32; 3]; 4]) -> [f32; 3] {
     n.map(|v| v / long)
 }
 
-fn keep(host: &mut dyn ClientHost) -> Vec<Option<Shape>> {
-    let mut keep_one = |id: &str| {
-        let name = format!("{WORN}{id}");
-        let tree = bake(&models::ALL.iter().find(|m| m.name == name)?.parts);
-        let key = Identifier::parse(&format!("{}:{name}", crate::ID)).ok()?;
-        let parts = PARTS.iter();
-        let parts = parts.filter_map(|(name, part)| Some((tree.part_index(name)?, *part)));
-        Some(Shape {
-            parts: parts.collect(),
-            model: host.keep_model(&key, &tree).ok()?,
-        })
-    };
-    let kept: Vec<_> = CLOTHES.iter().map(|id| keep_one(id)).collect();
-    if kept.iter().any(Option::is_none) {
-        eprintln!("trenchline: some uniforms will have no raised parts");
-    }
-    kept
+pub fn keep(host: &mut dyn ClientHost, m: &Model) -> Option<Shape> {
+    let tree = bake(&m.parts);
+    let key = Identifier::parse(&format!("{}:{}", crate::ID, m.name)).ok()?;
+    let parts = PARTS.iter();
+    let parts = parts.filter_map(|(name, part)| Some((tree.part_index(name)?, *part)));
+    Some(Shape {
+        parts: parts.collect(),
+        model: host.keep_model(&key, &tree).ok()?,
+    })
 }
 
 /// Once a tick: what those in view wear. A layer cannot ask the game that itself.
 pub fn tick(host: &mut dyn ClientHost) {
-    if KEPT.get().is_none() {
-        let kept = keep(host);
-        let _ = KEPT.set(kept);
-    }
     let ids: Vec<u32> = {
         let mut st = state();
         let st = st.get_or_insert_default();
@@ -172,7 +161,7 @@ impl EntityRenderLayer for Clothes {
             wearer.seen = now;
             wearer.clothes
         };
-        let (Some(parts), Some(kept)) = (parts, KEPT.get()) else {
+        let Some(parts) = parts else {
             return Ok(());
         };
         // A child's body has other proportions.
@@ -184,7 +173,11 @@ impl EntityRenderLayer for Clothes {
         let tint = if hurt { HURT } else { 0xFF_FFFF };
         draw.push();
         draw.model_frame();
-        for shape in clothes.iter().flatten().filter_map(|i| kept[*i].as_ref()) {
+        for shape in clothes
+            .iter()
+            .flatten()
+            .filter_map(|i| KEPT.get(CLOTHES[*i]))
+        {
             let posed: Vec<_> = shape
                 .parts
                 .iter()
@@ -193,7 +186,7 @@ impl EntityRenderLayer for Clothes {
                     None => PartOverride::new(*index, PartPose::ZERO, false),
                 })
                 .collect();
-            draw.kept_model(shape.model, &posed, GUN_SPRITE, tint);
+            draw.kept_model(shape.model, &posed, SPRITE, tint);
         }
         draw.pop();
         Ok(())
@@ -213,6 +206,7 @@ pub fn register_layers(layers: &mut dyn EntityLayers) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::{self, WORN};
 
     #[test]
     fn every_piece_of_clothing_has_raised_parts_that_fit_a_body() {
