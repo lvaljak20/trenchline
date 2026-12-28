@@ -1,0 +1,35 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "gui",
+          "fixed",
+          "on_shelf"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "trenchline:item/uniform_beret_icon",
+          "tints": [
+            {
+              "type": "minecraft:dye",
+              "default": -5231066
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "trenchline:item/uniform_beret",
+      "tints": [
+        {
+          "type": "minecraft:dye",
+          "default": -5231066
+        }
+      ]
+    }
+  }
+}

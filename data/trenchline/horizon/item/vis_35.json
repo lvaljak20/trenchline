@@ -1,5 +1,5 @@
 {
   "template": "minecraft:stick",
   "max_stack_size": 1,
-  "arm_pose": "crossbow_hold"
+  "arm_pose": "item"
 }

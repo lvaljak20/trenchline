@@ -23,26 +23,26 @@ SHAPES = {
     "weapon_station": TABLE,
     "attachment_bench": TABLE,
     "bench_end": TABLE,
-    "nitre_bed": [[0, 0, 0.06, 1, 0.44, 0.94]],
+    "nitre_bed": [[0, 0, 0, 1, 0.4, 1]],
     "powder_mill": [[0, 0, 0, 1, 0.9, 1]],
     "shell_press": [[0.06, 0, 0.12, 0.94, 1, 0.88]],
 }
 NOTES = {
     "weapon_station": "Makes guns, ammunition and equipment. Takes two blocks of room.",
     "attachment_bench": "Puts sights and other parts on the gun in your hand. Takes two blocks of room.",
-    "nitre_bed": "Grows saltpetre. Fill it with dirt, wheat and rotten flesh or bone meal, and keep it wet with a bucket or water near by.",
+    "nitre_bed": "Grows saltpetre. Put in anything that rots: plants, leaves, rotten flesh, bone meal. Pour a bucket of water on it, or keep water near by. Pick the white crystals by hand.",
     "powder_mill": "Grinds saltpetre, charcoal and sulfur to gunpowder. Turn it with an empty hand, or with redstone. Keep fire and bullets away from it!",
     "shell_press": "Makes ammunition in bulk, five for the price of four. Sneak and use a round on it to choose what it makes from hoppers.",
 }
 LOOT = {"bench_end": ""}
 KEYS = {
     "1": "minecraft:crafting_table", "2": "minecraft:smithing_table", "3": "minecraft:smooth_stone", "4": "minecraft:iron_block",
-    "5": "minecraft:piston", "6": "minecraft:lever",
+    "5": "minecraft:piston", "6": "minecraft:lever", "7": "minecraft:dirt",
 }
 RECIPES = {
     "weapon_station": (["III", "P1P", "PPP"], 1),
     "attachment_bench": (["IcI", "P2P", "PPP"], 1),
-    "nitre_bed": (["GGG", "K K", "PPP"], 1),
+    "nitre_bed": (["777", "P P", "PPP"], 1),
     "powder_mill": (["3K3", "III", "PPP"], 1),
     "shell_press": (["I4I", "I56", "III"], 1),
 }
@@ -139,12 +139,11 @@ def attachment_bench(box):
 
 
 def nitre_bed(box):
-    out = [box(0, 0, 1, 16, 1, 15), box(0, 1, 1, 16, 7, 2.4), box(0, 1, 13.6, 16, 7, 15), box(0, 1, 2.4, 1.4, 7, 13.6), box(14.6, 1, 2.4, 16, 7, 13.6)]
-    out += [box(x, 0, z, x + 1, 17.4, z + 1, "post") for x in (0.4, 14.6) for z in (0.4, 14.6)]
-    out += [box(x, 17, 0.2, x + 1, 18, 15.8, "post") for x in (0.4, 14.6)]
-    for side, z in ((22.5, 8), (-22.5, -2)):
-        out += [tilted(box(-1, 21, z, 17, 22.4, z + 10, "straw"), "x", side, (8, 21, 8)), tilted(box(-1.4, 20.4, z + (7.6 if side > 0 else 0), 17.4, 21, z + (10 if side > 0 else 2.4), "straw"), "x", side, (8, 21, 8))]
-    return [*out, box(-1.2, 21.4, 7, 17.2, 23, 9, "straw")]
+    """An open bed of planks full of earth. What lies on it src/client/powder.rs draws."""
+    out = [box(0.6, 0, z, 15.4, 5.6, z + 1.8) for z in (0.4, 13.8)] + [box(x, 0, 2.2, x + 1.8, 5.6, 13.8) for x in (0.4, 13.8)]
+    out += [box(x, 0, z, x + 2.8, 6.6, z + 2.8, "post") for x in (0, 13.2) for z in (0, 13.2)]
+    out += [box(2.2, 0, 2.2, 13.8, 4.2, 13.8, "soil")]
+    return out + [box(2.6, 4.2, z, 13.4, 4.8, z + 1.8, "soil") for z in (3, 7.1, 11.2)]
 
 
 def powder_mill(box):
@@ -174,7 +173,7 @@ def models(box, thing, tex):
         "weapon_station": thing(weapon_station(box), bench),
         "attachment_bench": thing(attachment_bench(box), bench | tex(all="timber")),
         "bench_end": {"textures": tex(particle="bench_wood"), "elements": []},
-        "nitre_bed": thing(nitre_bed(box), tex(all="trench_boards", particle="timber", post="timber", straw="thatch")),
+        "nitre_bed": thing(nitre_bed(box), tex(all="bench_wood", particle="bench_wood", post="timber") | {"soil": "minecraft:block/coarse_dirt"}),
         "powder_mill": thing(powder_mill(box), tex(all="millstone", particle="millstone", stone="millstone", dark="dark_steel", iron="press_iron", wood="timber")),
         "shell_press": thing(shell_press(box), tex(all="press_iron", particle="press_iron", dark="dark_steel", steel="bare_steel", brass="brass", tip="copper_tip")),
     }

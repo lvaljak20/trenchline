@@ -290,7 +290,7 @@ pub fn attachments(stack: &ItemStack) -> Vec<&'static Attachment> {
 }
 
 /// `minecraft:custom_model_data`: one string a slot, which the item's model picks its parts by.
-struct ModelData;
+pub struct ModelData;
 
 impl Component for ModelData {
     type Value = Compound;

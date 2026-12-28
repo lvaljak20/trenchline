@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "trenchline:item/uniform_greatpack_tunic",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -9272974
+      }
+    ]
+  }
+}

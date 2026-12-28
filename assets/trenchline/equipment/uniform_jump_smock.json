@@ -1,0 +1,12 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "trenchline:uniform_jump_smock_cloth",
+        "dyeable": {
+          "color_when_undyed": -8751797
+        }
+      }
+    ]
+  }
+}

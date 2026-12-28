@@ -15,6 +15,7 @@ use crate::net::{self, Lie, Lies};
 use crate::engine::ballistics;
 
 const LIE_KEY: &str = "lie";
+const CROUCH_KEY: &str = "crouch";
 /// How fast one crawls, as a part of a walk.
 const CRAWL: f32 = 0.3;
 /// Width, height and the eyes' height, as when crawling.
@@ -30,6 +31,8 @@ struct State {
     hurt: HashSet<u32>,
     /// The game itself has it crawl, under a low roof.
     crawls: bool,
+    /// The player stays crouched until the key is pressed again.
+    stoops: bool,
 }
 
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
@@ -41,6 +44,9 @@ fn state() -> MutexGuard<'static, State> {
 pub fn register(r: &mut dyn Registrar) {
     r.register_key_mapping(
         KeyRegistration::new(LIE_KEY, "key.keyboard.z").label("key.trenchline.lie"),
+    );
+    r.register_key_mapping(
+        KeyRegistration::new(CROUCH_KEY, "key.keyboard.c").label("key.trenchline.crouch"),
     );
 }
 
@@ -90,12 +96,18 @@ pub fn before_wounded(host: &dyn ClientHost) -> bool {
 /// Lies down or stands up. The server says whether one can.
 pub fn tick(host: &mut dyn ClientHost) {
     let key = super::clicked(host, LIE_KEY);
+    let stoop = super::clicked(host, CROUCH_KEY);
+    let sneak = matches!(host.mapping("key.sneak"), Ok(Some(m)) if m.down);
     let jump = matches!(host.mapping("key.jump"), Ok(Some(m)) if m.down);
     let me = host.local_player().map(|p| p.entity());
     let crawls = me.and_then(|e| e.pose(host)) == Some("swimming");
+    let rides = me.is_some_and(|e| e.vehicle(host).is_some());
+    let busy = crawls || rides || super::guns::manned();
     {
         let mut st = state();
         st.crawls = crawls;
+        // The game's own key, a jump, or whatever crouching would let go of ends it.
+        st.stoops = (st.stoops != stoop) && !(sneak || jump || key || busy || me.is_none());
         if me.is_none() {
             st.lie.clear();
             st.hurt.clear();
@@ -113,6 +125,10 @@ pub fn tick(host: &mut dyn ClientHost) {
 
 /// Who lies crawls, and gets up instead of jumping.
 pub fn crawl(event: &mut MovementInputEvent) {
+    if state().stoops {
+        event.sneak = true;
+        event.sprint = false;
+    }
     if lies() {
         // It slows who crawls itself.
         let part = if state().crawls { 1.0 } else { CRAWL };

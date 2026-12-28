@@ -4,8 +4,8 @@
 const DAY: u32 = 24_000;
 /// The saltpetre that one filling of a Nitre Bed gives.
 pub const YIELD: u32 = 12;
-/// What a filling takes of dirt, of straw and of rot, each.
-pub const FILLING: u32 = 2;
+/// How many things that rot make a filling, of any kinds.
+pub const FILLING: u32 = 4;
 
 /// A Nitre Bed.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]

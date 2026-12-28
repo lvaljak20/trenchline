@@ -1,0 +1,12 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "trenchline:uniform_greatcoat_cloth",
+        "dyeable": {
+          "color_when_undyed": -5795743
+        }
+      }
+    ]
+  }
+}

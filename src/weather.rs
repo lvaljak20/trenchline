@@ -10,6 +10,7 @@ use mod_api::{
 
 use crate::ID;
 use crate::engine::wind;
+use crate::roofs;
 
 /// Earth without grass, which rain softens.
 const BARE: [&str; 6] = [
@@ -76,6 +77,7 @@ pub fn tick(host: &mut dyn ServerHost) {
         // Farmland and paths are a little lower than a block.
         let ground = [x, y - 0.2, z].map(|v| v.floor() as i32);
         let sinks = level.is_raining_at(host, [feet[0], feet[1] + 1, feet[2]]) == Some(true)
+            && !roofs::over(feet, |at| level.block(host, at))
             && me.on_ground(host) == Some(true)
             && level
                 .block(host, ground)

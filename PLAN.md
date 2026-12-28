@@ -25,7 +25,7 @@ A WW1 and WW2 weapons mod for Horizon (Minecraft 26.4.1). Simple, chunky guns in
 
 ## Weapons
 
-94 guns of both wars. Eight countries have a tab, and rare guns of other countries share one. The full list, with attachments, grenades, gas, flares and uniforms, is in [docs/ARSENAL.md](docs/ARSENAL.md).
+94 guns of both wars. The station has a tab for each kind of weapon, and each gun says where it is from. The full list, with attachments, grenades, gas, flares and uniforms, is in [docs/ARSENAL.md](docs/ARSENAL.md).
 
 ### Categories
 
@@ -73,8 +73,9 @@ Each one ends with something playable.
 19. **Extras (built, partly tested).** Suppression, helmet on a stick, mud, wind, and saving a wounded friend. Saving needs a test with two players.
 20. **Gunpowder and more artillery (built, tested by script in the game, not yet by a player).** Nitre Bed, Powder Mill and Shell Press, new models for the two benches, eight WW2 guns, four new shells, a second player as loader, and a shell crate. Maybe later: Bofors, Paris Gun, Katyusha and a barrage.
 21. **Blasts, marks and calls (built, tested by script in the game, not yet by a player).** Craters by the strength of the weapon, protected blocks, better blasts, a crosshair and marks for binoculars, calls on marks, rings and warnings for what comes, and star, gas and heavy shells by radio. Maybe later: correcting the fire, real guns that answer a call, rubble, a repair tool and broken trees.
-22. **Vehicles,** as a separate mod that works together with Trenchline. Not started.
-23. **Submission to the Horizon registry.**
+22. **Your own flag and uniform (built, tested by script in the game, not yet by a player).** A flag editor, a uniform of any cut and colour with your flag on its sleeves, one horse armor to dye, station tabs by kind of weapon, and fixes: crouch key, taking guns off a rack, the Flak's seat, how others see a pistol held, an open Nitre Bed that takes anything that rots, and camouflage nets that hang on posts and walls.
+23. **Vehicles,** as a separate mod that works together with Trenchline. Not started.
+24. **Submission to the Horizon registry.**
 
 ### Ideas, not decided
 

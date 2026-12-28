@@ -1,0 +1,15 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "trenchline:uniform_puttee_boots_cloth",
+        "dyeable": {
+          "color_when_undyed": -5795743
+        }
+      },
+      {
+        "texture": "trenchline:uniform_puttee_boots"
+      }
+    ]
+  }
+}

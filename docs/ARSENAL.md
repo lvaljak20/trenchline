@@ -12,7 +12,8 @@ The research that the guns were chosen from. All Core and Full guns are built, a
 | Do explosions break blocks? | A **server setting**, on by default (28 December) |
 | How strong is gas? | **Deadly** if you stay in it; a mask stops it |
 | Mounted machine guns, flamethrower? | **Last** (now built) |
-| Rare guns of other countries? (28 December) | **Yes**, 20 of them in one tab called Exotic, without uniforms or flags of their own |
+| Rare guns of other countries? (28 December) | **Yes**, 20 of them each in the tab of its kind, without uniforms or flags of their own |
+| Countries? (28 December) | **Only in names.** The station sorts by kind of weapon, and flags and uniforms are what you make of them |
 | Odd attachments? (28 December) | **Yes**, if they were real |
 | Vehicles? (28 December) | **Later**, as a separate mod that works together with this one |
 
@@ -151,7 +152,7 @@ A gas grenade makes a cloud that spreads, sinks into trenches and fades. A gas m
 | Item | Versions |
 |---|---|
 | Helmets | WW1: Brodie, Adrian, Stahlhelm. WW2: Mk II, M1, Stahlhelm M35, SSh-40, Type 90, M33 |
-| Uniforms | Tunic, trousers and boots for each main faction |
+| Uniforms | Built: one uniform of 24 hats, 12 jackets, three trousers and four boots in any colour, with your flag on the sleeves |
 | Special | Officer's cap, sniper's cape, tank crew helmet, trench raider armour plate |
 | Webbing | Ammo pouches that hold more rounds and speed up reloads |
 | Medic | Bandage, medkit, syringe that revives a downed player (needs a server setting) |

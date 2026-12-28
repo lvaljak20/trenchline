@@ -31,6 +31,8 @@ import tunes  # noqa: E402
 from models import artillery as placed
 from models import gear as shapes, kit, spent, uniform, ww2 as later  # noqa: E402
 import artillery
+import cuts  # noqa: E402
+import designs  # noqa: E402
 import trench  # noqa: E402
 from models.attachments import HEIGHTS, MODELS as ATTACHMENT_MODELS  # noqa: E402
 
@@ -102,6 +104,14 @@ def bake_all(name):
         return {"all": bake.bake(ATTACHMENT_MODELS[name.removeprefix("fitted_")])}
     if name.startswith("spent_"):
         return {"all": bake.bake(spent.PIECES[name.removeprefix("spent_")])}
+    if name.removeprefix("worn_") in cuts.raised():
+        parts = cuts.raised()[name.removeprefix("worn_")]
+        rest = lambda k: parts.get(k.removeprefix("dye_") if k.startswith("dye_") else f"dye_{k}", ())
+        return {k: bake.bake(v, rest(k), **bake.UNIFORM) for k, v in parts.items()}
+    if name.removeprefix("gear_") in cuts.hats():
+        parts = cuts.hats()[name.removeprefix("gear_")]
+        rest = lambda k: parts.get("all" if k == "dye_all" else "dye_all", ())
+        return {k: bake.bake(v, rest(k), **bake.WORN) for k, v in parts.items()}
     if name.startswith("worn_"):
         return {k: bake.bake(v, **bake.UNIFORM) for k, v in raised()[name.removeprefix("worn_")].items()}
     if name.startswith("kit_"):
@@ -210,7 +220,7 @@ def horses():
     out = {}
     for land, c in read("uniforms.json")["countries"].items():
         out[f"{land}_horse_armor"] = {
-            "name": f"{c['name']} Horse Armor", "note": "Cavalry cloth for a horse.", "tab": land, "land": land, "cloth": c["cloth"],
+            "name": f"{c['name']} Horse Armor", "note": "Cavalry cloth for a horse.", "tab": "uniforms", "land": land, "cloth": c["cloth"],
             "armor": 5, "recipe": {"wool": 5, "leather": 4, "iron_ingot": 2},
         }
     out["horse_gas_mask"] = {
@@ -234,31 +244,6 @@ def ghillies():
 
 
 METAL_HATS = ("brodie", "adrian", "stahlhelm", "pickelhaube", "turtle", "m1", "pot", "m40", "rimless", "cover")
-EXTRA = {  # what a special uniform takes besides
-    "paratrooper": {"head": {}, "chest": {"string": 2}},
-    "tank_crew": {"head": {"leather": 1}, "chest": {"leather": 2}},
-    "medic": {"head": {"green_dye": 1}, "chest": {"green_dye": 1}},
-    "winter": {"head": {}, "chest": {"rabbit_hide": 1}},
-    "commando": {"head": {"green_dye": 1}, "chest": {"string": 3}},
-    "sas": {"head": {"yellow_dye": 1}, "chest": {"string": 3}},
-    "ss_soldier": {"head": {"string": 1}, "chest": {"brown_dye": 1}},
-}
-
-
-def uniform_recipe(u):
-    rank = {"soldier": {}, "officer": {"gold_nugget": 3}, "general": {"gold_ingot": 1, "red_dye": 1}}.get(u["rank"])
-    if rank is None:
-        rank = EXTRA[u["rank"]][u["slot"]]
-    if u["slot"] == "head":
-        hat = u["hat"] if isinstance(u["hat"], str) else u["hat"][0]
-        base = {"iron_ingot": 3, "leather": 1} if hat in METAL_HATS else {"wool": 2, "leather": 2}
-    else:
-        base = {"chest": {"wool": 5, "leather": 2, "iron_nugget": 3}, "legs": {"wool": 4, "leather": 2}, "feet": {"leather": 4, "iron_nugget": 2}}[u["slot"]]
-    if u["rank"] in ("general", *EXTRA):
-        base.pop("iron_nugget", None)  # gold buttons; and the bench shows four costs at most
-    if u["slot"] == "feet":
-        return base
-    return {k: base.get(k, 0) + rank.get(k, 0) for k in base | rank}
 
 
 @functools.lru_cache(None)
@@ -388,22 +373,23 @@ def read_guns():
             gun["category_name"] = category.pop("name")
             guns.append(category | gun)
     order = list(COUNTRIES)
-    return sorted(guns, key=lambda g: (order.index(g["country"]), list(categories).index(g["category"]), g["name"]))
+    return sorted(guns, key=lambda g: (TABS.index(GUN_TABS[g["category"]]), list(categories).index(g["category"]), order.index(g["country"]), g["name"]))
 
 
 PIECES, SHELLS = json.loads((ROOT / "weapons/artillery.json").read_text("utf-8")).values()
 
+# Where a gun is from, as its tooltip says it.
 COUNTRIES = {
     "britain": "Britain",
     "france": "France",
-    "russia": "Russia / USSR",
-    "united_states": "United States",
+    "russia": "Russia",
+    "united_states": "the United States",
     "italy": "Italy",
     "germany": "Germany",
     "austria_hungary": "Austria-Hungary",
     "japan": "Japan",
-    # Rare guns of countries that have nothing else here. Each says where it is "from".
-    "exotic": "Exotic",
+    # Rare guns, which say more of where they are "from".
+    "exotic": "",
 }
 # "Any planks" and "any wool". A recipe names these; the rest are vanilla items.
 WOODS = "oak spruce birch jungle acacia dark_oak mangrove cherry pale_oak bamboo crimson warped".split()
@@ -496,8 +482,8 @@ def rust_grenades(grenades, gear):
             effect = f"Effect::Cloud(Kind::{rust_name(g['cloud'])})"
         impact = str(g.get("impact", False)).lower()
         out.append(f'    Grenade {{ id: "{name}", effect: {effect}, fuse: {g["fuse"]}, impact: {impact}, speed: {f(g["speed"])}, sticky: {str("sticky" in g).lower()}, rifle: {str("rifle" in g).lower()} }},')
-    clothes = json.dumps(list(raised()))
-    noted = json.dumps([*grenades, *gear, *PIECES, *trench.NOTES, "saltpetre"])
+    clothes = json.dumps([*raised(), *cuts.raised()])
+    noted = json.dumps([*grenades, *gear, *PIECES, *trench.NOTES, "saltpetre", *cuts.pieces()])
     out += ["];", "", "/// The items that a line under their name explains.", f"pub static NOTED: &[&str] = &{noted};", ""]
     out += ["/// What is worn on the body and legs, and has raised parts.", f"pub static CLOTHES: &[&str] = &{clothes};", ""]
     return "\n".join(out)
@@ -506,7 +492,12 @@ def rust_grenades(grenades, gear):
 # These are in the creative tab of the trench's blocks.
 BENCHES = ("weapon_station", "attachment_bench")
 FIELD = ("messenger_pigeon", "skis", "ski_pole")
-TABS = ["ammunition", "explosives", "equipment", "attachments", *COUNTRIES]
+TABS = ["ammunition", "explosives", "equipment", "attachments", "pistols", "submachine_guns", "rifles", "shotguns", "machine_guns", "heavy", "artillery", "uniforms"]
+GUN_TABS = {
+    "pistol": "pistols", "submachine_gun": "submachine_guns", "shotgun": "shotguns", "machine_gun": "machine_guns",
+    **dict.fromkeys(("bolt_action_rifle", "lever_action_rifle", "semi_auto_rifle", "assault_rifle"), "rifles"),
+    **dict.fromkeys(("anti_tank_rifle", "launcher", "flamethrower"), "heavy"),
+}
 
 
 def rust_recipes(guns, attachments, ammo, grenades, gear):
@@ -536,13 +527,12 @@ def rust_recipes(guns, attachments, ammo, grenades, gear):
     for name, g in grenades.items():
         add(name, g["count"], "explosives", g["recipe"])
     for name, g in gear.items():
-        add(name, g.get("count", 1), g["tab"], g["recipe"])
+        if g["tab"] != "uniforms":  # the countries' old horse armour
+            add(name, g.get("count", 1), g["tab"], g["recipe"])
     for g in guns:
-        add(g["id"], 1, g["country"], g["recipe"])
+        add(g["id"], 1, GUN_TABS[g["category"]], g["recipe"])
     for name, p in PIECES.items():
-        add(name, 1, p["land"], p["recipe"])
-    for name, u in (uniforms() | ww2()).items():
-        add(name, 1, u["land"] if u["land"] in COUNTRIES else "equipment", uniform_recipe(u))
+        add(name, 1, "artillery", p["recipe"])
     return "\n".join(out + ["];", ""])
 
 
@@ -653,7 +643,6 @@ def rust_weapons(guns, geometry):
     aim_zoom: {f(g['aim_zoom'])},
     sight_line: {f(geometry[g['id']]['sight_line'])},
     overlay: Overlay::None,
-    rare: {str("from" in g).lower()},
     heavy: {str(g["category"] == "anti_tank_rifle").lower()},
     quiet: {str(g.get("quiet", False)).lower()},
     pings: {str("last" in g["sounds"]).lower()},
@@ -776,7 +765,7 @@ MESSAGES = {
     "mill_full": "The Powder Mill is full. Sneak and use it to empty it.",
     "press_makes": "From hoppers it now makes: %s",
     "press_not": "The Shell Press cannot make that.",
-    "need_dirt": "dirt", "need_straw": "wheat", "need_rot": "rotten flesh or bone meal", "need_water": "water",
+    "need_compost": "%s more plants or rotten things", "need_water": "water",
     "need_saltpetre": "%s saltpetre", "need_charcoal": "charcoal", "and": "%s, %s",
     "fooled": "Shot at from the %s, %s m away",
     "you_are_down": "You are wounded. A friend with morphine or a medkit can save you: %s s",
@@ -810,6 +799,7 @@ MESSAGES = {
     "trip_bell": "A trip wire's bell rings near by!",
     "no_rifle_grenade": "You carry no rifle grenades.",
     "flag_raised": "%s raised: %s",
+    "flag_flies": "%s raised a flag",
     "pigeon_home": "This pigeon now lives in this loft.",
     "pigeon_lost": "This pigeon has no home yet. Use it on a Pigeon Loft first.",
     "pigeon_far": "Its loft is in another dimension.",
@@ -859,6 +849,18 @@ def gear_window(item, gear, lang):
         **{f"tune.{MOD}.{k}": v[0] for k, v in tunes.TUNES.items()},
         **{f"radio.{MOD}.{k}": v for k, v in RADIO.items()},
         **{f"compass.{MOD}.{k}": k.replace("north", "north-").replace("south", "south-").strip("-") for k in ("north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest")},
+        f"screen.{MOD}.sew": "Make",
+        f"screen.{MOD}.no_hat": "No hat",
+        f"screen.{MOD}.no_jacket": "No jacket",
+        f"screen.{MOD}.no_trousers": "No trousers",
+        f"screen.{MOD}.no_boots": "No boots",
+        f"screen.{MOD}.no_horse": "No horse armor",
+        f"screen.{MOD}.no_badge": "No badge",
+        f"screen.{MOD}.badge": "Badge on the sleeves",
+        f"screen.{MOD}.badge_hint": "Carry a flag that you painted to use it.",
+        f"screen.{MOD}.takes_dye": "Takes one dye for each piece",
+        f"screen.{MOD}.free_cloth": "Takes no dye",
+        f"screen.{MOD}.not_dyed": "This piece is not dyed.",
         f"screen.{MOD}.radio_words": "Say",
         f"screen.{MOD}.radio_missions": "Call in",
         f"screen.{MOD}.radio_target": "Target",
@@ -871,6 +873,74 @@ def gear_window(item, gear, lang):
         f"subtitles.{MOD}.blast_ring": "Ears ring",
         f"subtitles.{MOD}.canopy": "Parachute opens",
     }
+
+
+def dyed_item(name, layers, colour, mesh=None):
+    """An item in two layers, of which the game dyes the first. With a `mesh` it is that in the hand."""
+    dye = {"tints": [{"type": "minecraft:dye", "default": cuts.tint(colour) - (1 << 24)}]} if colour else {}
+    flat = f"{name}_icon" if mesh else name
+    names = [f"{flat}_cloth", flat] if colour else [flat]
+    for n, picture in zip(names, layers if colour else layers[1:]):
+        Image.fromarray(picture).save(ASSETS / f"textures/item/{n}.png")
+    write_json(ASSETS / f"models/item/{flat}.json", {"parent": "minecraft:item/generated", "textures": {f"layer{i}": f"{MOD}:item/{n}" for i, n in enumerate(names)}})
+    plain = lambda m: {"type": "minecraft:model", "model": f"{MOD}:item/{m}"} | dye
+    model = plain(flat)
+    if mesh:
+        write_json(ASSETS / f"models/item/{name}.json", item_model([f"{mesh}/{k}" for k in cuts.hats()[name]], shapes.HAT_SHOWN))
+        model = {"type": "minecraft:select", "property": "minecraft:display_context", "cases": [{"when": ["gui", "fixed", "on_shelf"], "model": model}], "fallback": plain(name)}
+    write_json(ASSETS / f"items/{name}.json", {"model": model})
+
+
+def dyed_asset(name, layer, pictures, colour):
+    """What the game wraps round the wearer: the cloth, which it dyes, and the rest over it."""
+    folder = ASSETS / f"textures/entity/equipment/{layer}"
+    folder.mkdir(parents=True, exist_ok=True)
+    layers = []
+    for picture, dyes in zip(pictures, (True, False)):
+        if (dyes and not colour) or not picture[..., 3].any():
+            continue
+        n = f"{name}_cloth" if dyes else name
+        Image.fromarray(picture).save(folder / f"{n}.png")
+        layers.append({"texture": f"{MOD}:{n}"} | ({"dyeable": {"color_when_undyed": cuts.tint(colour) - (1 << 24)}} if dyes else {}))
+    write_json(ASSETS / f"equipment/{name}.json", {"layers": {layer: layers}})
+
+
+def sewn(models, lang, tags):
+    """The uniform that players put together, tools/cuts.py."""
+    lang |= cuts.lang(MOD)
+    dyeable = []
+    for seed, (name, p) in enumerate(cuts.pieces().items()):
+        slot, colour = p["slot"], p["colour"]
+        if colour:
+            dyeable.append(name)
+            write_json(DATA / f"recipe/{name}_dyed.json", {"type": "minecraft:crafting_dye", "dye": "#minecraft:dyes", "group": "dyed_uniform", "target": f"{MOD}:{name}", "result": {"id": f"{MOD}:{name}"}})
+        if slot == "horse":
+            sheets = [np.array(trench.horse("plain", m)) for m in (cuts.CLOTH, "battledress")]
+            dyed_asset(name, "horse_body", cuts.seams(*sheets), colour)
+            icons = [trench.horse_icon("plain", m) for m in (cuts.CLOTH, "battledress")]
+            dyed_item(name, two_layers(*icons), colour)
+            modifier = {"type": "minecraft:armor", "id": "minecraft:armor.body", "amount": float(p["armor"]), "operation": "add_value", "slot": "body"}
+            equippable = {"slot": "body", "equip_sound": "minecraft:item.armor.equip_leather", "asset_id": f"{MOD}:{name}", "allowed_entities": ["minecraft:horse"], "damage_on_hurt": False}
+            write_json(DATA / f"horizon/item/{name}.json", {"template": "minecraft:iron_horse_armor", "components": {"minecraft:equippable": equippable, "minecraft:attribute_modifiers": [modifier]}})
+            continue
+        tags[slot].append(name)
+        if slot == "head":
+            dyed_item(name, cuts.hat_layers(models[f"gear_{name}"].values(), (152, 18, 0), shrunk), colour, mesh=f"gear_{name}")
+            wearable(name, slot, p["armor"], p["durability"], repair="minecraft:iron_ingot" if p["metal"] else "#minecraft:wool")
+            continue
+        sheets, icon_, other = cuts.painted(p, 500 + seed)
+        dyed_asset(name, "humanoid_leggings" if slot == "legs" else "humanoid", sheets, colour)
+        dyed_item(name, two_layers(icon_, other), colour)
+        wearable(name, slot, p["armor"], p["durability"], asset=name, repair="minecraft:leather" if slot == "feet" else "#minecraft:wool")
+    write_json(ROOT / "data/minecraft/tags/item/cauldron_can_remove_dye.json", {"values": [f"{MOD}:{n}" for n in dyeable]})
+
+
+def two_layers(first, second):
+    """An icon painted with two cloths, as its cloth and the rest, each with the icon's dark edge."""
+    first, second = np.array(first), np.array(second)
+    is_cloth = (first != second).any(-1, keepdims=True)
+    whole = outline(first.copy())
+    return whole * is_cloth, whole * ~is_cloth
 
 
 def outfit(models, grenades, gear, lang):
@@ -937,6 +1007,7 @@ def outfit(models, grenades, gear, lang):
             sheet = cloth.trousers(u["cloth"], u["rank"], seed)
         wearable(name, slot, u["armor"], u["durability"], asset=kind, repair="minecraft:leather" if slot == "feet" else "#minecraft:wool")
         flat_item(name, outline(cloth.icon(slot, sheet, u["rank"], u["cloth"])))
+    sewn(models, lang, tags)
     # What may be enchanted as armour, and worn at all
     for slot, names in tags.items():
         write_json(ROOT / f"data/minecraft/tags/item/{slot}_armor.json", {"values": [f"{MOD}:{n}" for n in names]})
@@ -944,12 +1015,12 @@ def outfit(models, grenades, gear, lang):
         DATA / f"horizon/creative_tab/uniforms.json",
         {
             "title": f"itemGroup.{MOD}.uniforms",
-            "icon": f"{MOD}:britain_soldier_headgear",
-            "items": [f"{MOD}:{n}" for n in [*(k for k, g in gear.items() if "wear" in g), *uniforms(), *ww2()]],
+            "icon": f"{MOD}:uniform_brodie",
+            "items": [f"{MOD}:{n}" for n in [*(k for k, g in gear.items() if "wear" in g), *(k for k in cuts.pieces() if k != "uniform_horse_armor")]],
         },
     )
     lang[f"itemGroup.{MOD}.uniforms"] = "Trenchline: Uniforms"
-    field = [*(b for b in trench.BLOCKS if b in trench.RECIPES and b not in BENCHES), "saltpetre", *FIELD, *horses()]
+    field = [*(b for b in trench.BLOCKS if b in trench.RECIPES and b not in BENCHES), "saltpetre", *FIELD, "uniform_horse_armor", "horse_gas_mask"]
     write_json(DATA / f"horizon/creative_tab/field.json", {"title": f"itemGroup.{MOD}.field", "icon": f"{MOD}:sandbags", "items": [f"{MOD}:{n}" for n in field]})
     lang[f"itemGroup.{MOD}.field"] = "Trenchline: Field"
     lang |= {f"message.{MOD}.{k}": v for k, v in MESSAGES.items()}
@@ -1051,7 +1122,16 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         f"tab.{MOD}.attachments": "Attachments",
         f"tab.{MOD}.explosives": "Grenades",
         f"tab.{MOD}.equipment": "Equipment",
-        **{f"tab.{MOD}.{k}": v for k, v in COUNTRIES.items()},
+        **{f"tab.{MOD}.{k}": v for k, v in {
+            "pistols": "Pistols", "submachine_guns": "Submachine Guns", "rifles": "Rifles", "shotguns": "Shotguns", "machine_guns": "Machine Guns",
+            "heavy": "Heavy Weapons", "artillery": "Artillery", "uniforms": "Uniforms",
+        }.items()},
+        **designs.words(MOD),
+        **{f"screen.{MOD}.flag{k}": v for k, v in {
+            "": "Paint Your Flag", "_brush": "Brush", "_line": "Line", "_box": "Box", "_disc": "Circle", "_fill": "Fill", "_emblem": "Emblem", "_pick": "Pick",
+            "_mirror": "Mirror", "_undo": "Undo", "_redo": "Redo", "_copy": "Copy", "_paste": "Paste", "_flies": "Wide", "_hangs": "Tall", "_normal": "Normal", "_big": "Big",
+            "_ready": "Ready flags", "_emblems": "Emblems", "_done": "Done", "_size_hint": "Size (or the wheel)", "_pick_hint": "Right click takes a colour",
+        }.items()},
         f"slot.{MOD}.sight": "Sight",
         f"slot.{MOD}.muzzle": "Muzzle",
         f"slot.{MOD}.barrel": "Barrel",
@@ -1088,6 +1168,10 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         f"key.{MOD}.load": "Next Kind of Round",
         f"key.{MOD}.look": "Look the Gun Over",
         f"key.{MOD}.lie": "Lie Down",
+        f"key.{MOD}.crouch": "Stay Crouched",
+        f"hud.{MOD}.rack_take": "Take",
+        f"hud.{MOD}.rack_swap": "Swap",
+        f"hud.{MOD}.rack_put": "Put here",
         f"screen.{MOD}.empty_slot": "Empty",
         f"screen.{MOD}.fitted": "fitted",
         f"tooltip.{MOD}.damage": "Damage: %s",
@@ -1148,14 +1232,13 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         gid = g["id"]
         lang[f"item.{MOD}.{gid}"] = g["name"]
         lang[f"tooltip.{MOD}.{g['category']}"] = g["category_name"]
-        if "from" in g:
-            lang[f"tooltip.{MOD}.{gid}"] = g["from"]
+        lang[f"tooltip.{MOD}.{gid}"] = g.get("from") or f"From {COUNTRIES[g['country']]}"
         write_json(
             DATA / f"horizon/item/{gid}.json",
             {
                 "template": "minecraft:stick",
                 "max_stack_size": 1,
-                "arm_pose": "crossbow_hold",
+                "arm_pose": "item" if g["category"] == "pistol" else "crossbow_hold",
             },
         )
         held = [k for k in models[gid] if k in ("body", "bolt", "magazine", "front", "link", "belt")]
@@ -1316,15 +1399,20 @@ def main():
     guns = read_guns()
     modules = {g["id"]: importlib.import_module(f"models.{g['id']}") for g in guns}
     displays = {k: m.DISPLAY for k, m in modules.items()}
+    # A pistol is held out at arm's length, so its grip lies in the fist and not over the wrist.
+    for g in guns:
+        if g["category"] == "pistol":
+            lower = lambda d: d | {"translation": [d["translation"][0], round(d["translation"][1] - 3.6, 2), round(d["translation"][2] - 2.6, 2)]}
+            displays[g["id"]] = {k: lower(v) if k.startswith("thirdperson") else v for k, v in displays[g["id"]].items()}
     geometry = {k: measured(k, m) for k, m in modules.items()}
     attachments, ammo, grenades, gear = (read(f"{n}.json") for n in ("attachments", "ammo", "grenades", "gear"))
     gear |= read("kit.json")
     gear |= ghillies() | horses() | artillery.gear(SHELLS)
     names = [*modules, *(f"fitted_{k}" for k in ATTACHMENT_MODELS)]
-    names += [f"gear_{k}" for k in (*shapes.GRENADES, *kit.ITEMS, "flare_pistol", *headgear())]
+    names += [f"gear_{k}" for k in (*shapes.GRENADES, *kit.ITEMS, "flare_pistol", *headgear(), *cuts.hats())]
     names += [f"kit_{k}" for k in kit.WORN]
     names += [f"spent_{k}" for k in spent.PIECES]
-    names += [f"worn_{k}" for k in raised()]
+    names += [f"worn_{k}" for k in (*raised(), *cuts.raised())]
     names += [f"gear_{k}" for k in SHELLS] + [f"placed_{k}" for k in PIECES]
     with ProcessPoolExecutor(6) as pool:
         models = dict(zip(names, pool.map(bake_all, names)))
@@ -1341,6 +1429,8 @@ def main():
     write_bytes(ROOT / "src/meshes.bin", meshes_file({name: placed_in[name] for name in models}))
     write_rust(ROOT / "src/attachments.rs", rust_attachments(guns, attachments))
     write_rust(ROOT / "src/recipes.rs", rust_recipes(guns, attachments, ammo, grenades, gear))
+    write_rust(ROOT / "src/designs.rs", designs.rust())
+    write_rust(ROOT / "src/cuts.rs", cuts.rust(GROUPS["wool"]))
     write_rust(ROOT / "src/grenades.rs", rust_grenades(grenades, gear))
     write_rust(ROOT / "src/pieces.rs", artillery.rust(PIECES, SHELLS, placed.PIECES))
     content(guns, icons, models, sheets, displays, geometry, attachments, ammo, grenades, gear)

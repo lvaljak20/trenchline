@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_dye",
+  "dye": "#minecraft:dyes",
+  "group": "dyed_uniform",
+  "target": "trenchline:uniform_tank_jacket",
+  "result": {
+    "id": "trenchline:uniform_tank_jacket"
+  }
+}

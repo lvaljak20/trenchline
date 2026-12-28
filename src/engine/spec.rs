@@ -38,8 +38,6 @@ pub struct GunSpec {
     /// The line through the sights, in model units above the bore.
     pub sight_line: f64,
     pub overlay: Overlay,
-    /// From a country without a tab of its own: its tooltip says which.
-    pub rare: bool,
     /// Made against armour: every bullet goes through it, and through several things behind.
     pub heavy: bool,
     /// Suppressed: heard only near by, and no flash.

@@ -117,6 +117,10 @@ MATERIALS = {
     "smooth_wood": ((112, 72, 44), "smooth"),
     "smooth_leather": ((112, 70, 42), "smooth"),
     "fire": ((255, 214, 110), "plain"),
+    # Grey, for what the game colours: tools/cuts.py
+    "dye_cloth": ((205, 205, 205), "cloth"),
+    "dye_steel": ((205, 205, 205), "metal"),
+    "dye_camo": ((205, 205, 205), ((128, 128, 128), (84, 84, 84))),
 }
 ORDER = list(MATERIALS)
 
@@ -165,6 +169,18 @@ def finished(name):
             tile = out[y : y + TALL, x : x + WIDE, :3]
             tile[:] = np.clip(tile / base * tone, 0, 255)
     return Image.fromarray(out.astype(np.uint8))
+
+
+@functools.lru_cache(None)
+def marked(materials):
+    """`texture`, with the tiles of these materials in a colour that nothing has."""
+    out = np.array(texture())
+    for material in materials:
+        for shade in range(len(SHADES)):
+            place = ORDER.index(material) * len(SHADES) + shade
+            x, y = place % COLUMNS * WIDE, place // COLUMNS * TALL
+            out[y : y + TALL, x : x + WIDE, :3] = (255, 0, 255)
+    return Image.fromarray(out)
 
 
 def camouflage(name, tall, wide, size=5):
@@ -402,7 +418,7 @@ def worked_out(faces, around, density, corner, lit):
 @functools.lru_cache(None)
 def looks(of):
     """What tells one whole texture from another. Those are kept, so the place of each is its own."""
-    whole = next(t for t in (texture(), *map(finished, FINISHES)) if id(t) == of)
+    whole = next(t for t in (texture(), marked(("dye_cloth", "dye_camo", "dye_steel")), *map(finished, FINISHES)) if id(t) == of)
     return hashlib.sha256(whole.tobytes()).hexdigest()
 
 

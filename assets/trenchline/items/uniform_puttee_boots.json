@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "trenchline:item/uniform_puttee_boots",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -5795743
+      }
+    ]
+  }
+}

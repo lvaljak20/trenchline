@@ -4,7 +4,7 @@
 //! What lies in them is in real slots that the game keeps, so hoppers fill and empty them. What
 //! they are at is in their block entity: the client draws them from it (`client::powder`).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock};
 
 use mod_api::item::item_stack::ItemStack;
@@ -83,8 +83,7 @@ impl Works {
 
 struct Keys {
     blocks: [BlockKey; 3],
-    /// What goes in each of the bed's and the mill's slots.
-    bed: [Vec<ItemKey>; 3],
+    /// What goes in each of the mill's slots.
     mill: [Vec<ItemKey>; 3],
     saltpetre: ItemKey,
     gunpowder: ItemKey,
@@ -95,6 +94,8 @@ struct Keys {
 }
 
 static KEYS: OnceLock<Keys> = OnceLock::new();
+/// What rots in a Nitre Bed: all that a composter takes, and what comes of the dead.
+static ROTS: OnceLock<HashSet<ItemKey>> = OnceLock::new();
 
 #[derive(Default)]
 struct State {
@@ -199,7 +200,10 @@ fn slots_for(works: Works, data: &Compound, item: ItemKey) -> Vec<usize> {
         return Vec::new();
     };
     let own = match works {
-        Works::Bed => &keys.bed,
+        Works::Bed => {
+            let rots = ROTS.get().is_some_and(|all| all.contains(&item));
+            return if rots { (0..3).collect() } else { Vec::new() };
+        }
         Works::Mill => &keys.mill,
         Works::Press => {
             let making = text(data, MAKES).and_then(|id| making(&id));
@@ -254,6 +258,28 @@ fn room(host: &dyn Host, items: &[Option<ItemStack>], first: usize, item: ItemKe
     items.iter().skip(first).map(of).sum()
 }
 
+/// Asks the game what rots, the first time.
+fn learn(host: &dyn Host) {
+    ROTS.get_or_init(|| {
+        let dead = ["minecraft:rotten_flesh", "minecraft:bone_meal"];
+        let ids = host.item_ids().into_iter();
+        let keys = ids.filter_map(|id| Some((host.item_key(&id)?, id)));
+        let rots = keys.filter(|(key, id)| {
+            dead.contains(&id.to_string().as_str()) || host.item_compost_chance(*key).is_some()
+        });
+        rots.map(|(key, _)| key).collect()
+    });
+}
+
+/// How many things that rot are in a bed.
+fn rotting(items: &[Option<ItemStack>]) -> u32 {
+    let Some(rots) = ROTS.get() else { return 0 };
+    let own = items.iter().take(3).flatten();
+    own.filter(|s| rots.contains(&s.item()))
+        .map(ItemStack::count)
+        .sum()
+}
+
 fn near_water(host: &dyn ServerHost, level: LevelRef, [x, y, z]: Pos) -> bool {
     let Some(keys) = KEYS.get() else { return false };
     let near = -WATER_NEAR..=WATER_NEAR;
@@ -274,6 +300,7 @@ fn bed(
     items: &mut Slots,
 ) {
     let Some(keys) = KEYS.get() else { return };
+    learn(&*host);
     let mut wet = long(data, WET) != 0;
     if now % WATER_LOOK < STEP || data.get(&WET.into()).is_none() {
         wet = near_water(host, level, pos);
@@ -284,11 +311,16 @@ fn bed(
         water: whole(data, WATER),
         part: whole(data, PART),
     };
-    let ready = (0..3).all(|slot| count(items, slot) >= rules::FILLING);
+    let ready = rotting(items) >= rules::FILLING;
     let space = room(host, items, 3, keys.saltpetre);
     let grown = bed.grow(STEP as u32, config::nitre_bed_per_day(), ready, wet, space);
     if grown.filled {
-        (0..3).for_each(|slot| use_up(items, slot, rules::FILLING));
+        let mut most = rules::FILLING;
+        for slot in 0..3 {
+            let n = rotting(&items[slot..=slot]).min(most);
+            use_up(items, slot, n);
+            most -= n;
+        }
     }
     put(host, items, 3, keys.saltpetre, grown.saltpetre);
     set(data, LEFT, bed.left.into());
@@ -520,11 +552,11 @@ impl Station {
                 let left = whole(&data, LEFT);
                 let mut needs = Vec::new();
                 if left == 0 {
-                    let all = ["dirt", "straw", "rot"].into_iter().zip(&has);
-                    needs.extend(
-                        all.filter(|(_, n)| **n < rules::FILLING)
-                            .map(|(k, _)| need(k)),
-                    );
+                    let slots = (0..3).map(|i| place(level, pos, i).stack(host));
+                    let more = rules::FILLING.saturating_sub(rotting(&slots.collect::<Vec<_>>()));
+                    if more > 0 {
+                        needs.push(message("need_compost", vec![number(more)]));
+                    }
                 }
                 if whole(&data, WATER) == 0 && !near_water(host, level, pos) {
                     needs.push(need("water"));
@@ -667,6 +699,9 @@ impl BlockPart for Station {
         if player.may_build(host) == Some(false) {
             return Some(InteractionResult::Fail);
         }
+        if self.0 == Works::Bed {
+            learn(&*host);
+        }
         if self.0 == Works::Bed && stack.item() == keys.bucket[1] {
             let entity = host.block_entity(level, pos)?;
             let water = Tag::Long(rules::YIELD.into());
@@ -732,7 +767,8 @@ impl BlockPart for Station {
         }
         match self.0 {
             Works::Bed => {
-                if hand.is_some() || !self.take(host, player, level, pos, inputs..slots) {
+                // Whatever is in the hand, there is nothing else to do with it.
+                if !self.take(host, player, level, pos, inputs..slots) {
                     self.say(host, player, level, pos);
                 }
             }
@@ -835,10 +871,12 @@ pub fn seen(data: &Compound, slot: usize) -> u32 {
     }
 }
 
-/// Whether the bed holds a filling that grows, and whether it is wet.
-pub fn bed_state(data: &Compound) -> (bool, bool) {
+/// How full of what rots the bed is, 0 to 1, and whether it is wet.
+pub fn bed_state(data: &Compound) -> (f32, bool) {
     let wet = long(data, WET) != 0 || long(data, WATER) > 0;
-    (long(data, LEFT) > 0 || seen(data, 0) > 0, wet)
+    let waits = (0..3).map(|i| seen(data, i)).sum::<u32>() as f32 / rules::FILLING as f32;
+    let rots = whole(data, LEFT) as f32 / rules::YIELD as f32;
+    (waits.max(rots).min(1.0), wet)
 }
 
 /// How many ticks the wheels have turned until `now`.
@@ -975,18 +1013,6 @@ pub fn register(r: &mut dyn Registrar) {
         let keys = ids.iter().map(|id| r.item_key(id));
         keys.collect()
     };
-    let dirt = [
-        "minecraft:dirt",
-        "minecraft:coarse_dirt",
-        "minecraft:rooted_dirt",
-        "minecraft:podzol",
-        "minecraft:mud",
-    ];
-    let bed = [
-        all(&dirt),
-        all(&["minecraft:wheat"]),
-        all(&["minecraft:rotten_flesh", "minecraft:bone_meal"]),
-    ];
     let mill = [
         all(&["trenchline:saltpetre"]),
         all(&["minecraft:charcoal"]),
@@ -994,7 +1020,6 @@ pub fn register(r: &mut dyn Registrar) {
     ];
     let _ = KEYS.set(Keys {
         blocks,
-        bed,
         mill,
         saltpetre: r.item_key("trenchline:saltpetre"),
         gunpowder: r.item_key("minecraft:gunpowder"),

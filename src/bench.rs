@@ -347,7 +347,7 @@ pub fn register(r: &mut dyn Registrar) {
 }
 
 /// Whether the player stands at such a bench and may use it.
-fn at_bench(host: &dyn ServerHost, player: PlayerRef, pos: [i32; 3], kind: u8) -> bool {
+pub fn at_bench(host: &dyn ServerHost, player: PlayerRef, pos: [i32; 3], kind: u8) -> bool {
     let entity = player.entity();
     let alive = LivingRef::new(entity).health(host).is_some_and(|h| h > 0.0);
     if !alive || player.is_spectator(host) == Some(true) {
@@ -407,7 +407,7 @@ pub fn give(host: &mut dyn ServerHost, player: PlayerRef, item: ItemKey, count: 
     }
 }
 
-fn sound(host: &mut dyn ServerHost, player: PlayerRef, name: &str) {
+pub fn sound(host: &mut dyn ServerHost, player: PlayerRef, name: &str) {
     if let (Some(level), Some(at)) = (player.level(host), player.entity().eye_position(host)) {
         level.play_sound_except(host, name, at, SoundSource::Blocks, 0.7, 1.0, None);
     }

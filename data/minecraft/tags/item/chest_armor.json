@@ -85,6 +85,18 @@
     "trenchline:ww2_japan_tank_crew_tunic",
     "trenchline:ww2_japan_medic_tunic",
     "trenchline:ww2_japan_winter_tunic",
-    "trenchline:ww2_japan_commando_tunic"
+    "trenchline:ww2_japan_commando_tunic",
+    "trenchline:uniform_field_tunic",
+    "trenchline:uniform_greatpack_tunic",
+    "trenchline:uniform_battle_blouse",
+    "trenchline:uniform_combat_jacket",
+    "trenchline:uniform_officer_tunic",
+    "trenchline:uniform_general_tunic",
+    "trenchline:uniform_jump_smock",
+    "trenchline:uniform_commando_smock",
+    "trenchline:uniform_tank_jacket",
+    "trenchline:uniform_medic_tunic",
+    "trenchline:uniform_greatcoat",
+    "trenchline:uniform_desert_jacket"
   ]
 }

@@ -21,7 +21,7 @@ use mod_api::{
 use crate::engine::ballistics::V3;
 use crate::engine::wind;
 use crate::tunes::TUNES;
-use crate::{ID, client, items, powder, spotting, thrown};
+use crate::{ID, client, flags, items, powder, spotting, thrown};
 
 type Pos = [i32; 3];
 
@@ -135,6 +135,8 @@ const SLOTS: [(EquipmentSlot, &str); 4] = [
 struct Keys {
     /// What a hand works, whatever is in it.
     used: Vec<BlockKey>,
+    /// In the order of `RACKS`.
+    racks: Vec<BlockKey>,
     lamp: BlockKey,
     siren: BlockKey,
     bell: BlockKey,
@@ -191,6 +193,7 @@ pub fn is_used(block: BlockKey) -> bool {
     KEYS.get().is_some_and(|k| k.used.contains(&block))
         || spotting::is_radar(block)
         || powder::is_works(block)
+        || flags::is_placed(block)
 }
 
 /// A click on what a hand works. The player's own game would first use the item instead: it would
@@ -199,10 +202,11 @@ pub fn clicked(host: HostSide, event: &mut RightClickBlockEvent<'_>) -> Flow {
     let click = event.click;
     let host = match host {
         HostSide::Server(host) => {
+            flags::clicked(click.player, &click.hit);
             let block = host.player(click.player).and_then(|p| p.level(host));
             if block
                 .and_then(|l| l.block(host, click.pos))
-                .is_some_and(|b| is_switch(b) || powder::chooses(b, click.stack))
+                .is_some_and(|b| always(b, click.stack))
             {
                 // Sneaking puts a lamp out, whatever is in the hand.
                 *event.use_block = TriState::True;
@@ -216,11 +220,12 @@ pub fn clicked(host: HostSide, event: &mut RightClickBlockEvent<'_>) -> Flow {
     };
     let block = player.level(host).and_then(|l| l.block(host, click.pos));
     let sneaks = player.entity().is_shift_key_down(host) == Some(true);
-    if block
-        .is_some_and(|b| is_used(b) && (is_switch(b) || !sneaks || powder::chooses(b, click.stack)))
-    {
+    if block.is_some_and(|b| is_used(b) && (!sneaks || always(b, click.stack))) {
         if KEYS.get().map(|k| k.phone) == block {
             client::radio::ask_open(true);
+        }
+        if block.is_some_and(flags::is_placed) {
+            client::flags::ask_placed(click.pos);
         }
         if block.is_some_and(spotting::is_radar) {
             client::plot::ask_open(true);
@@ -230,6 +235,14 @@ pub fn clicked(host: HostSide, event: &mut RightClickBlockEvent<'_>) -> Flow {
         return Flow::Cancel;
     }
     Flow::Continue
+}
+
+/// Whether a click works this block even for one who sneaks. With a gun in hand one often crouches,
+/// and has no other use for the click.
+fn always(block: BlockKey, stack: Option<&ItemStack>) -> bool {
+    is_switch(block)
+        || powder::chooses(block, stack)
+        || is_used(block) && stack.is_some_and(|s| items::gun(s).is_some())
 }
 
 fn is_switch(block: BlockKey) -> bool {
@@ -368,10 +381,65 @@ fn nearest(rack: &Rack, turned: f32, at: V3) -> Vec<usize> {
     all
 }
 
+/// What a click on a rack does.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Deed {
+    Take(usize),
+    Swap(usize),
+    Put(usize),
+}
+
+/// What a click does, by the spots from the nearest: `full` says which hold something, and `fits`
+/// whether what is in the hand may lie there. Without that, one can only take something.
+fn deed(near: &[usize], full: &[bool], fits: bool) -> Option<Deed> {
+    if fits {
+        let spot = *near.first()?;
+        return Some(if full[spot] {
+            Deed::Swap(spot)
+        } else {
+            Deed::Put(spot)
+        });
+    }
+    near.iter().copied().find(|i| full[*i]).map(Deed::Take)
+}
+
+/// A rack that is looked at: what a click there would do, and what lies there.
+pub struct Looked {
+    pub pos: Pos,
+    pub deed: Deed,
+    pub stack: Option<ItemStack>,
+}
+
+/// What a click on the rack at `pos` would do, with this in the hand.
+pub fn looked(
+    host: &dyn Host,
+    level: LevelRef,
+    pos: Pos,
+    point: V3,
+    hand: Option<&ItemStack>,
+) -> Option<Looked> {
+    let block = level.block(host, pos)?;
+    let n = KEYS.get()?.racks.iter().position(|b| *b == block)?;
+    let rack = &RACKS[n];
+    let all = held(
+        host,
+        &host.block_entity(level, pos)?.data(host)?,
+        rack.spots.len(),
+    );
+    let at = std::array::from_fn(|i| point[i] - f64::from(pos[i]));
+    let near = nearest(rack, turned(host, level, pos), at);
+    let full: Vec<bool> = all.iter().map(Option::is_some).collect();
+    let fits = hand.is_some_and(|s| rack.takes.takes(host, s));
+    let deed = deed(&near, &full, fits)?;
+    let (Deed::Take(spot) | Deed::Swap(spot) | Deed::Put(spot)) = deed;
+    let stack = all.into_iter().nth(spot).flatten();
+    Some(Looked { pos, deed, stack })
+}
+
 struct Stands(&'static Rack);
 
 impl Stands {
-    /// Puts the hand's stack on the rack, or takes something off with an empty hand.
+    /// Puts the hand's stack on the rack, takes off what was clicked, or changes one for the other.
     fn click(
         &self,
         host: &mut dyn ServerHost,
@@ -390,52 +458,60 @@ impl Stands {
         if player.may_build(host) == Some(false) {
             return Some(InteractionResult::Fail);
         }
-        let Some(stack) = stack else {
-            let spot = order.into_iter().find(|i| all[*i].is_some())?;
-            let taken = all[spot].take()?;
-            let data = holding(host, &all);
-            let done = host.transaction(|host, _| {
-                let left = entity.merge_data(host, data).is_ok();
-                let given = left && living.set_hand_item(host, hand, Some(taken)).is_ok();
-                given.then_some(()).ok_or(())
-            });
-            sound(host, level, "minecraft:item.armor.equip_leather", pos, 0.8);
-            let done = done.is_ok();
-            return Some(if done {
-                InteractionResult::Success
-            } else {
-                InteractionResult::Fail
-            });
-        };
         let takes = self.0.takes;
-        if !takes.takes(host, &stack) {
-            tell(host, player, message(takes.refuses(), Vec::new()));
-            return Some(InteractionResult::Fail);
-        }
-        let Some(spot) = order.into_iter().find(|i| all[*i].is_none()) else {
-            tell(host, player, message("rack_full", Vec::new()));
+        let fits = stack.as_ref().is_some_and(|s| takes.takes(host, s));
+        let full: Vec<bool> = all.iter().map(Option::is_some).collect();
+        let Some(deed) = deed(&order, &full, fits) else {
+            if stack.is_some() {
+                tell(host, player, message(takes.refuses(), Vec::new()));
+            }
             return Some(InteractionResult::Fail);
         };
-        // A shelf takes the whole stack, the others one.
-        let mut put = stack.clone();
-        let left = if takes == Takes::Anything {
-            None
-        } else {
-            put.set_count(1).ok()?;
-            stack.shrink(1)
-        };
-        all[spot] = Some(put);
-        let data = holding(host, &all);
+        let (Deed::Take(spot) | Deed::Swap(spot) | Deed::Put(spot)) = deed;
+        let taken = all[spot].take();
         let keeps = player.is_creative(host) == Some(true);
+        // What the hand holds afterwards, and what goes in the pack.
+        let (after, pack) = match (deed, stack) {
+            (Deed::Take(_), None) => (taken, None),
+            (Deed::Take(_), Some(stack)) => (Some(stack), taken),
+            (_, Some(stack)) => {
+                // A shelf takes the whole stack, the others one.
+                let mut put = stack.clone();
+                let left = if takes == Takes::Anything {
+                    None
+                } else {
+                    put.set_count(1).ok()?;
+                    stack.clone().shrink(1)
+                };
+                all[spot] = Some(put);
+                match (taken, left) {
+                    (None, _) if keeps => (Some(stack), None),
+                    (None, left) => (left, None),
+                    (taken, None) => (taken, None),
+                    (taken, left) => (left, taken),
+                }
+            }
+            (_, None) => return None,
+        };
+        let data = holding(host, &all);
         let done = host.transaction(|host, _| {
             let lies = entity.merge_data(host, data).is_ok();
-            let gone = lies && (keeps || living.set_hand_item(host, hand, left).is_ok());
-            gone.then_some(()).ok_or(())
+            let given = lies && living.set_hand_item(host, hand, after).is_ok();
+            given.then_some(()).ok_or(())
         });
         if done.is_err() {
             return Some(InteractionResult::Fail);
         }
-        sound(host, level, "minecraft:item.armor.equip_generic", pos, 0.8);
+        if let Some(pack) = pack {
+            // What does not fit in the pack falls at the player's feet.
+            let _ = player.give_stack(host, pack);
+        }
+        let name = if matches!(deed, Deed::Take(_)) {
+            "minecraft:item.armor.equip_leather"
+        } else {
+            "minecraft:item.armor.equip_generic"
+        };
+        sound(host, level, name, pos, 0.8);
         Some(InteractionResult::Success)
     }
 }
@@ -1278,8 +1354,10 @@ pub fn register(r: &mut dyn Registrar) {
     r.block_part(set, RadioSet);
     r.block_entity_part_on_block(set, RadioSet);
     used.extend([lamp, siren, bell, phone, set]);
+    let racks = ids.map(|id| r.block_key(&ours(id))).to_vec();
     let _ = KEYS.set(Keys {
         used,
+        racks,
         lamp,
         siren,
         bell,
@@ -1295,6 +1373,17 @@ pub fn register(r: &mut dyn Registrar) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_click_takes_puts_or_swaps_what_it_points_at() {
+        let near = [1, 0, 2];
+        let some = [true, false, true];
+        // Aimed at an empty place: a gun goes there, but anything else takes the nearest gun.
+        assert_eq!(deed(&near, &some, true), Some(Deed::Put(1)));
+        assert_eq!(deed(&near, &some, false), Some(Deed::Take(0)));
+        assert_eq!(deed(&near, &[true; 3], true), Some(Deed::Swap(1)));
+        assert_eq!(deed(&near, &[false; 3], false), None);
+    }
 
     #[test]
     fn a_click_finds_the_spot_whichever_way_the_rack_looks() {

@@ -1,18 +1,78 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,hangs=high": {
       "model": "trenchline:block/camo_net"
     },
-    "facing=east": {
+    "facing=north,hangs=low": {
+      "model": "trenchline:block/camo_net_low"
+    },
+    "facing=north,hangs=wall": {
+      "model": "trenchline:block/camo_net_wall"
+    },
+    "facing=north,hangs=pillar": {
+      "model": "trenchline:block/camo_net_pillar"
+    },
+    "facing=north,hangs=post": {
+      "model": "trenchline:block/camo_net_post"
+    },
+    "facing=east,hangs=high": {
       "model": "trenchline:block/camo_net",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,hangs=low": {
+      "model": "trenchline:block/camo_net_low",
+      "y": 90
+    },
+    "facing=east,hangs=wall": {
+      "model": "trenchline:block/camo_net_wall",
+      "y": 90
+    },
+    "facing=east,hangs=pillar": {
+      "model": "trenchline:block/camo_net_pillar",
+      "y": 90
+    },
+    "facing=east,hangs=post": {
+      "model": "trenchline:block/camo_net_post",
+      "y": 90
+    },
+    "facing=south,hangs=high": {
       "model": "trenchline:block/camo_net",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,hangs=low": {
+      "model": "trenchline:block/camo_net_low",
+      "y": 180
+    },
+    "facing=south,hangs=wall": {
+      "model": "trenchline:block/camo_net_wall",
+      "y": 180
+    },
+    "facing=south,hangs=pillar": {
+      "model": "trenchline:block/camo_net_pillar",
+      "y": 180
+    },
+    "facing=south,hangs=post": {
+      "model": "trenchline:block/camo_net_post",
+      "y": 180
+    },
+    "facing=west,hangs=high": {
       "model": "trenchline:block/camo_net",
+      "y": 270
+    },
+    "facing=west,hangs=low": {
+      "model": "trenchline:block/camo_net_low",
+      "y": 270
+    },
+    "facing=west,hangs=wall": {
+      "model": "trenchline:block/camo_net_wall",
+      "y": 270
+    },
+    "facing=west,hangs=pillar": {
+      "model": "trenchline:block/camo_net_pillar",
+      "y": 270
+    },
+    "facing=west,hangs=post": {
+      "model": "trenchline:block/camo_net_post",
       "y": 270
     }
   }

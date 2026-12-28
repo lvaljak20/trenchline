@@ -4,8 +4,9 @@ use std::sync::OnceLock;
 
 use mod_api::{IPayloadContext, PayloadCodec, PayloadId, Registrar, ToClient, ToServer};
 
+use crate::flags::Saved;
 use crate::spotting::Ask;
-use crate::{bench, client, kit, radio, server, spotting, thrown};
+use crate::{bench, client, flags, kit, radio, server, spotting, thrown, uniform};
 
 /// The gun in `slot` was taken in hand, so its draw time starts.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -86,6 +87,71 @@ pub struct Craft {
     /// Its place in the recipes.
     pub recipe: u16,
     pub times: u8,
+}
+
+/// What a player painted: on the flag in the hand, or on one that stands somewhere.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Paint {
+    pub at: Option<BlockAt>,
+    /// The hotbar slot of the flag in the hand.
+    pub slot: u8,
+    pub upright: bool,
+    pub big: bool,
+    /// As `engine::design` packs it.
+    pub packed: Vec<u8>,
+}
+
+/// A flag's picture, as `engine::design` packs it.
+#[derive(Debug, Clone, PartialEq, PayloadCodec)]
+pub struct Picture {
+    pub upright: bool,
+    pub packed: Vec<u8>,
+}
+
+impl Picture {
+    pub fn of(saved: &Saved) -> Self {
+        Self {
+            upright: saved.upright,
+            packed: saved.packed.clone(),
+        }
+    }
+
+    pub fn saved(&self) -> Saved {
+        Saved {
+            upright: self.upright,
+            big: false,
+            packed: self.packed.clone(),
+        }
+    }
+}
+
+/// Make a uniform at the Weapon Station.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Sew {
+    pub at: BlockAt,
+    /// As in `engine::sewing::Order`.
+    pub cuts: Vec<u8>,
+    pub colours: Vec<u8>,
+    /// For the sleeves.
+    pub badge: Option<Picture>,
+}
+
+/// A piece of clothing on a player.
+#[derive(Debug, Clone, PartialEq, PayloadCodec)]
+pub struct Worn {
+    /// Its place in `CLOTHES`, or -1.
+    pub piece: i32,
+    pub tint: i32,
+}
+
+/// What another player wears. Their game alone is told of it.
+#[derive(Debug, Clone, PartialEq, PayloadCodec)]
+pub struct Dress {
+    /// The player's number in this level.
+    pub who: i32,
+    /// On chest, legs and feet.
+    pub worn: Vec<Worn>,
+    pub badge: Option<Picture>,
 }
 
 /// Put an attachment on the gun in hand, or take it off, at the Attachment Bench.
@@ -319,6 +385,29 @@ pub struct Lies {
     pub hurt: bool,
 }
 
+/// A player sits at a gun on the ground, or got up.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Sits {
+    /// The player's number in this level.
+    pub who: i32,
+    pub on: bool,
+    pub at: BlockAt,
+}
+
+/// How the player holds a pistol: 0 has none in hand, 1 holds one, 2 looks over its sights. The
+/// others' games are not told what is in a hand.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Aim {
+    pub hold: u8,
+}
+
+/// Another player does.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Aims {
+    pub who: i32,
+    pub hold: u8,
+}
+
 /// A bullet's way, for those it passes and those who see its trace.
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct Streak {
@@ -345,6 +434,9 @@ pub struct Channels {
     /// A rifle grenade, from the cup on the rifle in hand.
     pub lob: ToServer<Fire>,
     pub craft: ToServer<Craft>,
+    pub paint: ToServer<Paint>,
+    pub sew: ToServer<Sew>,
+    pub dress: ToClient<Dress>,
     pub fit: ToServer<Fit>,
     pub work_gun: ToServer<WorkGun>,
     pub lay: ToServer<Lay>,
@@ -358,6 +450,9 @@ pub struct Channels {
     pub swap: ToServer<Swap>,
     pub lie: ToServer<Lie>,
     pub leave: ToServer<Leave>,
+    pub aim: ToServer<Aim>,
+    pub aims: ToClient<Aims>,
+    pub sits: ToClient<Sits>,
     pub streak: ToClient<Streak>,
     pub lies: ToClient<Lies>,
     pub crew: ToClient<Crew>,
@@ -387,7 +482,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("15");
+    let mut v = payloads.registrar("18");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -417,6 +512,16 @@ pub fn register(r: &mut dyn Registrar) {
     });
     let fit = v.play_to_server_typed::<Fit>(id("fit"), |m, cx| {
         on_server(cx, |host, player| bench::fit(host, player, &m))
+    });
+    let paint = v.play_to_server_typed::<Paint>(id("paint"), |m, cx| {
+        on_server(cx, |_, player| flags::asked(player, m))
+    });
+    let sew = v.play_to_server_typed::<Sew>(id("sew"), |m, cx| {
+        on_server(cx, |_, player| uniform::asked(player, m))
+    });
+    let dress = v.play_to_client_typed::<Dress>(id("dress"), |m, _| {
+        client::worn::on_dress(&m);
+        Ok(())
     });
     let work_gun = v.play_to_server_typed::<WorkGun>(id("work_gun"), |m, cx| {
         on_server(cx, |_, player| spotting::asked(player, Ask::Work(m)))
@@ -454,6 +559,17 @@ pub fn register(r: &mut dyn Registrar) {
     });
     let leave = v.play_to_server_typed::<Leave>(id("leave"), |m, cx| {
         on_server(cx, |_, player| bench::left(player, m.at.into()))
+    });
+    let aim = v.play_to_server_typed::<Aim>(id("aim"), |m, cx| {
+        on_server(cx, |host, player| server::aims(host, player, m.hold))
+    });
+    let aims = v.play_to_client_typed::<Aims>(id("aims"), |m, _| {
+        client::body::on_aims(&m);
+        Ok(())
+    });
+    let sits = v.play_to_client_typed::<Sits>(id("sits"), |m, _| {
+        client::body::on_sits(&m);
+        Ok(())
     });
     let streak = v.play_to_client_typed::<Streak>(id("streak"), |m, _| {
         client::shots::on_streak(m);
@@ -498,6 +614,9 @@ pub fn register(r: &mut dyn Registrar) {
         lob,
         craft,
         fit,
+        paint,
+        sew,
+        dress,
         work_gun,
         lay,
         mark,
@@ -510,6 +629,9 @@ pub fn register(r: &mut dyn Registrar) {
         swap,
         lie,
         leave,
+        aim,
+        aims,
+        sits,
         streak,
         lies,
         crew,

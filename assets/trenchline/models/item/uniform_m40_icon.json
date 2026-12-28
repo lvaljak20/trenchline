@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "trenchline:item/uniform_m40_icon_cloth",
+    "layer1": "trenchline:item/uniform_m40_icon"
+  }
+}

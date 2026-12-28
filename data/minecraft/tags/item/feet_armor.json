@@ -11,6 +11,10 @@
     "trenchline:ww2_britain_boots",
     "trenchline:ww2_france_boots",
     "trenchline:ww2_united_states_boots",
-    "trenchline:ww2_japan_boots"
+    "trenchline:ww2_japan_boots",
+    "trenchline:uniform_puttee_boots",
+    "trenchline:uniform_gaiter_boots",
+    "trenchline:uniform_jackboots",
+    "trenchline:uniform_riding_boots"
   ]
 }

@@ -1,0 +1,15 @@
+{
+  "layers": {
+    "humanoid_leggings": [
+      {
+        "texture": "trenchline:uniform_trousers_cloth",
+        "dyeable": {
+          "color_when_undyed": -5795743
+        }
+      },
+      {
+        "texture": "trenchline:uniform_trousers"
+      }
+    ]
+  }
+}

@@ -58,6 +58,12 @@ SHAPES = {
     "shooting_target": [[0.06, 0, 0.42, 0.94, 1, 0.66]],
     "helmet_on_a_stick": [[0.2, 0.3, 0.18, 0.8, 0.85, 0.82]],
 } | {n: [[0, 0.85, 0, 1, 1, 1]] for n in NETS}
+# How a net hangs: under what is above it, on what is below it, or down the side of a block, a wall or a post.
+HANGS = {"high": 0, "low": 0, "wall": 0, "pillar": 4, "post": 6}
+THIN = {"north": [0, 0, 0.9, 1, 1, 1], "south": [0, 0, 0, 1, 1, 0.1], "west": [0.9, 0, 0, 1, 1, 1], "east": [0, 0, 0, 0.1, 1, 1]}
+NET_SHAPES = {f"{d},{h}": [THIN[d]] for d in THIN for h in ("wall", "pillar", "post")} | {f"{d},low": [[0, 0, 0, 1, 0.12, 1]] for d in THIN}
+# States of their own, and shapes by state.
+OWN = {n: {"state_properties": {"hangs": {"type": "enum", "values": list(HANGS)}}, "default_state": {"hangs": "high"}, "shapes": {"properties": ["facing", "hangs"], "values": NET_SHAPES, "default": [[0, 0.85, 0, 1, 1, 1]]}} for n in NETS}
 WALKED_INTO = tuple(NETS)
 
 NOTES = {
@@ -126,6 +132,20 @@ def net(colours, seed):
     return a
 
 
+def falling(snow):
+    """Rain or snow as it comes down past a block, four blocks high."""
+    r, a = np.random.default_rng(41 + snow), np.zeros((256, 64, 4))
+    for _ in range(90 if snow else 46):
+        x, y, light = r.integers(0, 63), r.integers(0, 256), r.uniform(0.85, 1.1)
+        if snow:
+            n = r.integers(1, 3)
+            a[(y + np.arange(n)[:, None]) % 256, x + np.arange(n)] = (*np.minimum(np.array((236, 242, 250)) * light, 255), 235)
+        else:
+            long = r.integers(8, 26)
+            a[(y + np.arange(long)) % 256, x] = (*(np.array((72, 98, 200)) * light), 190)
+    return a
+
+
 def rings():
     """The target's face: white, black, blue, red and a gold middle."""
     a = np.zeros((32, 32, 3))
@@ -180,7 +200,7 @@ def textures(grain):
         "bare_steel": grain("steel", steel, 0.06), "brass": grain("brass", (206, 164, 78), 0.07), "lamp_glass": glass, "lens": lens,
         "lens_off": lens * (0.5, 0.54, 0.6), "light_beam": beam, "target_face": rings(), "war_map": war_map(), "coil": coil,
         "canvas": canvas, "canopy_cloth": grain("silk", (226, 222, 206), 0.03), "blanket": blanket, "pillow": grain("pillow", (206, 198, 176), 0.04), "red_paint": grain("red", (156, 48, 40), 0.07),
-    } | {n: net(tones, i) for i, (n, (_, tones)) in enumerate(NETS.items())}
+    } | {"rain": falling(False), "snow": falling(True)} | {n: net(tones, i) for i, (n, (_, tones)) in enumerate(NETS.items())}
 
 
 def models(box, thing, tex):
@@ -256,7 +276,14 @@ def models(box, thing, tex):
     m["shooting_target"] = thing([board, box(2, 0, 9, 3.4, 16, 10.4), box(12.6, 0, 9, 14, 16, 10.4)], wood | tex(face="target_face", straw="sandbag"))
     for n in NETS:
         sheet = lambda y, uv: box(0, y, 0, 16, y, 16, "net", None, "up down") | {"faces": {f: {"texture": "#net", "uv": uv} for f in ("up", "down")}}
-        m[n] = thing([sheet(15.4, [0, 0, 16, 16]), sheet(14.3, [16, 16, 0, 0])], tex(net=n, particle=n), ambientocclusion=False)
+        curtain = lambda z, uv: box(0, 0, z, 16, 16, z, "net", None, "north south") | {"faces": {f: {"texture": "#net", "uv": uv} for f in ("north", "south")}}
+        look = tex(net=n, particle=n)
+        m[n] = thing([sheet(15.4, [0, 0, 16, 16]), sheet(14.3, [16, 16, 0, 0])], look, ambientocclusion=False)
+        # On a post the second layer sags below its top; on the ground it is hidden.
+        m[f"{n}_low"] = thing([sheet(0.4, [0, 0, 16, 16]), sheet(-0.8, [16, 16, 0, 0])], look, ambientocclusion=False)
+        for how in ("wall", "pillar", "post"):
+            z = 15.7 + HANGS[how]
+            m[f"{n}_{how}"] = thing([curtain(z, [0, 0, 16, 16]), curtain(z - 1.1, [16, 0, 0, 16])], look, ambientocclusion=False)
     return m
 
 
@@ -278,6 +305,9 @@ def states(one, facing):
     plain = ("bunker_concrete", "dragons_tooth", "concertina_wire", "low_wire", "map_table")
     s = {n: {"variants": {"": one(n)}} if n in plain else facing(n) for n in BLOCKS}
     s["firestep"] = stairs()
+    turn = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}}
+    for n in NETS:
+        s[n] = {"variants": {f"facing={d},hangs={h}": one(n if h == "high" else f"{n}_{h}", **y) for d, y in turn.items() for h in HANGS}}
     s["trench_lantern"] = {"variants": {"hanging=false": one("trench_lantern"), "hanging=true": one("trench_lantern_hanging")}}
     # A bed's head lies the way it faces.
     s["field_bed"] = {"variants": {f"facing={d},part={p}": one(f"field_bed_{p}", **({"y": y} if y else {})) for d, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for p in ("head", "foot")}}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_dye",
+  "dye": "#minecraft:dyes",
+  "group": "dyed_uniform",
+  "target": "trenchline:uniform_goggle_cap",
+  "result": {
+    "id": "trenchline:uniform_goggle_cap"
+  }
+}

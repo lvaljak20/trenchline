@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_dye",
+  "dye": "#minecraft:dyes",
+  "group": "dyed_uniform",
+  "target": "trenchline:uniform_adrian",
+  "result": {
+    "id": "trenchline:uniform_adrian"
+  }
+}

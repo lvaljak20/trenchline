@@ -1,0 +1,15 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "trenchline:uniform_medic_tunic_cloth",
+        "dyeable": {
+          "color_when_undyed": -5795743
+        }
+      },
+      {
+        "texture": "trenchline:uniform_medic_tunic"
+      }
+    ]
+  }
+}

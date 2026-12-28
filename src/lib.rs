@@ -10,43 +10,51 @@ mod bench;
 mod client;
 mod config;
 mod craters;
+mod cuts;
+mod designs;
 mod downed;
 mod engine;
 mod field;
+mod flags;
 mod grenades;
 mod items;
 mod kit;
 mod models;
 mod mounted;
 mod net;
+mod nets;
 mod pieces;
 mod pigeon;
 mod powder;
 mod radio;
 mod recipes;
 mod rockets;
+mod roofs;
 mod server;
 mod skis;
 mod spotting;
 mod thrown;
 mod traps;
 mod tunes;
+mod uniform;
 mod weapons;
 mod weather;
 
 use mod_api::{
-    self, AttackEntityEvent, BakeModelLoaderEvent, CalculatePlayerTurnEvent, CameraPoseEvent,
-    ClientHost, ClientTickPostEvent, ComputeFovEvent, ConfigLoadingEvent, ConfigReloadingEvent,
-    EntityInteractEvent, Flow, GuiLayerPreEvent, GuiRenderPostEvent, Hand, Hooks, HostSide,
-    InteractionAttempt, InteractionKey, InteractionKeyMappingTriggeredEvent, InteractionResult,
-    ItemTooltipEvent, LevelTickPostEvent, LivingDeathEvent, LivingDropsEvent,
-    LivingVisibilityEvent, MovementInputEvent, NightVisionScaleEvent, PlayerLoggedOutEvent,
-    PlayerRespawnedEvent, PlayerTickPreEvent, RegisterConfigsEvent, RegisterEntityLayersEvent,
-    RegisterModelLoadersEvent, Registrar, RegistrationContext, RenderFramePreEvent,
-    RenderHandEvent, RenderLevelStage, RenderLevelStageEvent, ScreenKeyPressedPreEvent,
-    ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
+    self, AttackEntityEvent, BakeModelLoaderEvent, BlockFormEvent, BlockPos,
+    CalculatePlayerTurnEvent, CameraPoseEvent, ClientHost, ClientTickPostEvent, ComputeFovEvent,
+    ConfigLoadingEvent, ConfigReloadingEvent, EntityInteractEvent, Flow, GuiLayerPreEvent,
+    GuiRenderPostEvent, Hand, Hooks, HostSide, InteractionAttempt, InteractionKey,
+    InteractionKeyMappingTriggeredEvent, InteractionResult, ItemTooltipEvent, LevelHost,
+    LevelTickPostEvent, LivingDeathEvent, LivingDropsEvent, LivingVisibilityEvent,
+    MovementInputEvent, NightVisionScaleEvent, PlayerLoggedOutEvent, PlayerRespawnedEvent,
+    PlayerTickPreEvent, RegisterConfigsEvent, RegisterEntityLayersEvent, RegisterModelLoadersEvent,
+    RegisterRenderPipelinesEvent, Registrar, RegistrationContext, RenderFramePreEvent,
+    RenderHandEvent, RenderLevelStage, RenderLevelStageEvent, RenderWeatherEvent,
+    ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
     ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ScreenWidgetClickEvent, ScreenWidgetsEvent,
     ServerHost, ServerStoppingEvent, ServerTickEvent, ServerTickPhase, SetPlayerPoseEvent,
+    TickWeatherEffectsEvent,
 };
 
 pub const ID: &str = "trenchline";
@@ -63,6 +71,8 @@ impl Hooks for Mod {
         thrown::register(r);
         craters::register(r);
         field::register(r);
+        flags::register(r);
+        uniform::register(r);
         pigeon::register(r);
         artillery::register(r);
         rockets::register(r);
@@ -71,6 +81,8 @@ impl Hooks for Mod {
         traps::register(r);
         kit::register(r);
         base::register(r);
+        nets::register(r);
+        roofs::register(r);
         radio::register(r);
         bench::register(r);
         powder::register(r);
@@ -85,6 +97,8 @@ impl Hooks for Mod {
             server::tick(host);
             thrown::tick(host);
             craters::tick(host);
+            flags::tick(host);
+            uniform::tick(host);
             pigeon::tick(host);
             spotting::tick(host);
             artillery::tick(host);
@@ -105,6 +119,8 @@ impl Hooks for Mod {
     fn player_logged_out(&self, _: &mut dyn ServerHost, event: &mut PlayerLoggedOutEvent<'_>) {
         server::logged_out(event.player);
         thrown::logged_out(event.player);
+        flags::logged_out(event.player);
+        uniform::logged_out(event.player);
         spotting::logged_out(event.player);
         skis::logged_out(event.player);
         traps::logged_out(event.player);
@@ -116,6 +132,8 @@ impl Hooks for Mod {
         server::stop();
         thrown::stop();
         craters::stop();
+        flags::stop();
+        uniform::stop();
         pigeon::stop();
         artillery::stop();
         rockets::stop();
@@ -135,6 +153,15 @@ impl Hooks for Mod {
             event.cancelled = true;
             return Flow::Cancel;
         }
+        Flow::Continue
+    }
+
+    fn block_drops(
+        &self,
+        level: &dyn mod_api::LevelHost,
+        event: &mut mod_api::BlockDropsEvent<'_>,
+    ) -> Flow {
+        flags::drops(level, event);
         Flow::Continue
     }
 
@@ -192,7 +219,8 @@ impl Hooks for Mod {
         client::prone::crawl(event);
     }
 
-    fn set_player_pose(&self, _: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>) {
+    fn set_player_pose(&self, host: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>) {
+        client::body::pose(host, event);
         client::ski::pose(event);
         client::prone::pose(event);
     }
@@ -291,6 +319,9 @@ impl Hooks for Mod {
     }
 
     fn render_level_stage(&self, host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
+        if event.stage == RenderLevelStage::AfterWeather {
+            client::rain::draw(host, event);
+        }
         if event.stage == RenderLevelStage::AfterLevel {
             client::shots::draw(host, event);
             client::guns::draw_path(host, event);
@@ -298,6 +329,33 @@ impl Hooks for Mod {
             client::plot::draw_marks(host, event);
             client::strikes::draw(host, event);
         }
+    }
+
+    fn register_render_pipelines(
+        &self,
+        _: &RegistrationContext,
+        event: &mut RegisterRenderPipelinesEvent<'_>,
+    ) {
+        client::rain::pipelines(event.pipelines);
+    }
+
+    fn tick_weather_effects(
+        &self,
+        host: &mut dyn ClientHost,
+        event: &mut TickWeatherEffectsEvent<'_>,
+    ) -> Flow {
+        client::rain::tick(host, event)
+    }
+
+    fn render_weather(&self, _: &mut dyn ClientHost, event: &mut RenderWeatherEvent<'_>) -> Flow {
+        client::rain::frame(event)
+    }
+
+    /// Snow does not settle under the mod's roofs.
+    fn block_form(&self, level: &dyn LevelHost, event: &mut BlockFormEvent) -> Flow {
+        let BlockPos { x, y, z, .. } = event.pos;
+        let over = roofs::over([x, y, z], |at| Some(level.block_state(at)?.block()));
+        if over { Flow::Cancel } else { Flow::Continue }
     }
 
     fn render_frame_pre(&self, host: &mut dyn ClientHost, _: &mut RenderFramePreEvent) {
@@ -381,6 +439,22 @@ impl Hooks for Mod {
         base::clicked(host, event)
     }
 
+    fn right_click_item(
+        &self,
+        host: HostSide,
+        event: &mut mod_api::RightClickItemEvent<'_>,
+    ) -> Flow {
+        let HostSide::Client(host) = host else {
+            return Flow::Continue;
+        };
+        if client::flags::used(host, event.click.stack, event.click.hand) {
+            *event.cancellation_result = InteractionResult::Success;
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
+        Flow::Continue
+    }
+
     fn compute_fov(&self, _: &dyn ClientHost, event: &mut ComputeFovEvent) {
         event.degrees /= client::current_zoom() as f32;
     }
@@ -410,7 +484,9 @@ impl Hooks for Mod {
 
     fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         if host.mod_screen() == Some(ID) {
-            if client::plot::is_open() {
+            if client::flags::is_open() {
+                client::flags::draw(host, event);
+            } else if client::plot::is_open() {
                 client::plot::draw(host, event);
             } else if client::radio::is_open() {
                 client::radio::draw(host, event);
@@ -422,11 +498,21 @@ impl Hooks for Mod {
         }
     }
 
+    fn screen_mouse_dragged_pre(
+        &self,
+        _: &dyn ClientHost,
+        event: &mut mod_api::ScreenMouseDraggedPreEvent<'_>,
+    ) -> Flow {
+        client::flags::drag(event.screen.mouse);
+        Flow::Continue
+    }
+
     fn screen_mouse_button_released_pre(
         &self,
         _: &dyn ClientHost,
         event: &mut ScreenMouseButtonReleasedPreEvent<'_>,
     ) -> Flow {
+        client::flags::let_go(event.screen.mouse);
         if client::kit::let_go() {
             event.cancelled = true;
             return Flow::Cancel;
@@ -446,7 +532,9 @@ impl Hooks for Mod {
             }
             return Flow::Continue;
         }
-        if client::plot::is_open() {
+        if client::flags::is_open() {
+            client::flags::click(event.screen.mouse, event.button);
+        } else if client::plot::is_open() {
             client::plot::click(event.screen.mouse, event.button);
         } else if client::radio::is_open() {
             client::radio::click(event.screen.mouse, event.button);
@@ -465,7 +553,9 @@ impl Hooks for Mod {
         if host.mod_screen() != Some(ID) {
             return Flow::Continue;
         }
-        if client::plot::is_open() {
+        if client::flags::is_open() {
+            client::flags::scroll(event.screen.mouse, event.scroll[1]);
+        } else if client::plot::is_open() {
             client::plot::scroll(event.scroll[1]);
         } else {
             client::bench::scroll(event.scroll[1]);
@@ -480,11 +570,16 @@ impl Hooks for Mod {
         host: &dyn ClientHost,
         event: &mut ScreenKeyPressedPreEvent<'_>,
     ) -> Flow {
-        if host.mod_screen() == Some(ID) && client::plot::key(host, event.key) {
+        let ours = host.mod_screen() == Some(ID);
+        if ours
+            && (client::flags::key(event.key, event.modifiers)
+                || client::plot::key(host, event.key))
+        {
             event.cancelled = true;
             return Flow::Cancel;
         }
         if host.mod_screen() == Some(ID) && client::bench::closes(host, event.key) {
+            client::flags::ask_close();
             client::plot::ask_close();
             client::bench::ask_close();
             client::radio::ask_close();

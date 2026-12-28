@@ -1,0 +1,15 @@
+{
+  "layers": {
+    "horse_body": [
+      {
+        "texture": "trenchline:uniform_horse_armor_cloth",
+        "dyeable": {
+          "color_when_undyed": -5795743
+        }
+      },
+      {
+        "texture": "trenchline:uniform_horse_armor"
+      }
+    ]
+  }
+}

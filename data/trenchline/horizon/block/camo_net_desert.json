@@ -8,6 +8,172 @@
     "occludes": false
   },
   "shapes": {
+    "properties": [
+      "facing",
+      "hangs"
+    ],
+    "values": {
+      "north,wall": [
+        [
+          0,
+          0,
+          0.9,
+          1,
+          1,
+          1
+        ]
+      ],
+      "north,pillar": [
+        [
+          0,
+          0,
+          0.9,
+          1,
+          1,
+          1
+        ]
+      ],
+      "north,post": [
+        [
+          0,
+          0,
+          0.9,
+          1,
+          1,
+          1
+        ]
+      ],
+      "south,wall": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0.1
+        ]
+      ],
+      "south,pillar": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0.1
+        ]
+      ],
+      "south,post": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0.1
+        ]
+      ],
+      "west,wall": [
+        [
+          0.9,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "west,pillar": [
+        [
+          0.9,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "west,post": [
+        [
+          0.9,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "east,wall": [
+        [
+          0,
+          0,
+          0,
+          0.1,
+          1,
+          1
+        ]
+      ],
+      "east,pillar": [
+        [
+          0,
+          0,
+          0,
+          0.1,
+          1,
+          1
+        ]
+      ],
+      "east,post": [
+        [
+          0,
+          0,
+          0,
+          0.1,
+          1,
+          1
+        ]
+      ],
+      "north,low": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.12,
+          1
+        ]
+      ],
+      "south,low": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.12,
+          1
+        ]
+      ],
+      "west,low": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.12,
+          1
+        ]
+      ],
+      "east,low": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.12,
+          1
+        ]
+      ]
+    },
     "default": [
       [
         0,
@@ -21,5 +187,20 @@
   },
   "collision_shapes": {
     "default": []
+  },
+  "state_properties": {
+    "hangs": {
+      "type": "enum",
+      "values": [
+        "high",
+        "low",
+        "wall",
+        "pillar",
+        "post"
+      ]
+    }
+  },
+  "default_state": {
+    "hangs": "high"
   }
 }

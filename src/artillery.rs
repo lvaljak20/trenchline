@@ -445,6 +445,19 @@ fn man(host: &mut dyn ServerHost, player: PlayerRef, pos: [i32; 3]) {
         return assist(host, player, level, pos);
     }
     send(host, player, true, pos, false);
+    say_sits(host, player, true, pos);
+}
+
+/// Everyone near sees the player at the gun.
+fn say_sits(host: &mut dyn ServerHost, player: PlayerRef, on: bool, pos: [i32; 3]) {
+    let (Some(ch), Some(level)) = (net::channels(), player.level(host)) else {
+        return;
+    };
+    let who = player.entity().id() as i32;
+    let at = pos.into();
+    for other in level.online_players(host).unwrap_or_default() {
+        let _ = ch.sits.send(host, other, &net::Sits { who, on, at });
+    }
 }
 
 /// Who comes second loads for the gunner.
@@ -747,8 +760,13 @@ fn tick_gunners(host: &mut dyn ServerHost, now: i64) {
         let Some((piece, mut saved)) = gun else {
             let_go(host, id, level, pos);
             send(host, player, false, pos, false);
+            say_sits(host, player, false, pos);
             continue;
         };
+        // For those who came near since.
+        if now % 40 == 0 {
+            say_sits(host, player, true, pos);
+        }
         let e = player.entity();
         let (Some([yaw, pitch]), Some(eye)) = (e.rotation(host), e.eye_position(host)) else {
             continue;

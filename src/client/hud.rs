@@ -127,6 +127,7 @@ pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     }
     super::blast::draw(draw);
     super::kit::draw(host, draw);
+    super::base::hud(host, draw);
     super::strikes::hud(host, draw);
     if super::prone::wounded() {
         let beat = 0.75 + 0.25 * (host.millis() as f64 / 280.0).sin();

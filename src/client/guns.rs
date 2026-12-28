@@ -725,6 +725,14 @@ const FLASH: f64 = 1.0;
 /// How high the radar's dish turns, as in tools/models/artillery.py, in blocks.
 const RADAR_HIGH: f32 = 1.7;
 
+/// Where the barrel of a gun in view is seen to point, and what gun it is.
+pub fn seen(host: &dyn ClientHost, pos: [i32; 3]) -> Option<(&'static Piece, [f64; 2])> {
+    let level = host.local_player()?.level(host)?;
+    let (piece, saved) = artillery::standing(host, level, pos)?;
+    let aim = state().shown.get(&pos).map(|s| s.aim);
+    Some((piece, aim.unwrap_or(saved.aim)))
+}
+
 /// Where the barrel is seen to point: it glides to where the server last said.
 /// Also how long ago, in ticks, word came of its last shot.
 fn glide(pos: [i32; 3], saved: &Saved, now: f64) -> ([f64; 2], f64) {

@@ -1,0 +1,15 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "trenchline:uniform_greatpack_tunic_cloth",
+        "dyeable": {
+          "color_when_undyed": -9272974
+        }
+      },
+      {
+        "texture": "trenchline:uniform_greatpack_tunic"
+      }
+    ]
+  }
+}

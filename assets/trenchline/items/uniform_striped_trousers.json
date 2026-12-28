@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "trenchline:item/uniform_striped_trousers",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -5795743
+      }
+    ]
+  }
+}

@@ -136,7 +136,7 @@ def austria_hungary():
     f, red, green = Cloth(WHITE), (204, 28, 44), (30, 112, 66)
     f.bars([red, WHITE, red])
     f.box(W / 2, 2 / 3, W, 1, green)
-    for x, own in ((0.45, True), (1.05, False)):
+    for x, own in ((W * 0.3, True), (W * 0.7, False)):
         y = 0.51
         f.poly(shield(x, y, 0.15), GOLD)
         f.poly(shield(x, y, 0.136), red)

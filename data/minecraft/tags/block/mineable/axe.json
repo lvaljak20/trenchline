@@ -9,6 +9,8 @@
     "trenchline:shell_crate",
     "trenchline:pigeon_loft",
     "trenchline:flagpole",
+    "trenchline:flag",
+    "trenchline:wall_flag",
     "trenchline:britain_flag",
     "trenchline:france_flag",
     "trenchline:russia_flag",

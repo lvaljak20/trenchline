@@ -1,0 +1,74 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "net": "trenchline:block/camo_net",
+    "particle": "trenchline:block/camo_net"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        19.7
+      ],
+      "to": [
+        16,
+        16,
+        19.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#net",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#net",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        18.599999999999998
+      ],
+      "to": [
+        16,
+        16,
+        18.599999999999998
+      ],
+      "faces": {
+        "north": {
+          "texture": "#net",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#net",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    }
+  ],
+  "ambientocclusion": false
+}

@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "trenchline:item/uniform_breeches",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -5795743
+      }
+    ]
+  }
+}

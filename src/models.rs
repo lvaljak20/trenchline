@@ -38,6 +38,9 @@ pub const PLACED: &str = "placed_";
 /// And for gear, as it is worn.
 pub const KIT: &str = "kit_";
 
+/// How the names begin of a model's parts that are dyed.
+pub const DYE: &str = "dye_";
+
 impl Model {
     /// Whether it is neither a gun nor a part of one.
     #[cfg(test)]
@@ -152,13 +155,17 @@ pub fn quads(config: &Tag) -> Vec<ModelLoaderQuad> {
     // A model unit is a pixel of the item's, about its middle.
     let place = |p: [f32; 3]| std::array::from_fn(|i| (p[i] + by[i]) / 16.0 + 0.5);
     parts
-        .flat_map(|p| p.faces.iter())
-        .map(|f| ModelLoaderQuad {
+        .flat_map(|p| {
+            // The game colours the cloth of what can be dyed.
+            let tint = if p.name.starts_with(DYE) { 0 } else { -1 };
+            p.faces.iter().map(move |f| (f, tint))
+        })
+        .map(|(f, tint)| ModelLoaderQuad {
             positions: f.corners.map(place),
             uvs: f.uv,
             texture: "materials".into(),
             cull: None,
-            tint_index: -1,
+            tint_index: tint,
             shade: false,
         })
         .collect()

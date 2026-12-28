@@ -48,6 +48,9 @@
     "trenchline:ww2_germany_ss_officer_trousers",
     "trenchline:ww2_japan_soldier_trousers",
     "trenchline:ww2_japan_officer_trousers",
-    "trenchline:ww2_japan_general_trousers"
+    "trenchline:ww2_japan_general_trousers",
+    "trenchline:uniform_trousers",
+    "trenchline:uniform_breeches",
+    "trenchline:uniform_striped_trousers"
   ]
 }

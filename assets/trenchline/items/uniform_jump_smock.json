@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "trenchline:item/uniform_jump_smock",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -8751797
+      }
+    ]
+  }
+}

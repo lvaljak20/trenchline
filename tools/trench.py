@@ -102,6 +102,28 @@ def textures():
 RED, WHITE, BLUE, GREEN, BLACK = (190, 36, 44), (238, 236, 228), (34, 56, 128), (38, 124, 66), (30, 30, 32)
 
 
+def held_flag(across, down):
+    """On its pole, which is upright in the middle. The cloth flies to +x, or hangs before the pole."""
+    wide = across > down
+    size, top = 0.9, 23.0
+    left = 8.6 if across > down else 8 - across * size / 2
+    face = lambda i: {k: {"uv": [2, 2, 3, 3], "texture": "#cloth", "tintindex": i} for k in ("north", "south")}
+    # Seen from the north, +x is to the left: there the picture's left edge is at the pole.
+    z = 8 if across > down else 7.1
+    cells = [{"from": [round(left + x * size, 3), round(top - (y + 1) * size, 3), z], "to": [round(left + (x + 1) * size, 3), round(top - y * size, 3), z + 0.01], "faces": face(y * across + x)} for y in range(down) for x in range(across)]
+    pole, gold = "pole", "gold"
+    poles = [box(7.4, -8, 7.4, 8.6, 23.6, 8.6, pole), box(7, 23.6, 7, 9, 25.6, 9, gold)]
+    if across < down:
+        poles.append(box(left - 0.5, top, 6.7, left + across * size + 0.5, top + 0.8, 7.5, pole))
+    turn = lambda r, t, s: {"rotation": r, "translation": t, "scale": [s] * 3}
+    display = {
+        "thirdperson_righthand": turn([75, -90, 0], [0, 3, 5], 0.9), "thirdperson_lefthand": turn([75, -90, 0], [0, 3, 5], 0.9),
+        "firstperson_righthand": turn([0, 40 if wide else 200, 0], [-1.5 if wide else 1, 2.2, -3], 0.42), "firstperson_lefthand": turn([0, 140 if wide else 160, 0], [-1.5 if wide else 1, 2.2, -3], 0.42),
+        "ground": turn([0, 0, 0], [0, 2, 0], 0.4), "fixed": turn([0, 180, 0], [-4, -4, 0], 0.6), "head": turn([0, 90, 0], [0, 12, 0], 1),
+    }
+    return {"gui_light": "front", "textures": {"particle": f"{MOD}:block/flagpole", "pole": f"{MOD}:block/flagpole", "gold": f"{MOD}:block/finial", "cloth": "minecraft:block/white_concrete"}, "elements": poles + cells, "display": display}
+
+
 def flag_icon(land):
     out = np.zeros((32, 32, 4), np.uint8)
     out[3:19, 7:31, :3], out[3:19, 7:31, 3] = np.array(picture(flags.draw(land)).resize((24, 16), Image.LANCZOS)), 255
@@ -138,8 +160,8 @@ def horse(land, material):
         for x in (0, 11):  # a collar on the neck
             fill(x, 51, 7, 3, c)
         fill(7, 51, 4, 3, c), fill(18, 51, 4, 3, c)
-        badge = np.array(picture(flags.draw(land)).resize((5, 3), Image.BOX))
-        for x in (5, 37):
+        badge = None if land == "plain" else np.array(picture(flags.draw(land)).resize((5, 3), Image.BOX))
+        for x in (5, 37) if badge is not None else ():
             a[56:59, x : x + 5, :3] = badge
     # Head: a bridle, and a plate or a mask over the face
     for x in (0, 13):
@@ -282,6 +304,8 @@ def models():
     rungs = [box(2, y, 13.6, 14, y + 1.4, 15) for y in (1.5, 5.5, 9.5, 13.5)]
     m["trench_ladder"] = thing([box(2, 0, 14, 3.8, 16, 16), box(12.2, 0, 14, 14, 16, 16), *rungs], wood)
     poles = tex(pole="flagpole", gold="finial", particle="flagpole")
+    # Painted flags are drawn by src/client/flags.rs.
+    m["flag"] = m["wall_flag"] = {"textures": tex(particle="flagpole"), "elements": []}
     m["flagpole"] = thing([box(7.25, 0, 7.25, 8.75, 16, 8.75, "pole")], poles)
     for land in FLAGS:
         m[f"{land}_flag"] = thing(flag_model(), poles | tex(hoist=f"flag_{land}", fly=f"flag_{land}_fly"))
@@ -296,7 +320,7 @@ def states():
     slab = lambda name, whole: {"variants": {"type=bottom": one(name), "type=top": one(f"{name}_top"), "type=double": one(whole)}}
     turned = lambda name, y, lock=True: one(name, **({"y": y} if y else {}), **({"uvlock": True} if lock else {}))
     s = {n: {"variants": {"": one(n)}} for n in ("sandbags", "trench_boards", "corrugated_iron", "ammo_crate", "shell_crate", "barbed_wire", "flagpole")}
-    s |= {n: facing(n) for n in ("knife_rest", "duckboards", "trench_ladder", *(f"{k}_flag" for k in FLAGS))}
+    s |= {n: facing(n) for n in ("knife_rest", "duckboards", "trench_ladder", "flag", "wall_flag", *(f"{k}_flag" for k in FLAGS))}
     s["pigeon_loft"] = {"variants": facing("pigeon_loft")["variants"] | {f"facing={d}": one("pigeon_loft") for d in ("up", "down")}}
     s["sandbag_slab"] = slab("sandbag_slab", "sandbags")
     s["corrugated_iron_slab"] = slab("corrugated_iron_slab", "corrugated_iron")
@@ -331,11 +355,15 @@ BLOCKS = {
     "shell_crate": ("Shell Crate", "barrel", 2.0, 4, WOOD),
     "pigeon_loft": ("Pigeon Loft", "barrel", 2.0, 4, WOOD),
     "flagpole": ("Flagpole", "smooth_stone", 1.0, 3, WOOD),
+    "flag": ("Flag", "white_glazed_terracotta", 0.6, 2, WOOD),
+    "wall_flag": ("Flag", "white_glazed_terracotta", 0.6, 2, WOOD),
 } | {f"{k}_flag": (f"{v} Flag", "white_glazed_terracotta", 0.6, 2, WOOD) for k, v in FLAGS.items()}
 SHAPES = {
     "knife_rest": [[0, 0, 0.125, 1, 0.9375, 0.875]],
     "duckboards": [[0, 0, 0, 1, 0.125, 1]],
     "flagpole": POLE,
+    "flag": POLE,
+    "wall_flag": [[0.08, 0.2, 0.86, 0.92, 1, 1]],
     "shell_crate": [[0, 0, 0, 1, 0.8, 1]],
 } | {f"{k}_flag": POLE for k in FLAGS}
 SHOWN = {n: n for n in BLOCKS} | {n: f"{n}_inventory" for n in ("sandbag_wall", "wire_fence", "wattle_fence")}
@@ -346,7 +374,7 @@ W = lambda c: f"minecraft:{c}_wool"
 KEYS = {
     "S": "minecraft:sand", "T": "minecraft:string", "P": "#minecraft:planks", "I": "minecraft:iron_ingot", "N": "minecraft:iron_nugget",
     "K": "minecraft:stick", "B": f"{MOD}:sandbags", "C": f"{MOD}:corrugated_iron", "H": "minecraft:chest", "Y": "#minecraft:wooden_slabs",
-    "G": "minecraft:hay_block", "r": W("red"), "y": W("yellow"), "w": W("white"), "b": W("blue"), "g": W("green"), "k": W("black"),
+    "G": "minecraft:hay_block", "r": W("red"), "y": W("yellow"), "w": W("white"), "b": W("blue"), "g": W("green"), "k": W("black"), "z": "#minecraft:wool",
 }
 RECIPES = {
     "sandbags": (["TST", "SSS", "TST"], 8),
@@ -365,21 +393,12 @@ RECIPES = {
     "shell_crate": (["IKI", "PHP", "PPP"], 1),
     "pigeon_loft": (["YYY", "PGP", "PPP"], 1),
     "flagpole": (["K", "K", "K"], 3),
-    "britain_flag": (["Krb", "Kwr"], 1),
-    "france_flag": (["Kbw", "K r"], 1),
-    "russia_flag": (["Kw", "Kb", "Kr"], 1),
-    "united_states_flag": (["Kbr", "Kwr"], 1),
-    "italy_flag": (["Kgw", "K r"], 1),
-    "germany_flag": (["Kk", "Kw", "Kr"], 1),
-    "austria_hungary_flag": (["Kr", "Kw", "Kg"], 1),
-    "soviet_union_flag": (["Kr ", "Kry"], 1),
-    "german_reich_flag": (["Krk", "Kwr"], 1),
-    "japan_flag": (["Kw", "Kr", "Kw"], 1),
-    "free_france_flag": (["Kbw", "Krr"], 1),
+    "flag": (["Kzz", "Kzz", "K  "], 1),
 }
 
 
-LOOT, NOTES = {}, {}
+LOOT = {"wall_flag": "flag"}
+NOTES = {"flag": "Use it in the air to paint it, or use one that stands. It goes on the ground, on a Flagpole or against a wall."}
 for more in MORE:
     BLOCKS |= more.BLOCKS
     SHAPES |= more.SHAPES
@@ -388,7 +407,7 @@ for more in MORE:
     LOOT |= more.LOOT
     NOTES |= more.NOTES
 SHOWN = {n: n for n in BLOCKS} | SHOWN | base.SHOWN | stations.SHOWN
-WALKED_INTO = {"knife_rest", *traps.BLOCKS, *base.WALKED_INTO}
+WALKED_INTO = {"knife_rest", "wall_flag", *traps.BLOCKS, *base.WALKED_INTO}
 
 
 def write(root, write_json, lang):
@@ -423,13 +442,28 @@ def write(root, write_json, lang):
             block["collision_shapes"] = {"default": []}
         if name in SHAPES or name in ("sandbags", "sandbag_slab"):
             block["properties"]["occludes"] = False
+        block |= base.OWN.get(name, {})
         write_json(data / f"horizon/block/{name}.json", block)
-        if name.endswith("_flag"):
+        if name.removesuffix("_flag") in FLAGS:
             Image.fromarray(flag_icon(name.removesuffix("_flag"))).save(assets / f"textures/item/{name}.png")
             flat(name, f"item/{name}"), item(name, f"item/{name}")
         elif name in FLAT:
             flat(name, f"block/{FLAT[name]}"), item(name, f"item/{name}")
-        elif name not in stations.NO_ITEM:
+        elif name == "flag":
+            # In a slot src/client/flags.rs draws the cloth beside the pole.
+            pole = flag_icon("france")
+            pole[3:19, 7:31] = 0
+            Image.fromarray(pole).save(assets / "textures/item/flag_pole.png")
+            flat("flag_pole", "item/flag_pole")
+            own = lambda n: {"type": "minecraft:model", "model": f"{MOD}:item/{n}"}
+            # In a hand it is a mosaic, a square for each colour that src/flags.rs writes on the item.
+            for n, (across, down) in {"flag_wide": (20, 10), "flag_tall": (10, 20)}.items():
+                write_json(assets / f"models/item/{n}.json", held_flag(across, down))
+            tints = [{"type": "minecraft:custom_model_data", "index": i, "default": 0xF9FFFE} for i in range(200)]
+            held = lambda n: own(n) | {"tints": tints}
+            in_hand = {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "cases": [{"when": "tall", "model": held("flag_tall")}], "fallback": held("flag_wide")}
+            write_json(assets / "items/flag.json", {"model": {"type": "minecraft:select", "property": "minecraft:display_context", "cases": [{"when": ["gui"], "model": own("flag_pole")}], "fallback": in_hand}})
+        elif name not in (*stations.NO_ITEM, "wall_flag"):
             item(name, f"block/{SHOWN[name]}")
         entry = {"type": "minecraft:item", "name": f"{MOD}:{LOOT.get(name) or name}"}
         if name.endswith("_slab"):

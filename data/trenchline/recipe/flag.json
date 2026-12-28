@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "Kzz",
+    "Kzz",
+    "K  "
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "z": "#minecraft:wool"
+  },
+  "result": {
+    "id": "trenchline:flag",
+    "count": 1
+  }
+}

@@ -41,14 +41,14 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 | Austria-Hungary | Mannlicher M1895, Steyr M1912 | |
 | Japan | Arisaka Type 38 | Arisaka Type 99, Nambu Type 14, Type 100, Type 96 |
 
-**Rare guns** have a tab of their own. They come from countries that have nothing else here, or were hardly ever made, and each says where it is from: Madsen (Denmark), Mondragón (Mexico), Huot (Canada), Hellriegel (Austria-Hungary), Villar Perosa and Cei-Rigotti (Italy), Ottoman Mauser, Hanyang 88 and the .45 Shanxi Type 17 (China), Owen (Australia), Charlton (New Zealand), ZB vz. 26 and ZK-383 (Czechoslovakia), Danuvia 43M (Hungary), Orița (Romania), Vis and Błyskawica (Poland), Ljungman (Sweden), Suomi and the 20 mm Lahti L-39 (Finland).
+**Rare guns** come from countries that have nothing else here, or were hardly ever made, and each says where it is from: Madsen (Denmark), Mondragón (Mexico), Huot (Canada), Hellriegel (Austria-Hungary), Villar Perosa and Cei-Rigotti (Italy), Ottoman Mauser, Hanyang 88 and the .45 Shanxi Type 17 (China), Owen (Australia), Charlton (New Zealand), ZB vz. 26 and ZK-383 (Czechoslovakia), Danuvia 43M (Hungary), Orița (Romania), Vis and Błyskawica (Poland), Ljungman (Sweden), Suomi and the 20 mm Lahti L-39 (Finland).
 
 - **Anti-tank rifles:** their bullets go through armour and through several enemies in a row. They kick very hard, so crouch or lie down to fire them.
 - **Silent guns:** the Welrod and the De Lisle have their silencer built in.
 - **Mechanisms like the real ones:** empty cases fly out of the side they really did. The Garand throws out its clip with a ping, the Carcano and Mannlicher drop theirs, pistols and Mausers stay open after the last round, submachine guns wait with the bolt back, the Luger's toggle folds up and the Webley breaks open.
-- **Weapon Station:** makes guns, ammunition and attachments, with a tab for each country. It is two blocks wide, and the gun you last worked on lies on it.
+- **Weapon Station:** makes guns, ammunition and attachments, with a tab for each kind of weapon. It is two blocks wide, and the gun you last worked on lies on it.
 - **Gunpowder of your own,** in three more blocks. Hoppers can fill and empty them all.
-  - **Nitre Bed:** fill it with dirt, straw and rotten things and keep water near it. It grows 12 saltpetre in a Minecraft day.
+  - **Nitre Bed:** put in any four things that rot, such as plants, leaves, rotten flesh or bone meal, and pour a bucket of water on it or keep water near. It grows 12 saltpetre in a Minecraft day: white crystals that you pick by hand.
   - **Powder Mill:** 3 saltpetre and 1 charcoal make 2 gunpowder, or 4 with 1 sulfur. Turn the crank by hand or give it redstone. Keep fire and bullets away from it, or it blows up.
   - **Shell Press:** makes ammunition in bulk: five times as much for four times the cost. Sneak and use it to choose what hoppers make.
 - **Attachment Bench:** hold a gun and use the bench. Not every part fits every gun, and most have a downside.
@@ -77,17 +77,25 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 - **Grenades:** explosive ones, a sticky bomb, a rifle grenade, a Molotov cocktail, smoke and fire, and tear gas, chlorine, phosgene and mustard gas. Gas sinks into trenches. A gas mask stops it while its filter lasts.
 - **Flares:** a white flare lights the ground, and red and green ones are signals.
 - **Mines and traps:** four kinds of mine, trip wires that set off a grenade, flare or bell, bear traps, spikes, dynamite and satchel charges with a blasting machine, a mine detector and wire cutters.
-- **Uniforms:** soldier, officer and general for seven countries in each war. The second war adds paratroopers, tank crews, medics, winter clothes and special forces. Packs, pouches, belts, collars and coat skirts are 3D and move with the body. Ranks differ in looks only.
+- **Your own uniform:** there is one uniform, and you decide what it looks like. The Uniforms tab of the Weapon Station has 24 hats, 12 jackets, three kinds of trousers, four kinds of boots and a horse armor.
+  - **Colours:** each piece can have any of the 16 dyes, or one of eight cloths such as khaki, field grey or horizon blue, which take no dye. At a crafting table dyes can be mixed, as for leather armor, and a cauldron washes them out.
+  - **Your flag** goes on both sleeves: one that you painted and carry, or a ready one.
+  - **Ready outfits:** 20 to start from, such as British 1916, Paratrooper or Medic. A figure shows how it looks.
+  - Packs, pouches, collars and coat skirts are 3D and move with the body. The cuts differ in looks only.
+  - The countries' uniforms from before still work, but are no longer made.
 - **Gear:** ammo pouch, backpack, binoculars, periscope, parachute, dog tag and medals go in slots beside the inventory. There are also a whistle, bandage, medkit, morphine, canteen, rations, tea, and clubs, knives and swords.
 - **Racks and base blocks:** gun, rifle and pistol racks, helmet and uniform stands, an ammo shelf, field bed, map table, lantern, searchlight, siren, gas bell, firestep, bunker concrete and slit, tank traps, more wire, shooting targets and camouflage nets.
+  - **Dry bunkers:** rain and snow stop at the mod's roofs and walls. Horizon itself lets rain fall through the blocks of all mods, so near them Trenchline draws the rain. For the game's own rules it still rains there: a fire under such a roof goes out, for example.
+  - **Camouflage nets** lie on what you put them on, hang down the side of a block, wall or fence post, or hang under a ceiling. Use a net on a net to go on with it the way you look: from one post to the next, or down to the ground.
 - **Binoculars:** the crosshair has a scale, and turns red with a name and distance on anyone alive. Attack marks what you look at, and a mark on a mob or player goes with them. The wheel changes between enemy, attack here and defend here, and R removes your marks. Your side sees them too.
 - **Radio:** carry a field radio to call for artillery, smoke, supplies, a star shell, gas or one heavy shell for bunkers. Pick a marked target from its list or call on where you look. With the radio on you, G calls straight from the binoculars, and sneak with the wheel changes what is called. You can also place telephones, or put down a radio set that plays music.
   - **See it coming:** a ring with a countdown shows your side where it lands. Whoever is too near is warned, and so is the caller.
 - **Explosions break blocks,** as much as the weapon can. A grenade moves only loose earth, glass and leaves, a field shell digs a crater and breaks walls, and Big Bertha flattens a house. Sandbags hold much more than wood or stone, and only the heaviest shells break bunker concrete. Chests stay whole. You see a blast far away before you hear it, and one close by shakes you and makes your ears ring.
 - **Trench blocks:** sandbags (block, slab and wall), barbed wire, wire and wattle fences, knife rests, trench boards, corrugated iron, duckboards, trench ladders and ammo crates. Wire and knife rests slow and cut whatever walks into them.
-- **Flags** of both wars, and flagpoles to raise them on. Use one flag on another to replace it.
+- **Paint your own flag:** craft a flag from wool and sticks, and use it in the air to paint it. There are brushes, lines, filling, emblems, mirror, undo, and ready flags of both wars to begin with.
+  - It flies to the side or hangs down, in a normal or a big size, on a pole or on a wall. Use one that stands somewhere to paint it again.
 - **Messenger pigeons:** use a pigeon on a Pigeon Loft to give it a home. Let it go with a letter or map in your other hand and it flies there. It can be shot down.
-- **Horse armor** for each country, and a gas mask for horses.
+- **Horse armor** in any colour, and a gas mask for horses.
 - **Skis:** put them down on snow with the use button and use them again to get on. Forward pushes, looking or left and right steer, back brakes and sneak gets off. A ski pole in each hand makes you faster, downhill is faster still, and you can shoot from them. Hit them to pick them up.
 - **Artillery:** 17 guns, mortars and rocket launchers that stand on the ground. The first war has nine, from the French 75 and the Stokes mortar to Big Bertha. The second adds the 8.8 cm Flak 36, Pak 40, 25-pounder, M2A1 howitzer, ZiS-3, Type 92, M2 mortar and Nebelwerfer 41.
   - **Shells:** high explosive, shrapnel, smoke and gas. Armour-piercing ones go through walls and what is behind them, canister is for what is right in front of you, star shells light the night, and leaflets only have something to say.
@@ -143,6 +151,7 @@ Four settings are in `config/trenchline-server.toml`:
 | N | Change to the next kind of round you carry |
 | I | Look the gun over |
 | Z | Lie down or get up. Jumping gets you up too. |
+| C | Stay crouched, or stand up again. |
 | H | Open your gear and backpack |
 | M, at an artillery gun | Map and coordinates |
 | B, at an artillery gun | High or flat arc |

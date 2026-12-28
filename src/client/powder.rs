@@ -7,7 +7,6 @@ use crate::base::turned;
 use crate::powder::{Works, bed_state, down, seen, wheels};
 
 const WHITE: u32 = 0xFF_FFFF;
-const DAMP: u32 = 0xA8_9C90;
 const MIDDLE: [f32; 3] = [0.5, 0.0, 0.5];
 const UP: [f32; 3] = [0.0, 1.0, 0.0];
 const RIGHT: [f32; 3] = [1.0, 0.0, 0.0];
@@ -42,48 +41,72 @@ pub fn draw(host: &dyn ClientHost, event: &mut BlockEntitySubmitEvent<'_>, works
     draw.rotate_about(UP, -turn, MIDDLE);
     match works {
         Works::Bed => {
-            let (filled, wet) = bed_state(data);
-            let grown = seen(data, 3);
-            if filled || grown > 0 {
-                let tint = if wet { DAMP } else { WHITE };
-                block(
-                    draw,
-                    [1.4, 1.0, 2.4],
-                    [14.6, 5.4, 13.6],
-                    "minecraft:block/dirt",
-                    tint,
-                );
-                for (x, z) in [(3.0, 4.0), (9.0, 6.2), (5.4, 10.0), (11.2, 11.4)] {
-                    block(draw, [x, 5.2, z], [x + 3.0, 5.7, z + 0.6], "thatch", tint);
-                }
-            }
-            if grown > 0 {
-                let much = match grown {
-                    0..=4 => 0,
-                    5..=12 => 1,
-                    _ => 2,
-                };
-                let [a, b, c, d, y] = [1.4, 14.6, 2.4, 13.6, 5.5].map(|v: f32| v / 16.0);
-                let corners = [[a, y, c], [a, y, d], [b, y, d], [b, y, c]];
-                let crust = format!("trenchline:block/nitre_crust_{much}");
-                draw.quad(&crust, corners, [0.0, 0.0, 16.0, 16.0], WHITE);
-                if grown > 12 {
-                    for (x, z) in [(3.4, 7.6), (10.0, 8.8), (7.0, 3.6)] {
-                        block(
-                            draw,
-                            [x, 5.4, z],
-                            [x + 2.6, 6.6, z + 2.0],
-                            "saltpetre_heap",
-                            WHITE,
-                        );
-                    }
-                }
-            }
+            let (full, wet) = bed_state(data);
+            bed(draw, full, wet, seen(data, 3));
         }
         Works::Mill => mill(draw, data, wheels(data, now)),
         Works::Press => press(draw, down(data, now)),
     }
     draw.pop();
+}
+
+/// Where crystals grow on the bed and how high, in their order.
+const CRYSTALS: [[f32; 3]; 10] = [
+    [4.0, 4.4, 2.2],
+    [10.6, 9.8, 2.6],
+    [7.4, 11.6, 1.8],
+    [11.4, 4.2, 1.9],
+    [3.6, 9.2, 2.7],
+    [7.8, 7.4, 3.2],
+    [5.6, 11.8, 2.2],
+    [8.2, 3.4, 2.4],
+    [12.0, 7.0, 2.1],
+    [5.4, 6.8, 2.8],
+];
+
+/// Wet earth is dark, what rots lies on it in a heap, and white crystals grow out of that.
+fn bed(draw: &mut dyn BlockEntityDrawContext, full: f32, wet: bool, grown: u32) {
+    if wet {
+        let mud = "minecraft:block/mud";
+        block(draw, [2.2, 1.0, 2.2], [13.8, 4.25, 13.8], mud, WHITE);
+        for z in [3.0, 7.1, 11.2] {
+            block(draw, [2.55, 4.2, z], [13.45, 4.87, z + 1.85], mud, WHITE);
+        }
+    }
+    let mut top = 4.8;
+    if full > 0.0 {
+        let heap = "minecraft:block/composter_compost";
+        for edge in [3.2, 4.8] {
+            let to = 16.0 - edge;
+            block(draw, [edge, 4.3, edge], [to, top + full, to], heap, WHITE);
+            top += full;
+        }
+        for (x, z) in [(3.6, 5.6), (9.4, 4.0), (6.0, 9.6), (10.4, 11.0)] {
+            let y = 4.9 + full;
+            block(
+                draw,
+                [x, y, z],
+                [x + 2.6, y + 0.4, z + 0.6],
+                "thatch",
+                WHITE,
+            );
+        }
+    }
+    // One for every two that can be picked.
+    let many = (grown.div_ceil(2) as usize).min(CRYSTALS.len());
+    for [x, z, high] in CRYSTALS[..many].iter().copied() {
+        let to = top + high;
+        // Each is three needles, the middle one the longest.
+        for (dx, dz, half, less) in [
+            (0.0, 0.0, 0.5, 0.0),
+            (0.9, 0.1, 0.4, 1.0),
+            (-0.7, 0.6, 0.4, 1.4),
+        ] {
+            let (x, z) = (x + dx, z + dz);
+            let (from, to) = ([x - half, 4.4, z - half], [x + half, to - less, z + half]);
+            block(draw, from, to, "saltpetre_heap", WHITE);
+        }
+    }
 }
 
 fn mill(draw: &mut dyn BlockEntityDrawContext, data: &mod_api::Compound, turned: f64) {

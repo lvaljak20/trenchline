@@ -2,13 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "pattern": [
-    "GGG",
-    "K K",
+    "777",
+    "P P",
     "PPP"
   ],
   "key": {
-    "G": "minecraft:hay_block",
-    "K": "minecraft:stick",
+    "7": "minecraft:dirt",
     "P": "#minecraft:planks"
   },
   "result": {

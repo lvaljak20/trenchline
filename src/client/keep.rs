@@ -18,7 +18,7 @@ use crate::models::{ALL, GEAR, KIT, Model, PLACED, WORN};
 /// Faces to hand over in a tick, give or take a model.
 const FACES: usize = 400;
 /// The most of these to be kept at once.
-pub const IN_HAND: usize = 50;
+pub const IN_HAND: usize = 47;
 /// Ticks since a model was last drawn before it may go.
 const IDLE: u64 = 40;
 

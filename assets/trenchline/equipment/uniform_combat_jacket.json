@@ -1,0 +1,15 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "trenchline:uniform_combat_jacket_cloth",
+        "dyeable": {
+          "color_when_undyed": -4018566
+        }
+      },
+      {
+        "texture": "trenchline:uniform_combat_jacket"
+      }
+    ]
+  }
+}

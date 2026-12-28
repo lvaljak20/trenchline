@@ -4,6 +4,8 @@
 pub mod base;
 pub mod bench;
 pub mod blast;
+pub mod body;
+pub mod flags;
 pub mod guns;
 pub mod hand;
 pub mod hud;
@@ -15,9 +17,11 @@ pub mod plot;
 pub mod powder;
 pub mod prone;
 pub mod radio;
+pub mod rain;
 pub mod shots;
 pub mod ski;
 pub mod strikes;
+pub mod tailor;
 pub mod throw;
 pub mod worn;
 
@@ -204,6 +208,12 @@ pub fn pull_trigger() {
     st.holding = true;
 }
 
+/// Whether the player looks over the sights.
+pub fn aims() -> bool {
+    let st = state();
+    st.held.is_some() && st.aim > 0.5
+}
+
 pub fn raise_sights() {
     state().want_aim = true;
 }
@@ -259,8 +269,11 @@ pub fn tick(host: &mut dyn ClientHost) {
     throw::tick(host);
     kit::tick(host);
     worn::tick(host);
+    base::tick(host);
+    body::tick(host);
     guns::tick(host);
     plot::tick(host);
+    flags::tick(host);
     shots::tick(host);
     blast::tick(host);
     prone::tick(host);
@@ -413,6 +426,7 @@ pub fn tick(host: &mut dyn ClientHost) {
 pub fn frame(host: &mut dyn ClientHost) {
     let clock = host.millis();
     ski::steer(host, clock);
+    flags::frame(host);
     kit::frame(clock);
     shots::frame(clock);
     blast::frame(clock);
@@ -764,9 +778,8 @@ pub fn tooltip(stack: &ItemStack, lines: &mut Vec<(Text, u32)>) {
     let mut ours = Vec::new();
     if let Some((_, gun)) = items::fitted(stack) {
         ours.push(line(gun.category, "gold", &[]));
-        if gun.rare {
-            ours.push(line(gun.id, "dark_aqua", &[]));
-        }
+        // Where it comes from
+        ours.push(line(gun.id, "dark_aqua", &[]));
         ours.push(match (gun.fires, gun.pellets) {
             (Fires::Rocket(r), _) => line("blast", "gray", &[r.damage, r.radius]),
             (_, 1) => line("damage", "gray", &[gun.damage]),
@@ -823,7 +836,7 @@ mod tests {
     fn every_tooltip_line_has_words() {
         let lang = include_str!("../../assets/trenchline/lang/en_us.json");
         let keys = GUNS.iter().map(|g| g.category);
-        let keys = keys.chain(GUNS.iter().filter(|g| g.rare).map(|g| g.id));
+        let keys = keys.chain(GUNS.iter().map(|g| g.id));
         let keys = keys.chain(ATTACHMENTS.iter().map(|a| a.id));
         let keys = keys.chain(crate::grenades::NOTED.iter().copied());
         for key in keys.chain([

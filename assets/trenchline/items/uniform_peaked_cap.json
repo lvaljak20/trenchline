@@ -1,0 +1,35 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "gui",
+          "fixed",
+          "on_shelf"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "trenchline:item/uniform_peaked_cap_icon",
+          "tints": [
+            {
+              "type": "minecraft:dye",
+              "default": -5795743
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "trenchline:item/uniform_peaked_cap",
+      "tints": [
+        {
+          "type": "minecraft:dye",
+          "default": -5795743
+        }
+      ]
+    }
+  }
+}

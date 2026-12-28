@@ -526,6 +526,19 @@ fn say_lies(host: &mut dyn ServerHost, player: PlayerRef, down: bool) {
     }
 }
 
+/// Tells the others in the world how the player holds a pistol, for how the arms are drawn.
+pub fn aims(host: &mut dyn ServerHost, player: PlayerRef, hold: u8) {
+    let (Some(ch), Some(level)) = (net::channels(), player.level(host)) else {
+        return;
+    };
+    let who = player.entity().id() as i32;
+    for other in level.online_players(host).unwrap_or_default() {
+        if other.uuid() != player.uuid() {
+            let _ = ch.aims.send(host, other, &net::Aims { who, hold });
+        }
+    }
+}
+
 fn tick_lying(host: &mut dyn ServerHost) {
     let all: Vec<u128> = state().lying.iter().copied().collect();
     for id in all {

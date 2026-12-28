@@ -10,15 +10,16 @@ use mod_api::{
     ScreenRenderPostEvent, Text,
 };
 
+use super::tailor::{self, Tailor};
 use crate::bench::MOST;
 use crate::engine::craft;
 use crate::engine::fit::{Attachment, Slot};
 use crate::engine::powder::{GIVES, TAKES};
 use crate::items::{self, Catalog};
-use crate::net::{self, Craft, Fit, Leave, Open};
+use crate::net::{self, Craft, Fit, Leave, Open, Picture, Sew};
 use crate::recipes::{RECIPES, TABS};
 
-type Rect = [f32; 4];
+pub type Rect = [f32; 4];
 
 /// The least and the most a screen takes, where the window has the room.
 const LEAST: [f32; 2] = [312.0, 212.0];
@@ -27,27 +28,32 @@ const ROW: f32 = 18.0;
 const TAB_ROW: f32 = 14.0;
 const TABS_WIDTH: f32 = 94.0;
 const TOP: f32 = 24.0;
+/// The tab whose page puts a uniform together.
+const UNIFORMS: &str = "uniforms";
 /// The boxes for what is fitted to a gun.
 const BOX: f32 = 22.0;
 const SHIFT: u32 = 1;
 
-const FRAME: u32 = 0xFF12_110E;
+pub const FRAME: u32 = 0xFF12_110E;
 const BOARD: u32 = 0xFF35_322B;
 const HEAD: u32 = 0xFF29_2620;
 const LIGHT: u32 = 0xFF4E_493D;
-const BRASS: u32 = 0xFFB8_9450;
+pub const BRASS: u32 = 0xFFB8_9450;
 const SUNK: u32 = 0xFF1E_1C18;
-const CHOSEN: u32 = 0xFF5C_5038;
-const HOVERED: u32 = 0xFF3C_372C;
-const TITLE: u32 = 0xFFE8_DCC0;
-const TEXT: u32 = 0xFFFF_FFFF;
-const FAINT: u32 = 0xFFA8_A090;
-const ENOUGH: u32 = 0xFF8F_D16A;
-const SHORT: u32 = 0xFFF0_6A5A;
+pub const CHOSEN: u32 = 0xFF5C_5038;
+pub const HOVERED: u32 = 0xFF3C_372C;
+pub const TITLE: u32 = 0xFFE8_DCC0;
+pub const TEXT: u32 = 0xFFFF_FFFF;
+pub const FAINT: u32 = 0xFFA8_A090;
+pub const ENOUGH: u32 = 0xFF8F_D16A;
+pub const SHORT: u32 = 0xFFF0_6A5A;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum Act {
+pub enum Act {
     Tab(usize),
+    /// On the page of the uniforms.
+    Tailor(tailor::Pick),
+    Sew,
     /// A recipe or an attachment, by its place in the whole list.
     Pick(usize),
     Craft(usize),
@@ -76,6 +82,7 @@ struct State {
     carried: HashMap<ItemKey, u32>,
     creative: bool,
     held: Option<(usize, ItemStack)>,
+    tailor: Tailor,
 }
 
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
@@ -139,6 +146,7 @@ pub fn click(mouse: [f32; 2], button: i32, modifiers: u32) {
             st.picked = first.unwrap_or(0);
         }
         Some(Act::Pick(n)) => st.picked = n,
+        Some(Act::Tailor(pick)) => st.tailor.pick(pick),
         Some(act) => st.asked.push((act, modifiers & SHIFT != 0)),
         None => {}
     }
@@ -205,7 +213,19 @@ pub fn tick(host: &mut dyn ClientHost) {
                 };
                 let _ = ch.fit.send(host, &ask);
             }
-            Act::Tab(_) | Act::Pick(_) => {}
+            Act::Sew => {
+                let ask = {
+                    let st = state();
+                    Sew {
+                        at: at.at,
+                        cuts: st.tailor.order.cuts.to_vec(),
+                        colours: st.tailor.order.colours.to_vec(),
+                        badge: st.tailor.badge().map(|(_, saved)| Picture::of(&saved)),
+                    }
+                };
+                let _ = ch.sew.send(host, &ask);
+            }
+            Act::Tab(_) | Act::Pick(_) | Act::Tailor(_) => {}
         }
     }
 }
@@ -215,7 +235,10 @@ fn look(host: &mut dyn ClientHost) {
         return;
     };
     let mut carried = HashMap::new();
-    for stack in player.inventory(host).unwrap_or_default() {
+    let stacks = player.inventory(host).unwrap_or_default();
+    let mut tailor = state().tailor.clone();
+    tailor.look(host, &stacks);
+    for stack in stacks {
         *carried.entry(stack.item()).or_insert(0) += stack.count();
     }
     let creative = player.is_creative(host) == Some(true);
@@ -225,27 +248,30 @@ fn look(host: &mut dyn ClientHost) {
     st.carried = carried;
     st.creative = creative;
     st.held = held;
+    st.tailor = tailor;
 }
 
-fn inside([x, y, w, h]: Rect, [mx, my]: [f32; 2]) -> bool {
+pub fn inside([x, y, w, h]: Rect, [mx, my]: [f32; 2]) -> bool {
     (x..x + w).contains(&mx) && (y..y + h).contains(&my)
 }
 
 /// What the parts of a screen are drawn with. Each spot that does something is noted for `click`.
-struct Page<'a, 'b> {
-    host: &'a dyn ClientHost,
-    draw: &'b mut dyn DrawContext,
-    mouse: [f32; 2],
+pub struct Page<'a, 'b> {
+    pub host: &'a dyn ClientHost,
+    pub draw: &'b mut dyn DrawContext,
+    pub mouse: [f32; 2],
     spots: Vec<(Rect, Act)>,
+    /// What is said at the mouse, over all else.
+    pub hint: Option<Vec<Text>>,
 }
 
 impl Page<'_, '_> {
-    fn name(&self, item: ItemKey) -> String {
+    pub fn name(&self, item: ItemKey) -> String {
         self.host.hover_name(&ItemStack::of(item))
     }
 
     /// Text that must fit `width`: it is cut, with dots, when it does not.
-    fn line(&mut self, text: &str, at: [f32; 2], width: f32, colour: u32) {
+    pub fn line(&mut self, text: &str, at: [f32; 2], width: f32, colour: u32) {
         let mut shown = text.to_owned();
         if self.draw.text_width(&shown) > width {
             while !shown.is_empty() && self.draw.text_width(&shown) + 6.0 > width {
@@ -274,7 +300,7 @@ impl Page<'_, '_> {
     }
 
     /// A row's or tab's ground, which a click picks.
-    fn ground(&mut self, rect: Rect, act: Act, chosen: bool, kind: FocusKind) {
+    pub fn ground(&mut self, rect: Rect, act: Act, chosen: bool, kind: FocusKind) {
         let hovered = inside(rect, self.mouse);
         if chosen || hovered {
             self.draw.fill(rect, if chosen { CHOSEN } else { HOVERED });
@@ -289,7 +315,7 @@ impl Page<'_, '_> {
         self.spots.push((rect, act));
     }
 
-    fn button(&mut self, rect: Rect, label: &str, act: Act, active: bool) {
+    pub fn button(&mut self, rect: Rect, label: &str, act: Act, active: bool) {
         let hovered = active && inside(rect, self.mouse);
         let label = Text::translate(format!("screen.{}.{label}", crate::ID), Vec::new());
         let _ = self.draw.widget_button(rect, &label, active, hovered);
@@ -299,6 +325,14 @@ impl Page<'_, '_> {
         if active {
             self.spots.push((rect, act));
         }
+    }
+
+    /// Something that a click does, without a look of its own.
+    pub fn spot(&mut self, rect: Rect, act: Act) {
+        if inside(rect, self.mouse) {
+            self.draw.request_cursor(CursorShape::PointingHand);
+        }
+        self.spots.push((rect, act));
     }
 
     /// The board all screens are on, `[x, y, w, h]`.
@@ -319,7 +353,7 @@ impl Page<'_, '_> {
     }
 
     /// A sunken box, darker at its upper edge.
-    fn well(&mut self, [x, y, w, h]: Rect) {
+    pub fn well(&mut self, [x, y, w, h]: Rect) {
         self.draw.fill([x - 1.0, y - 1.0, w + 2.0, h + 2.0], FRAME);
         self.draw.fill([x, y, w, h], SUNK);
         self.draw.fill([x - 1.0, y + h, w + 2.0, 1.0], LIGHT);
@@ -337,7 +371,7 @@ impl Page<'_, '_> {
             .fill([x, y + of(first), 3.0, of(last) - of(first)], BRASS);
     }
 
-    fn words_of(&self, kind: &str, path: &str) -> String {
+    pub fn words_of(&self, kind: &str, path: &str) -> String {
         let key = format!("{kind}.{}.{path}", crate::ID);
         self.host.translate(&key).unwrap_or(key)
     }
@@ -361,6 +395,7 @@ pub fn draw(host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         draw: &mut *event.draw,
         mouse,
         spots: Vec::new(),
+        hint: None,
     };
     // Copied out, as nothing of the game may be called while the state is locked.
     let seen = {
@@ -375,6 +410,7 @@ pub fn draw(host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
             carried: st.carried.clone(),
             creative: st.creative,
             held: st.held.as_ref().map(|(_, stack)| stack.clone()),
+            tailor: st.tailor.clone(),
         }
     };
     let scrolls = if seen.kind == net::OPEN_BENCH {
@@ -382,6 +418,9 @@ pub fn draw(host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
     } else {
         station(&mut page, catalog, &seen)
     };
+    if let Some(hint) = page.hint.take() {
+        let _ = page.draw.gui_tooltip(&hint, page.mouse);
+    }
     let spots = page.spots;
     let mut st = state();
     st.spots = spots;
@@ -399,6 +438,7 @@ struct Seen {
     carried: HashMap<ItemKey, u32>,
     creative: bool,
     held: Option<ItemStack>,
+    tailor: Tailor,
 }
 
 impl Seen {
@@ -437,6 +477,12 @@ fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
         page.line(&words, [x + 11.0, rect[1] + 3.0], TABS_WIDTH - 7.0, colour);
     }
 
+    if TABS.get(seen.tab) == Some(&UNIFORMS) {
+        let left = x + TABS_WIDTH + 11.0;
+        let region = [left, y + TOP, x + w - 7.0 - left, height];
+        tailor::draw(page, &seen.tailor, &seen.carried, seen.creative, region);
+        return 0;
+    }
     let list = station_list(x, y, w, height);
     let [list_x, list_y, wide, _] = list;
     page.well(list);
@@ -761,7 +807,8 @@ mod tests {
         assert!(TABS.len() as f32 * TAB_ROW <= LEAST[1] - TOP);
         let lang = include_str!("../../assets/trenchline/lang/en_us.json");
         for (n, tab) in TABS.iter().enumerate() {
-            assert!(RECIPES.iter().any(|r| r.tab == n), "{tab}");
+            let made = RECIPES.iter().any(|r| r.tab == n);
+            assert_eq!(made, *tab != UNIFORMS, "{tab}");
             assert!(lang.contains(&format!("\"tab.trenchline.{tab}\"")), "{tab}");
         }
     }
