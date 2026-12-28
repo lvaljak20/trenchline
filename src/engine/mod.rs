@@ -8,6 +8,7 @@ pub mod artillery;
 pub mod ballistics;
 pub mod cloud;
 pub mod craft;
+pub mod crater;
 pub mod fit;
 pub mod heat;
 pub mod litter;

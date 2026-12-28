@@ -80,7 +80,10 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 - **Uniforms:** soldier, officer and general for seven countries in each war. The second war adds paratroopers, tank crews, medics, winter clothes and special forces. Packs, pouches, belts, collars and coat skirts are 3D and move with the body. Ranks differ in looks only.
 - **Gear:** ammo pouch, backpack, binoculars, periscope, parachute, dog tag and medals go in slots beside the inventory. There are also a whistle, bandage, medkit, morphine, canteen, rations, tea, and clubs, knives and swords.
 - **Racks and base blocks:** gun, rifle and pistol racks, helmet and uniform stands, an ammo shelf, field bed, map table, lantern, searchlight, siren, gas bell, firestep, bunker concrete and slit, tank traps, more wire, shooting targets and camouflage nets.
-- **Radio:** carry a field radio to call for artillery, smoke or supplies, place telephones, or put down a radio set that plays music.
+- **Binoculars:** the crosshair has a scale, and turns red with a name and distance on anyone alive. Attack marks what you look at, and a mark on a mob or player goes with them. The wheel changes between enemy, attack here and defend here, and R removes your marks. Your side sees them too.
+- **Radio:** carry a field radio to call for artillery, smoke, supplies, a star shell, gas or one heavy shell for bunkers. Pick a marked target from its list or call on where you look. With the radio on you, G calls straight from the binoculars, and sneak with the wheel changes what is called. You can also place telephones, or put down a radio set that plays music.
+  - **See it coming:** a ring with a countdown shows your side where it lands. Whoever is too near is warned, and so is the caller.
+- **Explosions break blocks,** as much as the weapon can. A grenade moves only loose earth, glass and leaves, a field shell digs a crater and breaks walls, and Big Bertha flattens a house. Sandbags hold much more than wood or stone, and only the heaviest shells break bunker concrete. Chests stay whole. You see a blast far away before you hear it, and one close by shakes you and makes your ears ring.
 - **Trench blocks:** sandbags (block, slab and wall), barbed wire, wire and wattle fences, knife rests, trench boards, corrugated iron, duckboards, trench ladders and ammo crates. Wire and knife rests slow and cut whatever walks into them.
 - **Flags** of both wars, and flagpoles to raise them on. Use one flag on another to replace it.
 - **Messenger pigeons:** use a pigeon on a Pigeon Loft to give it a home. Let it go with a letter or map in your other hand and it flies there. It can be shot down.
@@ -97,7 +100,7 @@ Ninety-four guns of both world wars, all made from vanilla materials:
   - **You see where it lands:** a glowing line shows the shell's path, with a ring as wide as the blast.
   - **Aim by map or coordinates:** press M at the gun, then click the map or type X and Z, and the gun lays itself. B changes between a high and a flat arc, and J goes back to aiming by eye.
   - **Field Radar:** finds enemies under the open sky up to 160 blocks away. Guns within 64 blocks list them as targets. Use the radar to see its screen.
-  - **Mark targets:** look through binoculars and press attack to mark what you see for the guns.
+  - **Mark targets:** look through binoculars and press attack to mark what you see. The guns aim at where a marked mob is now.
 - **Mounted machine guns:** the Vickers, MG 08 and Maxim stand on the ground and fire rifle rounds. They get hot, so let them cool.
 - **Flak 38:** an anti-aircraft gun with shells that burst beside what flies.
 - **Rocket launchers:** the Bazooka, the PIAT and the Panzerfaust, which is thrown away after its one shot. Raise one to your eye to see where the rocket will burst. Keep clear of the back of a Bazooka or Panzerfaust, because fire comes out there too.
@@ -109,6 +112,8 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 ![Uniforms and ghillie suits, front and back](docs/uniforms.png)
 
 ![Artillery](docs/artillery.png)
+
+![Binoculars with a marked target, and a barrage on its way](docs/binoculars.png)
 
 ![Artillery of the Second World War](docs/artillery_ww2.png)
 
@@ -122,7 +127,8 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 
 Four settings are in `config/trenchline-server.toml`:
 
-- `explosions_break_blocks`: whether grenades and shells break blocks. Off by default.
+- `explosions_break_blocks`: whether grenades and shells break blocks. On by default.
+- `blocks_that_never_break`: blocks that no explosion of this mod breaks, with commas between them. Chests, barrels, shulker boxes and crates by default.
 - `wounded_can_be_saved`: whether players fall wounded before they die. On by default.
 - `nitre_bed_per_day`: how much saltpetre a Nitre Bed grows in a Minecraft day. 12 by default.
 - `powder_mills_explode`: whether a Powder Mill with powder in it can blow up. On by default.

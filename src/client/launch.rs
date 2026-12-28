@@ -1,10 +1,10 @@
 //! With a launcher raised to the eye, the way its rocket will fly and where it will burst.
 
-use mod_api::{ClientHost, LivingRef, RenderLevelStageEvent, WorldDepth, WorldLine};
+use mod_api::{ClientHost, RenderLevelStageEvent, WorldDepth, WorldLine};
 
 use super::guns;
 use crate::engine::{ballistics, rocket};
-use crate::rockets;
+use crate::{rockets, spotting};
 
 const GLOWS: u32 = 0xFF_B347;
 /// Something alive is in its way.
@@ -27,13 +27,11 @@ pub fn draw(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
     let met = std::cell::Cell::new(false);
     let hit = |a, b| {
         let wall = rockets::wall(host, level, a, b);
-        let near = level.ray_trace_entities(host, a, wall.unwrap_or(b), 0.25, Some(me));
-        let body = near.unwrap_or_default().into_iter().find(|h| {
-            let health = LivingRef::new(h.entity).health(host);
-            health.is_some_and(|h| h > 0.0)
-        });
+        let end = wall.unwrap_or(b);
+        let body = spotting::crossed(host, level, [a, end], 0.25, me).next();
         met.set(body.is_some());
-        body.map(|h| h.location).or(wall)
+        let on = |t: f64| std::array::from_fn(|i| a[i] + (end[i] - a[i]) * t);
+        body.map(|(t, _)| on(t)).or(wall)
     };
     let (points, ends) = rocket::way(&aimed, from, dir, hit);
     let mut lines = Vec::new();

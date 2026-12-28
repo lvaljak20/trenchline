@@ -60,6 +60,18 @@
       }
     ]
   },
+  "blast.far": {
+    "subtitle": "subtitles.trenchline.blast_far",
+    "sounds": [
+      "trenchline:blast/far"
+    ]
+  },
+  "blast.ring": {
+    "subtitle": "subtitles.trenchline.blast_ring",
+    "sounds": [
+      "trenchline:blast/ring"
+    ]
+  },
   "radio.morse": {
     "subtitle": "subtitles.trenchline.morse",
     "sounds": [

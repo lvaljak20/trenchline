@@ -29,9 +29,14 @@ const LOOK: i64 = 20;
 const MOST: usize = 64;
 /// Ticks that a mark is kept, and how many of one player.
 const KEPT: i64 = 20 * 180;
-const EACH: usize = 3;
+const EACH: usize = 5;
 /// How far a player may be from the radar they look at.
 const AT_HAND: f64 = 6.0;
+
+/// What a mark says of its target.
+pub const MARKS: [&str; 3] = ["mark_enemy", "mark_attack", "mark_defend"];
+/// A little beside a body through the glass still means that body, in blocks.
+const BESIDE: f64 = 0.35;
 
 pub const MOB: u8 = 0;
 pub const PLAYER: u8 = 1;
@@ -47,6 +52,10 @@ pub enum Ask {
 }
 
 struct Marked {
+    id: i32,
+    kind: u8,
+    /// The name of what is marked. None for a place.
+    what: Option<String>,
     level: LevelRef,
     at: V3,
     who: Option<EntityRef>,
@@ -58,6 +67,8 @@ struct Marked {
 #[derive(Default)]
 struct State {
     now: i64,
+    /// The number of the last mark.
+    last: i32,
     asks: Vec<(u128, Ask)>,
     /// Radars that the game ticks, since the last look. It does not say in which level.
     ticked: Vec<Pos>,
@@ -93,6 +104,105 @@ pub fn is_radar(block: BlockKey) -> bool {
 
 pub fn middle(pos: Pos) -> V3 {
     pos.map(|v| f64::from(v) + 0.5)
+}
+
+/// Who or what one looks at from `eye`: something alive that nothing hides, and the place.
+pub fn looked_at(
+    host: &dyn Host,
+    level: LevelRef,
+    me: EntityRef,
+    eye: V3,
+    look: V3,
+) -> Option<(Option<EntityRef>, V3)> {
+    let ground = artillery::looked_at(host, level, eye, look, None);
+    let end = ground.unwrap_or_else(|| ballistics::along(eye, look, artillery::SIGHT));
+    let alive = crossed(host, level, [eye, end], BESIDE, me).next();
+    match alive {
+        Some((_, e)) => Some((Some(e), e.position(host)?)),
+        None => Some((None, ground?)),
+    }
+}
+
+/// The living whose bodies lie on this line, the nearest first, and how far along it, 0 to 1. The
+/// game's own ray is only for servers.
+pub fn crossed(
+    host: &dyn Host,
+    level: LevelRef,
+    [a, b]: [V3; 2],
+    beside: f64,
+    me: EntityRef,
+) -> impl Iterator<Item = (f64, EntityRef)> {
+    let low = std::array::from_fn(|i| a[i].min(b[i]) - beside);
+    let high = std::array::from_fn(|i| a[i].max(b[i]) + beside);
+    let near = level.entities_in(host, low, high).unwrap_or_default();
+    let hit = |e: EntityRef| {
+        if e == me || !lives(host, e) || e.is_invisible(host) == Some(true) {
+            return None;
+        }
+        let [low, high] = e.bounding_box(host)?;
+        let on = enters(a, b, low.map(|v| v - beside), high.map(|v| v + beside))?;
+        Some((on, e))
+    };
+    let mut all: Vec<_> = near.into_iter().filter_map(hit).collect();
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    all.into_iter()
+}
+
+/// Whether this is alive, and not an arrow or a boat. A player's own game is not told the health of
+/// others, so that is no way to know.
+fn lives(host: &dyn Host, e: EntityRef) -> bool {
+    /// The game counts these among things.
+    const TOO: [&str; 5] = [
+        "player",
+        "villager",
+        "iron_golem",
+        "snow_golem",
+        "copper_golem",
+    ];
+    let Some(kind) = e.kind(host) else {
+        return false;
+    };
+    let id = kind.id(host);
+    let is = id
+        .strip_prefix("minecraft:")
+        .is_some_and(|id| TOO.contains(&id))
+        || !matches!(kind.category(host), None | Some(MobCategory::Misc));
+    is && e.is_alive(host) == Some(true)
+}
+
+/// How far along the line from `a` to `b`, 0 to 1, it enters this box.
+fn enters(a: V3, b: V3, low: V3, high: V3) -> Option<f64> {
+    let (mut from, mut to) = (0.0_f64, 1.0_f64);
+    for i in 0..3 {
+        let long = b[i] - a[i];
+        if long.abs() < 1e-9 {
+            if a[i] < low[i] || a[i] > high[i] {
+                return None;
+            }
+            continue;
+        }
+        let (one, two) = ((low[i] - a[i]) / long, (high[i] - a[i]) / long);
+        from = from.max(one.min(two));
+        to = to.min(one.max(two));
+    }
+    (from <= to).then_some(from)
+}
+
+/// Where this mark is, and on whom, if the player's side has it.
+pub fn marked(
+    host: &dyn ServerHost,
+    player: PlayerRef,
+    id: i32,
+) -> Option<(Option<EntityRef>, V3)> {
+    let level = player.level(host)?;
+    let (who, at, by) = {
+        let st = state();
+        let m = st.marks.iter().find(|m| m.id == id && m.level == level)?;
+        (m.who, m.at, m.by)
+    };
+    let ours = by == player.uuid() || host.player(by).is_some_and(|o| same_side(host, player, o));
+    let now = who.and_then(|e| e.position(host)).unwrap_or(at);
+    ours.then_some((who, now))
 }
 
 fn apart(a: V3, b: V3) -> f64 {
@@ -289,13 +399,16 @@ fn find_radars(host: &dyn ServerHost) {
 // ---------------------------------------------------------------- marks
 
 /// Whether two are on the same side, as the radio has it.
-fn same_side(host: &dyn ServerHost, a: PlayerRef, b: PlayerRef) -> bool {
+pub fn same_side(host: &dyn ServerHost, a: PlayerRef, b: PlayerRef) -> bool {
     host.entity_team(a.entity()) == host.entity_team(b.entity())
 }
 
 /// Marks a target for everyone on the player's side.
 fn mark(host: &mut dyn ServerHost, player: PlayerRef, m: &MarkIt) {
     let e = player.entity();
+    if m.who == net::NO_MARKS {
+        return state().marks.retain(|x| x.by != player.uuid());
+    }
     let (Some(level), Some(eye)) = (player.level(host), e.eye_position(host)) else {
         return;
     };
@@ -315,17 +428,20 @@ fn mark(host: &mut dyn ServerHost, player: PlayerRef, m: &MarkIt) {
             return;
         };
         let look = ballistics::look(f64::from(yaw), f64::from(pitch));
-        let Some(at) = artillery::looked_at(host, level, eye, look, None) else {
+        let Some((who, at)) = looked_at(host, level, e, eye, look) else {
             return;
         };
-        (at, None)
+        (at, who)
     };
+    let what = who.and_then(|e| e.name(host));
+    let kind = m.kind.min(MARKS.len() as u8 - 1);
     let name = player.name(host).unwrap_or_default();
     let by = player.uuid();
     let mut st = state();
     let st = &mut *st;
     // The same thing again takes the mark off it.
-    let had = who.is_some() && st.marks.iter().any(|x| x.who == who && x.by == by);
+    let same = |x: &Marked| x.who == who && x.by == by && x.kind == kind;
+    let had = who.is_some() && st.marks.iter().any(same);
     if who.is_some() {
         st.marks.retain(|x| x.who != who);
     }
@@ -336,7 +452,11 @@ fn mark(host: &mut dyn ServerHost, player: PlayerRef, m: &MarkIt) {
         let oldest = st.marks.iter().position(|x| x.by == by);
         st.marks.remove(oldest.unwrap_or(0));
     }
+    st.last += 1;
     st.marks.push(Marked {
+        id: st.last,
+        kind,
+        what,
         level,
         at,
         who,
@@ -377,6 +497,11 @@ pub fn watch(_: &mut dyn ServerHost, player: PlayerRef, on: bool) {
     }
 }
 
+struct Told {
+    by: u128,
+    mark: Mark,
+}
+
 fn known(host: &dyn ServerHost, player: PlayerRef, level: LevelRef) -> Known {
     let watched = state().watch.get(&player.uuid()).copied();
     let at = player.entity().position(host).unwrap_or_default();
@@ -394,7 +519,20 @@ fn known(host: &dyn ServerHost, player: PlayerRef, level: LevelRef) -> Known {
             .marks
             .iter()
             .filter(|m| m.level == level)
-            .map(|m| (m.by, m.who, m.at, m.name.clone()))
+            .map(|m| Told {
+                by: m.by,
+                mark: Mark {
+                    id: m.id,
+                    kind: m.kind,
+                    mine: m.by == player.uuid(),
+                    name: m.what.clone().unwrap_or_default(),
+                    who: m.who.map_or(-1, |e| e.id() as i32),
+                    x: m.at[0] as f32,
+                    y: m.at[1] as f32,
+                    z: m.at[2] as f32,
+                    by: m.name.clone(),
+                },
+            })
             .collect();
         (blips.unwrap_or_default(), marks)
     };
@@ -405,20 +543,15 @@ fn known(host: &dyn ServerHost, player: PlayerRef, level: LevelRef) -> Known {
             b.kind = FRIEND;
         }
     }
-    let ours = marks.into_iter().filter(|(by, ..)| {
-        *by == player.uuid() || host.player(*by).is_some_and(|o| same_side(host, player, o))
+    let ours = marks.into_iter().filter(|m| {
+        m.mark.mine
+            || host
+                .player(m.by)
+                .is_some_and(|o| same_side(host, player, o))
     });
     Known {
         radar: radar.map(Into::into),
-        marks: ours
-            .map(|(_, who, at, by)| Mark {
-                who: who.map_or(-1, |e| e.id() as i32),
-                x: at[0] as f32,
-                y: at[1] as f32,
-                z: at[2] as f32,
-                by,
-            })
-            .collect(),
+        marks: ours.map(|m| m.mark).collect(),
         blips,
     }
 }
@@ -488,4 +621,19 @@ pub fn register(r: &mut dyn Registrar) {
     r.block_part(block, Radar);
     r.block_entity_part_on_block(block, Radar);
     let _ = BLOCK.set(block);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_line_meets_only_what_lies_on_it() {
+        let (a, b) = ([0.0, 1.0, 0.0], [10.0, 1.0, 0.0]);
+        let on = enters(a, b, [5.0, 0.0, -0.5], [6.0, 2.0, 0.5]);
+        assert_eq!(on, Some(0.5));
+        assert_eq!(enters(a, b, [5.0, 1.5, -0.5], [6.0, 2.0, 0.5]), None);
+        assert_eq!(enters(a, b, [11.0, 0.0, -0.5], [12.0, 2.0, 0.5]), None);
+        assert_eq!(enters(a, b, [-3.0, 0.0, -0.5], [-2.0, 2.0, 0.5]), None);
+    }
 }

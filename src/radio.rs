@@ -7,17 +7,17 @@ use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock};
 use mod_api::item::item_stack::ItemStack;
 use mod_api::{
     BlockKey, BlockPart, BlockUpdateFlags, ClipBlock, ClipFluid, Compound, EntityRef, Holder,
-    HostSide, HostTransaction, InteractionResult, ItemKey, ItemPart, ItemPlace, ItemResource,
-    LevelRef, LivingRef, PlayerRef, Registrar, ServerHost, SoundSource, Tag, Text, UseItemEvent,
-    UseWithoutItemEvent,
+    HostBlockStates, HostSide, HostTransaction, InteractionResult, ItemKey, ItemPart, ItemPlace,
+    ItemResource, LevelRef, LivingRef, PlayerRef, Registrar, ServerHost, SoundSource, Tag, Text,
+    UseItemEvent, UseWithoutItemEvent,
 };
 
 use crate::engine::ballistics::{Rng, V3};
 use crate::engine::cloud::Kind;
 use crate::engine::load::Load;
 
-use crate::net::Call;
-use crate::{ID, artillery, base, bench, client, items, kit, thrown};
+use crate::net::{self, Call, Strike, Strikes};
+use crate::{ID, artillery, base, bench, client, items, kit, spotting, thrown};
 
 type Pos = [i32; 3];
 
@@ -38,25 +38,56 @@ const WITH_PLACE: usize = 4;
 pub struct Mission {
     pub id: &'static str,
     pub cost: (&'static str, u32),
+    /// How far around its target it is felt, in blocks, and whether it hurts.
+    pub wide: f64,
+    pub hurts: bool,
 }
 
-pub const MISSIONS: [Mission; 3] = [
+/// Whoever is this much further off is still warned.
+pub const WARNS: f64 = 7.0;
+
+pub const MISSIONS: [Mission; 6] = [
     Mission {
         id: "barrage",
         cost: ("trenchline:field_shell_he", 4),
+        wide: 13.0,
+        hurts: true,
     },
     Mission {
         id: "smoke",
         cost: ("trenchline:field_shell_smoke", 2),
+        wide: 9.0,
+        hurts: false,
     },
     Mission {
         id: "supplies",
         cost: ("minecraft:emerald", 6),
+        wide: 2.0,
+        hurts: false,
+    },
+    Mission {
+        id: "star",
+        cost: ("trenchline:field_shell_star", 1),
+        wide: 4.0,
+        hurts: false,
+    },
+    Mission {
+        id: "gas",
+        cost: ("trenchline:field_shell_gas", 3),
+        wide: 10.0,
+        hurts: true,
+    },
+    // One shell, right on the target: the only one that gets through a bunker.
+    Mission {
+        id: "heavy",
+        cost: ("trenchline:heavy_shell_he", 1),
+        wide: 14.0,
+        hurts: true,
     },
 ];
 
-/// How far one can call something in, in blocks.
-const SEES: f64 = 160.0;
+/// Ticks between two words to the players on what comes.
+const TELLS: i64 = 10;
 /// Ticks until it comes, until its whistle, and before the same can be called again.
 const COMES: i64 = 120;
 const WHISTLES: i64 = 70;
@@ -91,6 +122,8 @@ struct Keys {
 static KEYS: OnceLock<Keys> = OnceLock::new();
 
 struct Coming {
+    /// Whom it was called on. It goes with them until it is on its way down.
+    on: Option<EntityRef>,
     level: LevelRef,
     at: V3,
     mission: usize,
@@ -114,6 +147,8 @@ struct State {
     drops: Vec<Drop>,
     /// When each player last called each mission in.
     called: HashMap<(u128, usize), i64>,
+    /// Who was told last that something comes.
+    told: HashMap<u128, Strikes>,
     rng: Rng,
 }
 
@@ -124,6 +159,7 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
         coming: Vec::new(),
         drops: Vec::new(),
         called: HashMap::new(),
+        told: HashMap::new(),
         rng: Rng::new(0x5051),
     })
 });
@@ -250,10 +286,11 @@ fn call(host: &mut dyn ServerHost, player: PlayerRef, call: &Call) -> Option<()>
         return None;
     }
     let radio = has_radio(host, player);
+    let what = usize::from(call.what);
     if !radio && phone_near(host, player).is_none() {
+        refuse(host, player, "radio_needed", Vec::new());
         return None;
     }
-    let what = usize::from(call.what);
     if let Some(words) = WORDS.get(what) {
         let at = me.position(host).filter(|_| what < WITH_PLACE);
         let line = Text::translate(format!("radio.{ID}.{words}"), Vec::new());
@@ -280,13 +317,19 @@ fn call(host: &mut dyn ServerHost, player: PlayerRef, call: &Call) -> Option<()>
         return None;
     }
     let level = player.level(host)?;
-    let (eye, [yaw, pitch]) = (me.eye_position(host)?, me.rotation(host)?);
-    let look = base::way([yaw, -pitch]);
-    let to: V3 = std::array::from_fn(|i| eye[i] + look[i] * SEES);
-    let hit = level.clip(host, eye, to, ClipBlock::Collider, ClipFluid::Any);
-    let Some(at) = hit.filter(|c| !c.miss).map(|c| c.location) else {
+    let target = if call.mark >= 0 {
+        spotting::marked(host, player, call.mark)
+    } else {
+        let (eye, [yaw, pitch]) = (me.eye_position(host)?, me.rotation(host)?);
+        spotting::looked_at(host, level, me, eye, base::way([yaw, -pitch]))
+    };
+    let Some((on, at)) = target else {
         refuse(host, player, "radio_no_target", Vec::new());
         return None;
+    };
+    let at = match mission.id {
+        "heavy" if on.is_none() => behind_wall(host, level, me.position(host)?, at),
+        _ => at,
     };
     let (item, count) = (keys.costs[n], mission.cost.1);
     if !creative {
@@ -311,6 +354,7 @@ fn call(host: &mut dyn ServerHost, player: PlayerRef, call: &Call) -> Option<()>
         let began = st.now;
         st.called.insert((id, n), began);
         st.coming.push(Coming {
+            on,
             level,
             at,
             mission: n,
@@ -321,7 +365,100 @@ fn call(host: &mut dyn ServerHost, player: PlayerRef, call: &Call) -> Option<()>
     }
     let line = Text::translate(format!("radio.{ID}.{}", mission.id), Vec::new());
     send(host, player, &line, Some(at));
+    warn(host, player, level, at, mission);
     Some(())
+}
+
+/// The heavy shell comes down on the roof, not at the foot of the wall that was marked.
+fn behind_wall(host: &dyn ServerHost, level: LevelRef, from: V3, at: V3) -> V3 {
+    let (x, z) = (at[0] - from[0], at[2] - from[2]);
+    let far = x.hypot(z).max(1e-6);
+    let on = |by: f64| [at[0] + x / far * by, at[1] + 0.3, at[2] + z / far * by];
+    let solid = |p: V3| {
+        let state = level.block_state(host, p.map(|v| v.floor() as i32));
+        state.is_some_and(|s| host.block_states().is_air(s) == Some(false))
+    };
+    if [0.3, 0.7, 1.1].iter().any(|by| solid(on(*by))) {
+        on(2.6)
+    } else {
+        at
+    }
+}
+
+/// Tells the caller who of their own side is too near.
+fn warn(host: &mut dyn ServerHost, from: PlayerRef, level: LevelRef, at: V3, mission: &Mission) {
+    if !mission.hurts {
+        return;
+    }
+    let near = |p: &PlayerRef| -> Option<(f64, PlayerRef)> {
+        let ours = p.level(host) == Some(level) && spotting::same_side(host, from, *p);
+        let here = p.entity().position(host).filter(|_| ours)?;
+        let far = (here[0] - at[0]).hypot(here[2] - at[2]);
+        (far <= mission.wide + WARNS).then_some((far, *p))
+    };
+    let all = host.players().server_players();
+    let nearest = all
+        .iter()
+        .filter_map(near)
+        .min_by(|a, b| a.0.total_cmp(&b.0));
+    if let Some((far, who)) = nearest {
+        let far = Text::literal(format!("{far:.0}"));
+        if who == from {
+            refuse(host, from, "danger_you", vec![far]);
+        } else {
+            let name = Text::literal(who.name(host).unwrap_or_default());
+            refuse(host, from, "danger_close", vec![name, far]);
+        }
+    }
+}
+
+/// Each player hears of what comes for their side.
+fn tell(host: &mut dyn ServerHost, now: i64) {
+    let Some(ch) = net::channels() else { return };
+    let coming: Vec<_> = {
+        let st = state();
+        let all = st
+            .coming
+            .iter()
+            .map(|c| (c.level, c.caller, strike(c, now)));
+        all.collect()
+    };
+    if coming.is_empty() && state().told.is_empty() {
+        return;
+    }
+    for player in host.players().server_players() {
+        let level = player.level(host);
+        let ours = coming.iter().filter(|(l, by, _)| {
+            let same = |o: PlayerRef| spotting::same_side(host, player, o);
+            level == Some(*l) && (*by == player.uuid() || host.player(*by).is_some_and(same))
+        });
+        let strikes = Strikes {
+            all: ours.map(|(_, _, s)| s.clone()).collect(),
+        };
+        let id = player.uuid();
+        let told = state().told.contains_key(&id);
+        if strikes.all.is_empty() && !told {
+            continue;
+        }
+        let _ = ch.strikes.send(host, player, &strikes);
+        let mut st = state();
+        if strikes.all.is_empty() {
+            st.told.remove(&id);
+        } else {
+            st.told.insert(id, strikes);
+        }
+    }
+}
+
+fn strike(c: &Coming, now: i64) -> Strike {
+    Strike {
+        what: c.mission as u8,
+        x: c.at[0] as f32,
+        y: c.at[1] as f32,
+        z: c.at[2] as f32,
+        wide: MISSIONS[c.mission].wide as f32,
+        left: (COMES - (now - c.began)) as i32,
+    }
 }
 
 /// Rounds for the guns that the caller carries, and what every soldier needs.
@@ -384,6 +521,31 @@ fn come(host: &mut dyn ServerHost, c: &Coming, now: i64) -> bool {
                 artillery::rain(host, c.level, "field_shell_he", from, SHELL_SPEED, c.caller);
             }
             n < SHELL_EVERY * (SHELLS - 1)
+        }
+        "star" | "heavy" => {
+            let (shell, up) = match mission {
+                "star" => ("field_shell_star", FROM),
+                _ => ("heavy_shell_he", FROM * 1.5),
+            };
+            let from = [c.at[0], c.at[1] + up, c.at[2]];
+            artillery::rain(host, c.level, shell, from, SHELL_SPEED * 1.4, c.caller);
+            false
+        }
+        "gas" => {
+            let n = age - COMES;
+            if n % SHELL_EVERY == 0 {
+                let [x, y, z] = near(c);
+                let from = [x, y + FROM, z];
+                artillery::rain(
+                    host,
+                    c.level,
+                    "field_shell_gas",
+                    from,
+                    SHELL_SPEED,
+                    c.caller,
+                );
+            }
+            n < SHELL_EVERY * 2
         }
         "smoke" => {
             for _ in 0..4 {
@@ -530,7 +692,11 @@ pub fn tick(host: &mut dyn ServerHost) {
         )
     };
     let mut still = Vec::new();
-    for c in coming {
+    for mut c in coming {
+        // Until it is on its way down, it goes with whom it was called on.
+        if now - c.began < WHISTLES {
+            c.at = c.on.and_then(|e| e.position(host)).unwrap_or(c.at);
+        }
         if come(host, &c, now) {
             still.push(c);
         }
@@ -549,6 +715,9 @@ pub fn tick(host: &mut dyn ServerHost) {
     for (player, ask) in asks {
         call(host, player, &ask);
     }
+    if now % TELLS == 0 {
+        tell(host, now);
+    }
 }
 
 pub fn stop() {
@@ -557,6 +726,7 @@ pub fn stop() {
     st.coming.clear();
     st.drops.clear();
     st.called.clear();
+    st.told.clear();
 }
 
 struct Radio;

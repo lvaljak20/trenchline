@@ -5,16 +5,18 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use mod_api::item::item_stack::ItemStack;
 use mod_api::{
-    BlockEntityDrawContext, CameraPoseEvent, ClientHost, ClipBlock, ClipFluid, DrawContext, Hand,
-    Holder, KeyRegistration, LivingRef, MenuScreenClickEvent, MenuScreenDrawEvent,
+    BlockEntityDrawContext, CameraPoseEvent, ClientHost, ClipBlock, ClipFluid, DrawContext,
+    EntityRef, Hand, Holder, KeyRegistration, LivingRef, MenuScreenClickEvent, MenuScreenDrawEvent,
     MenuScreenTooltipEvent, PartOverride, PartPose, Registrar, Screen, ScreenRenderPostEvent,
     ScreenView, ScreenWidget, ScreenWidgetsEvent, SoundPlay, Text,
 };
 
 use super::worn;
 use crate::kit::{self, SLOTS};
-use crate::net::{Chute, GearClick, MarkIt, OpenGear};
-use crate::{ID, net};
+use crate::net::{Call, Chute, GearClick, LOOKED_AT, MarkIt, NO_MARKS, OpenGear};
+use crate::radio::{MISSIONS, WORDS};
+use crate::spotting::MARKS;
+use crate::{ID, net, spotting};
 
 const GEAR_KEY: &str = "gear";
 const BUTTON: &str = "gear";
@@ -95,6 +97,12 @@ struct State {
     /// The mouse was pressed over the column: letting go is ours too, or what it carries is
     /// thrown away as outside the window.
     held: bool,
+    /// The kind of mark that attack makes, and what is called in from here.
+    kind: usize,
+    calls: usize,
+    /// There is a radio on this player.
+    radio: bool,
+    ticks: u32,
 }
 
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
@@ -161,6 +169,7 @@ pub fn tick(host: &mut dyn ClientHost) {
         (st.jumped, st.sneaked) = (jump, sneak);
         (opens, lets_go)
     };
+    glass_keys(host);
     let Some(ch) = net::channels() else { return };
     let radio = state().worn.iter().any(|id| id == "field_radio");
     if pressed && radio && !sneak && free {
@@ -242,6 +251,63 @@ pub fn raise(host: &dyn ClientHost, event: &mut CameraPoseEvent<'_>) {
     event.position[1] += up.min(room.max(0.0));
 }
 
+/// Behind binoculars, two keys that otherwise work a gun.
+fn glass_keys(host: &mut dyn ClientHost) {
+    if !marks() {
+        return;
+    }
+    let ticks = {
+        let mut st = state();
+        st.ticks = st.ticks.wrapping_add(1);
+        st.ticks
+    };
+    if ticks % 10 == 1 {
+        let worn = state().worn.iter().any(|w| w == "field_radio");
+        let has = worn || {
+            let player = host.local_player();
+            let all = player.and_then(|p| p.inventory(host)).unwrap_or_default();
+            all.iter().any(|s| kit::name(s) == Some("field_radio"))
+        };
+        state().radio = has;
+    }
+    let clear = super::clicked(host, super::RELOAD_KEY);
+    let call = super::clicked(host, super::LOB_KEY);
+    let Some(ch) = net::channels() else { return };
+    if clear {
+        let none = MarkIt {
+            who: NO_MARKS,
+            kind: 0,
+        };
+        let _ = ch.mark.send(host, &none);
+        clicks(host);
+    }
+    if call {
+        let what = (WORDS.len() + state().calls) as u8;
+        let _ = ch.call.send(host, &Call { what, mark: -1 });
+        clicks(host);
+    }
+}
+
+fn clicks(host: &mut dyn ClientHost) {
+    let click = SoundPlay::ui("minecraft:ui.button.click").with_volume(0.4);
+    host.play_local_sound(&click, 0);
+}
+
+/// The wheel takes the next kind of mark. While sneaking, the next thing to call in.
+pub fn turn(host: &mut dyn ClientHost, by: i32) {
+    {
+        let mut st = state();
+        let step =
+            |n: usize, all: usize| (n as i64 + i64::from(by)).rem_euclid(all as i64) as usize;
+        if st.sneaked && st.radio {
+            st.calls = step(st.calls, MISSIONS.len());
+        } else {
+            st.kind = step(st.kind, MARKS.len());
+        }
+    }
+    clicks(host);
+}
+
 /// Whether attack marks what is looked at.
 pub fn marks() -> bool {
     let st = state();
@@ -249,52 +315,115 @@ pub fn marks() -> bool {
 }
 
 pub fn mark(host: &mut dyn ClientHost) {
+    let kind = state().kind as u8;
     if let Some(ch) = net::channels() {
-        let _ = ch.mark.send(host, &MarkIt { who: -1 });
+        let who = LOOKED_AT;
+        let _ = ch.mark.send(host, &MarkIt { who, kind });
     }
-    host.play_local_sound(
-        &SoundPlay::ui("minecraft:ui.button.click").with_volume(0.4),
-        0,
-    );
+    clicks(host);
 }
 
-/// How far off is what is looked at, and where.
+const RANGE: u32 = 0xFFFF_C24A;
+const FOUND: u32 = 0xFFFF_5A3C;
+
+/// The cross in the glass, with a scale to judge sizes by. It is red on someone alive.
+fn cross(draw: &mut dyn DrawContext, [x, y]: [f32; 2], colour: u32) {
+    let mut line = |[a, b, w, h]: [f32; 4]| {
+        // A light edge, so that it is seen against dark woods too.
+        draw.fill([x + a + 0.5, y + b + 0.5, w, h], 0x50FF_FFFF);
+        draw.fill([x + a, y + b, w, h], colour);
+    };
+    const LONG: f32 = 84.0;
+    line([-LONG, -0.5, LONG - 5.0, 1.0]);
+    line([5.0, -0.5, LONG - 5.0, 1.0]);
+    line([-0.5, -26.0, 1.0, 21.0]);
+    line([-0.5, 5.0, 1.0, 55.0]);
+    line([-0.5, -0.5, 1.0, 1.0]);
+    for n in 1..=8 {
+        let (off, tall) = (n as f32 * 10.0, if n % 2 == 0 { 7.0 } else { 4.0 });
+        line([off, -tall / 2.0, 0.5, tall]);
+        line([-off - 0.5, -tall / 2.0, 0.5, tall]);
+        if n <= 6 {
+            line([-tall / 2.0, off, tall, 0.5]);
+        }
+    }
+}
+
+/// The cross, what is looked at and how far off it is, and the keys that work the glass.
 fn ranging(host: &dyn ClientHost, draw: &mut dyn DrawContext, bottom: f32) -> Option<()> {
     let player = host.local_player()?;
-    let e = player.entity();
+    let (level, e) = (player.level(host)?, player.entity());
     let (eye, [yaw, pitch]) = (e.eye_position(host)?, e.rotation(host)?);
     let look = crate::engine::ballistics::look(f64::from(yaw), f64::from(pitch));
-    let at = crate::artillery::looked_at(host, player.level(host)?, eye, look, None);
-    let line = at.map_or("---".to_owned(), |at| {
-        let far = (0..3).map(|i| (at[i] - eye[i]).powi(2)).sum::<f64>().sqrt();
-        format!(
-            "{far:.0} m    X {:.0}   Z {:.0}",
-            at[0].floor(),
-            at[2].floor()
-        )
+    let seen = spotting::looked_at(host, level, e, eye, look);
+    let [w, h] = draw.size();
+    let middle = [(w / 2.0).floor(), (h / 2.0).floor()];
+    // Only this side knows here who is invisible.
+    let hides = |e: &EntityRef| host.client_entity_flags(*e).is_some_and(|f| f.invisible);
+    let who = seen.and_then(|(who, _)| who).filter(|e| !hides(e));
+    let colour = if who.is_some() { FOUND } else { 0xE010_100E };
+    cross(draw, middle, colour);
+    let words = |key: &str| {
+        let key = format!("hud.{ID}.{key}");
+        host.translate(&key).unwrap_or(key)
+    };
+    let far = seen.map(|(_, at)| (0..3).map(|i| (at[i] - eye[i]).powi(2)).sum::<f64>().sqrt());
+    if let (Some(who), Some(far)) = (who, far) {
+        let name = who.name(host).unwrap_or_default();
+        let line = format!("{name}   {far:.0} m");
+        draw.text(&line, [middle[0] + 10.0, middle[1] + 9.0], FOUND, true);
+    }
+    let line = seen.zip(far).map_or("---".to_owned(), |((_, at), far)| {
+        let [x, z] = [at[0], at[2]].map(f64::floor);
+        format!("{far:.0} m    X {x:.0}   Z {z:.0}")
     });
-    let key = super::hud::key_label(host, "key.attack", "LMB");
-    let hint = host.translate(&format!("hud.{ID}.mark"))?;
-    let middle = draw.size()[0] / 2.0;
-    let level = player.level(host)?;
     let wind = crate::weather::wind(host, level);
-    let to = host.translate(&format!("hud.{ID}.to_{}", crate::engine::wind::point(wind)))?;
-    let word = host.translate(&format!("hud.{ID}.wind"))?;
-    let speed = crate::engine::wind::speed(wind);
-    for (text, y, colour) in [
-        (
-            format!("{word} {to}  {speed:.1} m/s"),
-            bottom - 46.0,
-            0xFFA8_C8D8,
-        ),
-        (line, bottom - 34.0, 0xFFFF_C24A),
-        (format!("{key}  {hint}"), bottom - 22.0, 0xFFA8_A090),
-    ] {
+    let to = words(&format!("to_{}", crate::engine::wind::point(wind)));
+    let (word, speed) = (words("wind"), crate::engine::wind::speed(wind));
+    let wind = format!("{word} {to}  {speed:.1} m/s");
+    for (text, y, colour) in [(wind, 34.0, 0xFFA8_C8D8), (line, 22.0, RANGE)] {
         let wide = draw.text_width(&text);
-        draw.text(&text, [(middle - wide / 2.0).floor(), y], colour, true);
+        let at = [(middle[0] - wide / 2.0).floor(), bottom - y];
+        draw.text(&text, at, colour, true);
+    }
+    let (kind, calls, radio) = {
+        let st = state();
+        (st.kind, st.calls, st.radio)
+    };
+    let attack = super::hud::key_label(host, "key.attack", "LMB");
+    let sneak = super::hud::key_label(host, "key.sneak", "Shift");
+    let own = |key: &str, usual: &str| super::hud::own_key(host, key, usual);
+    let wheel = words("wheel");
+    let mut rows = vec![
+        (
+            attack,
+            words(MARKS[kind]),
+            super::plot::mark_looks(kind as u8).1,
+        ),
+        (wheel.clone(), words("mark_next"), KEYS),
+        (own(super::RELOAD_KEY, "R"), words("mark_clear"), KEYS),
+    ];
+    if radio {
+        let key = format!("radio.{ID}.{}", MISSIONS[calls].id);
+        let what = host.translate(&key).unwrap_or(key);
+        let line = format!("{}: {what}", words("mark_call"));
+        rows.push((own(super::LOB_KEY, "G"), line, RANGE));
+        rows.push((format!("{sneak} + {wheel}"), words("mark_calls"), KEYS));
+    }
+    let small = super::hud::crisp(host, 0.5).max(0.5);
+    let step = 12.0 * small + 1.0;
+    let mut y = h - 8.0 - step * rows.len() as f32;
+    for (key, what, colour) in rows {
+        let wide = draw.text_width(&what) * small;
+        draw.text_scaled(&what, [w - 8.0 - wide, y], colour, true, small);
+        let left = w - 12.0 - wide - draw.text_width(&key) * small;
+        draw.text_scaled(&key, [left, y], 0xFFE8_DCC0, true, small);
+        y += step;
     }
     Some(())
 }
+
+const KEYS: u32 = 0xFFA8_A090;
 
 pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     let glass = {

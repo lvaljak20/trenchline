@@ -32,7 +32,7 @@ const SEEN: f64 = 3.6;
 /// Ticks in which the shell does not touch the gunner.
 const CLEAR: i64 = 6;
 /// How far a gunner sees what they aim at, in blocks, and the longest single look.
-const SIGHT: f64 = 400.0;
+pub const SIGHT: f64 = 400.0;
 const PIECE: f64 = 32.0;
 /// The most chunks that wait for one shell, and the ticks it waits for them.
 const MOST_HELD: usize = 40;
@@ -1383,7 +1383,10 @@ fn burst(host: &mut dyn ServerHost, f: &Flying, at: V3, dir: V3) {
     match f.shell.load {
         Load::Blast { damage, radius } => {
             let wide = radius * f.power.sqrt();
-            thrown::blast(host, f.level, at, damage * f.power, wide, f.gunner);
+            // The smallest gun still breaks a wooden wall.
+            let damage = damage * f.power;
+            let blast = [damage, wide, damage.max(31.0)];
+            thrown::shatter(host, f.level, at, blast, f.gunner);
         }
         Load::Pierce { .. } | Load::Canister { .. } => {
             let [damage, radius] = STOPPED;

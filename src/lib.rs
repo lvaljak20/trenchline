@@ -9,6 +9,7 @@ mod base;
 mod bench;
 mod client;
 mod config;
+mod craters;
 mod downed;
 mod engine;
 mod field;
@@ -60,6 +61,7 @@ impl Hooks for Mod {
         items::register(r);
         server::register(r);
         thrown::register(r);
+        craters::register(r);
         field::register(r);
         pigeon::register(r);
         artillery::register(r);
@@ -82,6 +84,7 @@ impl Hooks for Mod {
         if matches!(event.phase, ServerTickPhase::ServerTickStart { .. }) {
             server::tick(host);
             thrown::tick(host);
+            craters::tick(host);
             pigeon::tick(host);
             spotting::tick(host);
             artillery::tick(host);
@@ -112,6 +115,7 @@ impl Hooks for Mod {
     fn server_stopping(&self, _: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
         server::stop();
         thrown::stop();
+        craters::stop();
         pigeon::stop();
         artillery::stop();
         rockets::stop();
@@ -149,6 +153,7 @@ impl Hooks for Mod {
         }
         client::peek(host, event);
         client::shots::shake(host, event);
+        client::blast::shake(host, event);
         client::kit::raise(host, event);
     }
 
@@ -291,6 +296,7 @@ impl Hooks for Mod {
             client::guns::draw_path(host, event);
             client::launch::draw(host, event);
             client::plot::draw_marks(host, event);
+            client::strikes::draw(host, event);
         }
     }
 
@@ -501,12 +507,18 @@ impl Hooks for Mod {
         Flow::Cancel
     }
 
-    /// At a gun on the ground, the wheel takes the next kind of shell.
+    /// At a gun on the ground, the wheel takes the next kind of shell. Behind binoculars, the next
+    /// kind of mark.
     fn mouse_scrolling(
         &self,
-        _: &mut dyn ClientHost,
+        host: &mut dyn ClientHost,
         event: &mut mod_api::MouseScrollingEvent,
     ) -> Flow {
+        if client::kit::marks() {
+            client::kit::turn(host, -event.accumulated[1].signum());
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
         if !client::guns::manned() {
             return Flow::Continue;
         }

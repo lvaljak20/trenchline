@@ -116,7 +116,25 @@ def crack(k):
     return ends(3.2 * snap + 0.5 * whip + 0.16 * fall, 0.0004, 0.06)
 
 
+def far_blast():
+    """A shell that bursts a long way off: no edge to it, only the roll."""
+    n = 2.6
+    t = seconds(n)
+    roll = noise(n, 28, 190, 61) * (1 - np.exp(-t * 26)) * np.exp(-t * 1.9)
+    echo = noise(n, 40, 320, 62) * np.exp(-((t - 0.75) ** 2) / 0.12) * 0.35
+    return ends(roll + echo, 0.01, 0.5)
+
+
+def ears():
+    """What ears hear after a blast near by."""
+    n = 4.2
+    t = seconds(n)
+    tone = np.sin(2 * np.pi * 4150 * t) + 0.45 * np.sin(2 * np.pi * 5230 * t) + 0.3 * np.sin(2 * np.pi * 4171 * t)
+    return ends(tone * np.exp(-t * 0.9), 0.02, 0.9)
+
+
 SOUNDS = {
+    "blast/far": (0.8, far_blast), "blast/ring": (0.3, ears),
     **{f"gun/crack_{k}": (0.85, lambda k=k: crack(k)) for k in range(3)},
     "radio/morse": (0.4, lambda: morse("- .-.. --")), "radio/ring": (0.6, ring), "radio/incoming": (0.8, incoming),
 } | {f"radio/{k}": (0.6, lambda k=k: tuned(k)) for k in tunes.TUNES} | {"base/siren": (0.7, siren), "base/bell": (0.8, bell), "kit/whistle": (0.6, whistle), "kit/canopy": (0.7, canopy)}

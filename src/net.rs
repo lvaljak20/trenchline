@@ -164,9 +164,16 @@ pub struct Lay {
 /// Mark what the player looks at through binoculars, or what the radar at hand sees.
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct MarkIt {
-    /// Its number in this level, or -1 for the place looked at.
+    /// Its number in this level, or `LOOKED_AT` or `NO_MARKS`.
     pub who: i32,
+    /// One of `spotting`'s kinds of marks.
+    pub kind: u8,
 }
+
+/// What the player looks at through binoculars.
+pub const LOOKED_AT: i32 = -1;
+/// Take all marks of this player away.
+pub const NO_MARKS: i32 = -2;
 
 /// The player looks at a radar's screen, or no longer.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -192,6 +199,14 @@ pub struct Blip {
 /// A target that someone marked.
 #[derive(Debug, Clone, PartialEq, PayloadCodec)]
 pub struct Mark {
+    /// Its own number, for the radio.
+    pub id: i32,
+    /// One of `spotting`'s kinds of marks.
+    pub kind: u8,
+    /// Whether this player marked it.
+    pub mine: bool,
+    /// What it is, or nothing for a place.
+    pub name: String,
     pub who: i32,
     pub x: f32,
     pub y: f32,
@@ -244,6 +259,36 @@ pub const PHASE_CLOSE: u8 = 3;
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct Call {
     pub what: u8,
+    /// The mark to call it on, or -1 for what the player looks at.
+    pub mark: i32,
+}
+
+/// Something that was called in and is on its way.
+#[derive(Debug, Clone, PartialEq, PayloadCodec)]
+pub struct Strike {
+    /// By its place in `radio::MISSIONS`.
+    pub what: u8,
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub wide: f32,
+    /// Ticks until it is there. Below 0 while it comes down.
+    pub left: i32,
+}
+
+/// All that is on its way for this player's side.
+#[derive(Debug, Clone, Default, PartialEq, PayloadCodec)]
+pub struct Strikes {
+    pub all: Vec<Strike>,
+}
+
+/// Something went off, at this place and this strong.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Boom {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub power: f32,
 }
 
 /// Unload the gun, and load the next kind of round.
@@ -316,6 +361,8 @@ pub struct Channels {
     pub streak: ToClient<Streak>,
     pub lies: ToClient<Lies>,
     pub crew: ToClient<Crew>,
+    pub strikes: ToClient<Strikes>,
+    pub boom: ToClient<Boom>,
     pub open: ToClient<Open>,
     pub hit: ToClient<Hit>,
     pub reload_phase: ToClient<ReloadPhase>,
@@ -340,7 +387,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("14");
+    let mut v = payloads.registrar("15");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -420,6 +467,14 @@ pub fn register(r: &mut dyn Registrar) {
         client::guns::on_crew(&m);
         Ok(())
     });
+    let strikes = v.play_to_client_typed::<Strikes>(id("strikes"), |m, _| {
+        client::strikes::on_strikes(m);
+        Ok(())
+    });
+    let boom = v.play_to_client_typed::<Boom>(id("boom"), |m, _| {
+        client::blast::on_boom(m);
+        Ok(())
+    });
     let open = v.play_to_client_typed::<Open>(id("open"), |m, _| {
         client::bench::ask_open(&m);
         Ok(())
@@ -458,6 +513,8 @@ pub fn register(r: &mut dyn Registrar) {
         streak,
         lies,
         crew,
+        strikes,
+        boom,
         open,
         hit,
         reload_phase,

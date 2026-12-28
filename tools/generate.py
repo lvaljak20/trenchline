@@ -762,7 +762,7 @@ def flat_item(name, picture):
 # What is said over the radio, in the orders of `WORDS` and `MISSIONS` in src/radio.rs.
 RADIO = {
     "enemy": "Enemy sighted!", "help": "Need help here!", "medic": "Medic!", "ammo": "Need ammunition!", "attack": "Attack!", "hold": "Hold the line!",
-    "fall_back": "Fall back!", "clear": "All clear.", "barrage": "Artillery barrage", "smoke": "Smoke screen", "supplies": "Supply drop",
+    "fall_back": "Fall back!", "clear": "All clear.", "barrage": "Artillery barrage", "smoke": "Smoke screen", "supplies": "Supply drop", "star": "Star shell", "gas": "Gas shells", "heavy": "Heavy shell",
 }
 
 MESSAGES = {
@@ -797,6 +797,8 @@ MESSAGES = {
     "radio_waits": "Not ready for another %s s.",
     "radio_no_target": "Nothing there to aim at.",
     "radio_costs": "That takes %s × %s.",
+    "danger_close": "Danger close! %s is %s m from the target.",
+    "danger_you": "Danger close! You are %s m from the target.",
     "radio_off": "Radio off",
     "tuned": "♪ %s",
     "light_held": "It turns with your eyes. Sneak to let go.",
@@ -859,8 +861,14 @@ def gear_window(item, gear, lang):
         **{f"compass.{MOD}.{k}": k.replace("north", "north-").replace("south", "south-").strip("-") for k in ("north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest")},
         f"screen.{MOD}.radio_words": "Say",
         f"screen.{MOD}.radio_missions": "Call in",
-        f"screen.{MOD}.radio_hint": "It comes where you look.",
+        f"screen.{MOD}.radio_target": "Target",
+        f"screen.{MOD}.radio_look": "Where you look",
+        f"screen.{MOD}.radio_place": "Marked place",
+        f"screen.{MOD}.radio_hint": "Mark targets with binoculars.",
+        **{f"hud.{MOD}.{k}": v for k, v in (("danger", "Danger close"), ("mark_enemy", "Mark enemy"), ("mark_attack", "Attack here"), ("mark_defend", "Defend here"), ("mark_next", "Other mark"), ("mark_clear", "Remove my marks"), ("mark_call", "Call"), ("mark_calls", "Other call"))},
         f"subtitles.{MOD}.bell": "Gas bell rings",
+        f"subtitles.{MOD}.blast_far": "Explosion far away",
+        f"subtitles.{MOD}.blast_ring": "Ears ring",
         f"subtitles.{MOD}.canopy": "Parachute opens",
     }
 
@@ -1218,6 +1226,8 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         "mounted.fire_belt": ([(f, 0.92) for f in sounds.files("fire_mg")], f"subtitles.{MOD}.mounted.fire"),
         "mounted.fire_flak": ([(f, 0.62) for f in sounds.files("fire_mg")], f"subtitles.{MOD}.mounted.fire"),
         "artillery.load": ([(f, 0.7) for f in sounds.files("bolt_bolt_close")], f"subtitles.{MOD}.artillery.load"),
+        "blast.far": ([("blast/far", 1.0)], f"subtitles.{MOD}.blast_far"),
+        "blast.ring": ([("blast/ring", 1.0)], f"subtitles.{MOD}.blast_ring"),
         "radio.morse": ([("radio/morse", 1.0)], f"subtitles.{MOD}.morse"),
         "radio.ring": ([("radio/ring", 1.0)], f"subtitles.{MOD}.ring"),
         "radio.incoming": ([("radio/incoming", 1.0)], f"subtitles.{MOD}.incoming"),

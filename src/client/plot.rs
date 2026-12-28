@@ -304,7 +304,7 @@ fn work(host: &mut dyn ClientHost, act: Act, scope: bool) {
             state().fresh = true;
         }
         Act::Target(who, _) if scope => {
-            let _ = ch.mark.send(host, &MarkIt { who });
+            let _ = ch.mark.send(host, &MarkIt { who, kind: 0 });
         }
         Act::Target(who, [x, z]) => {
             let _ = ch.lay.send(host, &Lay { x, z, who });
@@ -637,7 +637,7 @@ pub fn draw(host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
     for m in &known.marks {
         let [px, py] = view.on_screen(m.x.into(), m.z.into());
         if view.holds([px, py]) {
-            circle(draw, [px, py], 6.0, 1.0, BRASS);
+            circle(draw, [px, py], 6.0, 1.0, mark_looks(m.kind).1);
             let rect = [px - 6.0, py - 6.0, 12.0, 12.0];
             spots.push((
                 rect,
@@ -853,7 +853,10 @@ fn column(
     for m in &known.marks {
         let at = [f64::from(m.x), f64::from(m.z)];
         let act = Act::Target(m.who, at.map(|v| v.floor() as i32));
-        all.push((far(at[0], at[1]) - 1e6, m.by.clone(), BRASS, act));
+        let name = [&m.name, &m.by].into_iter().find(|n| !n.is_empty());
+        let name = name.cloned().unwrap_or_default();
+        let colour = mark_looks(m.kind).1;
+        all.push((far(at[0], at[1]) - 1e6, name, colour, act));
     }
     for b in &known.blips {
         if [spotting::FRIEND, spotting::SHELL].contains(&b.kind) {
@@ -924,6 +927,20 @@ fn row(
     spots.push((rect, act));
 }
 
+/// The marks that this player's side has.
+pub fn marks() -> Vec<Mark> {
+    state().known.marks.clone()
+}
+
+/// How a mark looks in the world: its sign and its colour.
+pub fn mark_looks(kind: u8) -> (&'static str, u32) {
+    match kind {
+        1 => ("◆", 0xFFFF_5A3C),
+        2 => ("■", 0xFF6C_B8FF),
+        _ => ("▼", 0xFFFF_C24A),
+    }
+}
+
 /// The marked targets, seen in the world through everything.
 pub fn draw_marks(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
     let mut marks = state().known.marks.clone();
@@ -937,6 +954,10 @@ pub fn draw_marks(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) 
             y: b.y,
             z: b.z,
             by: String::new(),
+            id: -1,
+            kind: 0,
+            mine: false,
+            name: String::new(),
         }));
     }
     if marks.is_empty() || host.current_screen().is_some() {
@@ -949,14 +970,23 @@ pub fn draw_marks(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) 
     for m in marks {
         let at: V3 = [m.x, m.y + 2.6, m.z].map(f64::from);
         let far = (0..3).map(|i| (at[i] - eye[i]).powi(2)).sum::<f64>().sqrt();
-        for (up, text, scale) in [
-            (0.0, "▼".to_owned(), 2.4),
-            (1.0, format!("{far:.0} m"), 1.7),
-        ] {
+        let (sign, colour) = mark_looks(m.kind);
+        let label = match (m.kind, spotting::MARKS.get(usize::from(m.kind))) {
+            (1.., Some(key)) => {
+                let key = format!("hud.{ID}.{key}");
+                format!("{}  {far:.0} m", host.translate(&key).unwrap_or(key))
+            }
+            _ => format!("{far:.0} m"),
+        };
+        // Behind a glass they would be as many times larger.
+        let zoom = super::kit::zoom();
+        for (up, text, scale) in [(0.0, sign.to_owned(), 2.4), (1.0, label.clone(), 1.7)] {
             // The second line keeps its distance on the screen from the first.
-            let at = [at[0], at[1] + up * 0.055 * far.max(6.0), at[2]];
-            let text = WorldText::new(at, text, 0xFFFF_C24A, WorldDepth::ThroughWalls);
-            let _ = event.draw.text(&text.scale(scale).scale_with_distance());
+            let at = [at[0], at[1] + up * 0.055 * far.max(6.0) / zoom, at[2]];
+            let text = WorldText::new(at, text, colour, WorldDepth::ThroughWalls);
+            let _ = event
+                .draw
+                .text(&text.scale(scale / zoom as f32).scale_with_distance());
         }
     }
 }

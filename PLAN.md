@@ -46,7 +46,7 @@ A gun's category sets its range. Damage is full up to the effective range, then 
 
 - Seven attachment slots: sight, muzzle, barrel, magazine, under the barrel, stock and finish. Real parts of the period, on any gun they fit, each with a downside. Fitted at an Attachment Bench.
 - Sniper scopes fill the screen, as the vanilla spyglass does. A picture inside the lens needs a native mod.
-- Grenades, gas and masks, flares, helmets and uniforms. Whether explosions break blocks is a server setting, off by default.
+- Grenades, gas and masks, flares, helmets and uniforms. Whether explosions break blocks is a server setting, on by default since 28 December 2026.
 
 ## Milestones
 
@@ -72,8 +72,9 @@ Each one ends with something playable.
 18. **The rest of the guns (built, tested by script in the game, not yet by a player).** 58 more, among them 20 rare guns, four anti-tank rifles and two silent guns, and seven odd but real attachments.
 19. **Extras (built, partly tested).** Suppression, helmet on a stick, mud, wind, and saving a wounded friend. Saving needs a test with two players.
 20. **Gunpowder and more artillery (built, tested by script in the game, not yet by a player).** Nitre Bed, Powder Mill and Shell Press, new models for the two benches, eight WW2 guns, four new shells, a second player as loader, and a shell crate. Maybe later: Bofors, Paris Gun, Katyusha and a barrage.
-21. **Vehicles,** as a separate mod that works together with Trenchline. Not started.
-22. **Submission to the Horizon registry.**
+21. **Blasts, marks and calls (built, tested by script in the game, not yet by a player).** Craters by the strength of the weapon, protected blocks, better blasts, a crosshair and marks for binoculars, calls on marks, rings and warnings for what comes, and star, gas and heavy shells by radio. Maybe later: correcting the fire, real guns that answer a call, rubble, a repair tool and broken trees.
+22. **Vehicles,** as a separate mod that works together with Trenchline. Not started.
+23. **Submission to the Horizon registry.**
 
 ### Ideas, not decided
 

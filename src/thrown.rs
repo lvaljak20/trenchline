@@ -8,10 +8,9 @@ use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock};
 
 use mod_api::item::item_stack::ItemStack;
 use mod_api::{
-    ActiveEffect, BlockState, ClipBlock, ClipFluid, EffectKey, EntityRef, EquipmentSlot,
-    ExplosionCalculator, ExplosionInteraction, ExplosionSettings, Hand, LevelRef, LivingRef,
-    LivingVisibilityEvent, ParticleKey, ParticleOptions, PlayerRef, Registrar, ServerHost,
-    SoundSource,
+    ActiveEffect, BlockState, ClipBlock, ClipFluid, EffectKey, EntityRef, EquipmentSlot, Hand,
+    LevelRef, LivingRef, LivingVisibilityEvent, ParticleKey, ParticleOptions, PlayerRef, Registrar,
+    ServerHost, SoundSource,
 };
 
 use crate::engine::ballistics::{self, Rng, V3};
@@ -20,7 +19,7 @@ use crate::engine::thrown::{self as rules, Effect, Grenade};
 use crate::items::{self, Flare};
 use crate::net::{Fire, Prime, Throw};
 use crate::server::{put, wound};
-use crate::{ID, config, powder, traps};
+use crate::{ID, craters, powder, traps};
 
 pub const BLAST_DAMAGE: &str = "trenchline:grenade";
 const GAS_DAMAGE: &str = "trenchline:gas";
@@ -482,6 +481,21 @@ pub fn blast(
     radius: f64,
     thrower: u128,
 ) {
+    shatter(host, level, at, [damage, radius, damage], thrower);
+}
+
+pub fn apart(a: V3, b: V3) -> f64 {
+    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f64>().sqrt()
+}
+
+/// A blast that breaks blocks as one with the damage `digs` would.
+pub fn shatter(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    at: V3,
+    [damage, radius, digs]: [f64; 3],
+    thrower: u128,
+) {
     // Who is hurt is found first, while the walls still stand.
     let low = at.map(|v| v - radius);
     let high = at.map(|v| v + radius);
@@ -511,25 +525,7 @@ pub fn blast(
             hurt.push((entity, amount));
         }
     }
-    let breaks = config::explosions_break_blocks();
-    let settings = ExplosionSettings {
-        calculator: Some(ExplosionCalculator {
-            explodes_blocks: breaks,
-            damages_entities: false,
-            knockback_multiplier: Some(0.0),
-            immune_blocks: None,
-        }),
-        ..Default::default()
-    };
-    let interaction = if breaks {
-        ExplosionInteraction::Tnt
-    } else {
-        ExplosionInteraction::None
-    };
-    let power = (radius * 0.4) as f32;
-    if let Err(e) = level.explode(host, None, at, power, false, interaction, settings) {
-        eprintln!("trenchline: a grenade did not explode: {e:?}");
-    }
+    craters::blast(host, level, at, digs);
     for (entity, amount) in hurt {
         harm(host, entity, BLAST_DAMAGE, amount, thrower);
     }

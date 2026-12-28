@@ -9,7 +9,7 @@ The research that the guns were chosen from. All Core and Full guns are built, a
 | How many guns? | The **Full** list (71), with the **Core** guns (32) built first. The last column of the tables is not planned |
 | How historical are attachments? | **Battlefield style**: real parts of the period, on any gun they fit |
 | Which war first? | **WW1** |
-| Do explosions break blocks? | A **server setting**, off by default |
+| Do explosions break blocks? | A **server setting**, on by default (28 December) |
 | How strong is gas? | **Deadly** if you stay in it; a mask stops it |
 | Mounted machine guns, flamethrower? | **Last** (now built) |
 | Rare guns of other countries? (28 December) | **Yes**, 20 of them in one tab called Exotic, without uniforms or flags of their own |
