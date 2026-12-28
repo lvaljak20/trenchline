@@ -497,13 +497,14 @@ def rust_grenades(grenades, gear):
         impact = str(g.get("impact", False)).lower()
         out.append(f'    Grenade {{ id: "{name}", effect: {effect}, fuse: {g["fuse"]}, impact: {impact}, speed: {f(g["speed"])}, sticky: {str("sticky" in g).lower()}, rifle: {str("rifle" in g).lower()} }},')
     clothes = json.dumps(list(raised()))
-    noted = json.dumps([*grenades, *gear, *PIECES, *trench.NOTES])
+    noted = json.dumps([*grenades, *gear, *PIECES, *trench.NOTES, "saltpetre"])
     out += ["];", "", "/// The items that a line under their name explains.", f"pub static NOTED: &[&str] = &{noted};", ""]
     out += ["/// What is worn on the body and legs, and has raised parts.", f"pub static CLOTHES: &[&str] = &{clothes};", ""]
     return "\n".join(out)
 
 
 # These are in the creative tab of the trench's blocks.
+BENCHES = ("weapon_station", "attachment_bench")
 FIELD = ("messenger_pigeon", "skis", "ski_pole")
 TABS = ["ammunition", "explosives", "equipment", "attachments", *COUNTRIES]
 
@@ -765,6 +766,18 @@ RADIO = {
 }
 
 MESSAGES = {
+    "bench_room": "There is no room for it: it needs the block to the right as well.",
+    "bed_grows": "Saltpetre is growing: %s more to come",
+    "bed_needs": "The Nitre Bed needs %s",
+    "bed_full": "The Nitre Bed is full of saltpetre.",
+    "mill_ready": "Turn it with an empty hand: %s gunpowder to come",
+    "mill_poor": "Without sulfur it makes only half: %s gunpowder to come",
+    "mill_needs": "The Powder Mill needs %s",
+    "mill_full": "The Powder Mill is full. Sneak and use it to empty it.",
+    "press_makes": "From hoppers it now makes: %s",
+    "press_not": "The Shell Press cannot make that.",
+    "need_dirt": "dirt", "need_straw": "wheat", "need_rot": "rotten flesh or bone meal", "need_water": "water",
+    "need_saltpetre": "%s saltpetre", "need_charcoal": "charcoal", "and": "%s, %s",
     "fooled": "Shot at from the %s, %s m away",
     "you_are_down": "You are wounded. A friend with morphine or a medkit can save you: %s s",
     "friend_is_down": "%s is wounded, %s m away. Bring morphine or a medkit: %s s",
@@ -928,7 +941,7 @@ def outfit(models, grenades, gear, lang):
         },
     )
     lang[f"itemGroup.{MOD}.uniforms"] = "Trenchline: Uniforms"
-    field = [*(b for b in trench.BLOCKS if b in trench.RECIPES), *FIELD, *horses()]
+    field = [*(b for b in trench.BLOCKS if b in trench.RECIPES and b not in BENCHES), "saltpetre", *FIELD, *horses()]
     write_json(DATA / f"horizon/creative_tab/field.json", {"title": f"itemGroup.{MOD}.field", "icon": f"{MOD}:sandbags", "items": [f"{MOD}:{n}" for n in field]})
     lang[f"itemGroup.{MOD}.field"] = "Trenchline: Field"
     lang |= {f"message.{MOD}.{k}": v for k, v in MESSAGES.items()}
@@ -940,49 +953,6 @@ def outfit(models, grenades, gear, lang):
     tagged = {"is_explosion": ["grenade"], "bypasses_armor": ["gas", "piercing_bullet"], "no_knockback": ["gas"]}
     for tag, kinds in tagged.items():
         write_json(ROOT / f"data/minecraft/tags/damage_type/{tag}.json", {"values": [{"id": f"{MOD}:{kind}", "required": False} for kind in kinds]})
-
-
-def bench(kind):
-    """The faces of the Weapon Station and the Attachment Bench."""
-    rng = np.random.default_rng(len(kind))
-    planks = np.zeros((16, 16, 3))
-    for y in range(16):
-        base = np.array((118, 84, 50) if kind == "weapon_station" else (92, 66, 42), float)
-        planks[y] = base * (1 + rng.normal(0, 0.05, (16, 1))) * (0.72 if y % 4 == 3 else 1 + 0.05 * (y // 4 % 2))
-    metal = lambda shape: np.array((92, 97, 104)) * (1 + rng.normal(0, 0.04, (*shape, 1)))
-    side, front, top = planks.copy(), planks.copy(), planks.copy()
-    for face in (side, front):
-        face[:3] = metal((3, 16))
-        face[3] *= 0.55
-        face[:, [0, 15]] *= 0.75
-        face[15] *= 0.7
-    top[[0, 15]] = metal((2, 16))
-    top[:, [0, 15]] = metal((16, 2))
-    ink, brass = np.array((40, 42, 47)), np.array((196, 154, 70))
-    if kind == "weapon_station":
-        # A rifle in the rack in front, a vice and tools on top
-        front[7, 2:14] = ink
-        front[8, 2:9] = (84, 50, 28)
-        front[9, 2:5] = (84, 50, 28)
-        front[11, 3:13] = ink * 1.4
-        front[12, 3:6] = (84, 50, 28)
-        top[3:6, 3:9] = metal((3, 6)) * 0.8
-        top[4, 9:13] = ink
-        top[9, 3:12] = (84, 50, 28)
-        top[8:11, 11:14] = metal((3, 3))
-        top[12, 4:7] = brass
-    else:
-        # Drawers with brass knobs in front, a scope and screws on top
-        for x in (2, 9):
-            for y in (5, 10):
-                front[y : y + 4, x : x + 5] *= 0.72
-                front[y + 1 : y + 3, x + 2] = brass
-        top[4:6, 3:12] = ink
-        top[3:7, [3, 11]] = ink
-        top[4:6, 12] = brass
-        top[10, [4, 6, 8]] = brass
-        top[9:13, 11:13] = metal((4, 2))
-    return {k: Image.fromarray(np.clip(v, 0, 255).astype(np.uint8)) for k, v in {"side": side, "front": front, "top": top}.items()}
 
 
 def soft(distance, width=1.0):
@@ -1069,8 +1039,6 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
 
     lang = {
         f"itemGroup.{MOD}.{MOD}": "Trenchline",
-        f"block.{MOD}.weapon_station": "Weapon Station",
-        f"block.{MOD}.attachment_bench": "Attachment Bench",
         f"tab.{MOD}.ammunition": "Ammunition",
         f"tab.{MOD}.attachments": "Attachments",
         f"tab.{MOD}.explosives": "Grenades",
@@ -1231,7 +1199,7 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         {
             "title": f"itemGroup.{MOD}.{MOD}",
             "icon": f"{MOD}:{guns[0]['id']}",
-            "items": [f"{MOD}:{n}" for n in ["weapon_station", "attachment_bench", *(g["id"] for g in guns), *ammo, *attachments, *grenades, *(k for k, g in gear.items() if "wear" not in g and "land" not in g and k not in FIELD and k not in SHELLS)]],
+            "items": [f"{MOD}:{n}" for n in [*BENCHES, *(g["id"] for g in guns), *ammo, *attachments, *grenades, *(k for k, g in gear.items() if "wear" not in g and "land" not in g and k not in FIELD and k not in SHELLS)]],
         },
     )
     write_json(
@@ -1328,52 +1296,7 @@ def measured(gid, module):
 
 
 def blocks(wooden):
-    folder = ASSETS / "textures/block"
-    folder.mkdir(parents=True, exist_ok=True)
-    recipes = {
-        "weapon_station": (["III", "PCP", "PPP"], {"C": "minecraft:crafting_table"}),
-        "attachment_bench": (["ICI", "PSP", "PPP"], {"C": "minecraft:copper_ingot", "S": "minecraft:smithing_table"}),
-    }
-    for name, (pattern, extra) in recipes.items():
-        for face, image in bench(name).items():
-            image.save(folder / f"{name}_{face}.png")
-        tex = lambda face: f"{MOD}:block/{name}_{face}"
-        faces = {"up": "top", "north": "front", "south": "front", "east": "side", "west": "side", "particle": "side"}
-        write_json(
-            ASSETS / f"models/block/{name}.json",
-            {
-                "parent": "minecraft:block/cube",
-                "textures": {k: tex(v) for k, v in faces.items()} | {"down": "minecraft:block/oak_planks"},
-            },
-        )
-        model = {"model": f"{MOD}:block/{name}"}
-        write_json(ASSETS / f"blockstates/{name}.json", {"variants": {"": model}})
-        write_json(ASSETS / f"items/{name}.json", {"model": {"type": "minecraft:model"} | model})
-        write_json(DATA / f"horizon/block/{name}.json", {"template": "minecraft:crafting_table"})
-        write_json(
-            DATA / f"loot_table/blocks/{name}.json",
-            {
-                "type": "minecraft:block",
-                "pools": [
-                    {
-                        "rolls": 1,
-                        "entries": [{"type": "minecraft:item", "name": f"{MOD}:{name}"}],
-                        "conditions": [{"condition": "minecraft:survives_explosion"}],
-                    }
-                ],
-            },
-        )
-        write_json(
-            DATA / f"recipe/{name}.json",
-            {
-                "type": "minecraft:crafting_shaped",
-                "category": "misc",
-                "pattern": pattern,
-                "key": {"I": "minecraft:iron_ingot", "P": "#minecraft:planks"} | extra,
-                "result": {"id": f"{MOD}:{name}", "count": 1},
-            },
-        )
-    write_json(ROOT / "data/minecraft/tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in [*recipes, *wooden]]})
+    write_json(ROOT / "data/minecraft/tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in wooden]})
 
 
 def main():

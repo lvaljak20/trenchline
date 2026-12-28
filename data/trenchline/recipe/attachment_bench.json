@@ -1,16 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "category": "building",
   "pattern": [
-    "ICI",
-    "PSP",
+    "IcI",
+    "P2P",
     "PPP"
   ],
   "key": {
+    "2": "minecraft:smithing_table",
     "I": "minecraft:iron_ingot",
     "P": "#minecraft:planks",
-    "C": "minecraft:copper_ingot",
-    "S": "minecraft:smithing_table"
+    "c": "minecraft:copper_ingot"
   },
   "result": {
     "id": "trenchline:attachment_bench",

@@ -129,7 +129,7 @@ def write(root, write_json, pieces, shells, item_model, words):
         plain = lambda m: {"type": "minecraft:model", "model": f"{MOD}:item/{m}"}
         cases = [{"when": ["gui", "fixed", "on_shelf"], "model": plain(f"{name}_icon")}]
         write_json(assets / f"items/{name}.json", {"model": {"type": "minecraft:select", "property": "minecraft:display_context", "cases": cases, "fallback": plain(name)}})
-        pool = {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:{name}"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}
+        pool = {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:{name}"}], "condition": {"type": "minecraft:survives_explosion"}}
         write_json(data / f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [pool]})
     write_json(data / "horizon/creative_tab/artillery.json", {"title": f"itemGroup.{MOD}.artillery", "icon": f"{MOD}:french_75", "items": [f"{MOD}:{n}" for n in [*pieces, *shells]]})
     path = root / "data/minecraft/tags/block/mineable/pickaxe.json"

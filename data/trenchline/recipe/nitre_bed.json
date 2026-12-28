@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GGG",
+    "K K",
+    "PPP"
+  ],
+  "key": {
+    "G": "minecraft:hay_block",
+    "K": "minecraft:stick",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "trenchline:nitre_bed",
+    "count": 1
+  }
+}

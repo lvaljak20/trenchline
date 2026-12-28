@@ -296,6 +296,12 @@ pub static NOTED: &[&str] = &[
     "shooting_target",
     "ammo_crate",
     "firestep",
+    "weapon_station",
+    "attachment_bench",
+    "nitre_bed",
+    "powder_mill",
+    "shell_press",
+    "saltpetre",
 ];
 
 /// What is worn on the body and legs, and has raised parts.

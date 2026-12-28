@@ -20,6 +20,7 @@ mod mounted;
 mod net;
 mod pieces;
 mod pigeon;
+mod powder;
 mod radio;
 mod recipes;
 mod rockets;
@@ -70,6 +71,7 @@ impl Hooks for Mod {
         base::register(r);
         radio::register(r);
         bench::register(r);
+        powder::register(r);
         client::register(r);
         net::register(r);
         weather::register(r);
@@ -92,6 +94,8 @@ impl Hooks for Mod {
             downed::tick(host);
             base::tick(host);
             radio::tick(host);
+            powder::tick(host);
+            bench::tick(host);
         }
     }
 
@@ -102,6 +106,7 @@ impl Hooks for Mod {
         skis::logged_out(event.player);
         traps::logged_out(event.player);
         kit::logged_out(event.player);
+        bench::left_by(event.player);
     }
 
     fn server_stopping(&self, _: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
@@ -115,6 +120,8 @@ impl Hooks for Mod {
         traps::stop();
         base::stop();
         radio::stop();
+        powder::stop();
+        bench::stop();
         kit::stop();
         downed::stop();
     }

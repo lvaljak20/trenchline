@@ -11,6 +11,7 @@ pub mod kit;
 pub mod launch;
 pub mod mounted;
 pub mod plot;
+pub mod powder;
 pub mod prone;
 pub mod radio;
 pub mod shots;

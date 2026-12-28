@@ -12,6 +12,7 @@ pub mod fit;
 pub mod heat;
 pub mod litter;
 pub mod load;
+pub mod powder;
 pub mod recoil;
 pub mod rocket;
 pub mod ski;

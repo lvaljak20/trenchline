@@ -1,7 +1,5 @@
 {
   "values": [
-    "trenchline:weapon_station",
-    "trenchline:attachment_bench",
     "trenchline:wattle_fence",
     "trenchline:knife_rest",
     "trenchline:trench_boards",
@@ -38,6 +36,10 @@
     "trenchline:radio_set",
     "trenchline:firestep",
     "trenchline:shooting_target",
-    "trenchline:helmet_on_a_stick"
+    "trenchline:helmet_on_a_stick",
+    "trenchline:weapon_station",
+    "trenchline:attachment_bench",
+    "trenchline:bench_end",
+    "trenchline:nitre_bed"
   ]
 }

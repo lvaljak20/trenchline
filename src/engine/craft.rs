@@ -53,7 +53,8 @@ mod tests {
             assert_eq!(made(gun.id), 1, "{}", gun.id);
             assert_eq!(made(gun.ammo), 1, "{}", gun.ammo);
         }
-        for id in NOTED {
+        // Saltpetre is grown, not made.
+        for id in NOTED.iter().filter(|id| **id != "saltpetre") {
             // Blocks of the field are made at a crafting table.
             let by_hand = format!("data/trenchline/recipe/{id}.json");
             let by_hand = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(by_hand);

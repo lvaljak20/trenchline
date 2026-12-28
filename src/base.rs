@@ -21,7 +21,7 @@ use mod_api::{
 use crate::engine::ballistics::V3;
 use crate::engine::wind;
 use crate::tunes::TUNES;
-use crate::{ID, client, items, spotting, thrown};
+use crate::{ID, client, items, powder, spotting, thrown};
 
 type Pos = [i32; 3];
 
@@ -188,7 +188,9 @@ fn sound(host: &mut dyn ServerHost, level: LevelRef, name: &str, pos: Pos, volum
 
 /// Whether a click on this block works it. A gun must not aim then.
 pub fn is_used(block: BlockKey) -> bool {
-    KEYS.get().is_some_and(|k| k.used.contains(&block)) || spotting::is_radar(block)
+    KEYS.get().is_some_and(|k| k.used.contains(&block))
+        || spotting::is_radar(block)
+        || powder::is_works(block)
 }
 
 /// A click on what a hand works. The player's own game would first use the item instead: it would
@@ -200,7 +202,7 @@ pub fn clicked(host: HostSide, event: &mut RightClickBlockEvent<'_>) -> Flow {
             let block = host.player(click.player).and_then(|p| p.level(host));
             if block
                 .and_then(|l| l.block(host, click.pos))
-                .is_some_and(is_switch)
+                .is_some_and(|b| is_switch(b) || powder::chooses(b, click.stack))
             {
                 // Sneaking puts a lamp out, whatever is in the hand.
                 *event.use_block = TriState::True;
@@ -214,7 +216,9 @@ pub fn clicked(host: HostSide, event: &mut RightClickBlockEvent<'_>) -> Flow {
     };
     let block = player.level(host).and_then(|l| l.block(host, click.pos));
     let sneaks = player.entity().is_shift_key_down(host) == Some(true);
-    if block.is_some_and(|b| is_used(b) && (is_switch(b) || !sneaks)) {
+    if block
+        .is_some_and(|b| is_used(b) && (is_switch(b) || !sneaks || powder::chooses(b, click.stack)))
+    {
         if KEYS.get().map(|k| k.phone) == block {
             client::radio::ask_open(true);
         }
@@ -302,7 +306,7 @@ fn read(
     out
 }
 
-fn holding(host: &dyn Host, all: &[Option<ItemStack>]) -> Compound {
+pub fn holding(host: &dyn Host, all: &[Option<ItemStack>]) -> Compound {
     let one = |(spot, stack): (usize, &Option<ItemStack>)| {
         let item = stack.as_ref()?.to_saved_nbt(host)?;
         Some(Tag::Compound(Compound::from([
@@ -1027,7 +1031,7 @@ pub fn shot(host: &mut dyn ServerHost, player: PlayerRef, pos: Pos, at: V3, eye:
         return fooled(host, level, pos, eye);
     }
     if met != Some(keys.target) {
-        return;
+        return powder::shot(level, pos);
     }
     let from: V3 = std::array::from_fn(|i| at[i] - f64::from(pos[i]));
     // From its left or right, whichever way it stands: the face is as wide either way.

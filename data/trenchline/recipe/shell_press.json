@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "I4I",
+    "I56",
+    "III"
+  ],
+  "key": {
+    "4": "minecraft:iron_block",
+    "5": "minecraft:piston",
+    "6": "minecraft:lever",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "trenchline:shell_press",
+    "count": 1
+  }
+}

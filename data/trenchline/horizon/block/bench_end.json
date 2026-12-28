@@ -1,0 +1,22 @@
+{
+  "template": "minecraft:white_glazed_terracotta",
+  "properties": {
+    "hardness": 2.5,
+    "explosion_resistance": 4.0,
+    "sounds": "minecraft:oak_planks",
+    "requires_tool": false,
+    "occludes": false
+  },
+  "shapes": {
+    "default": [
+      [
+        0,
+        0,
+        0.03,
+        1,
+        0.84,
+        1
+      ]
+    ]
+  }
+}

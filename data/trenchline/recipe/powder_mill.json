@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "3K3",
+    "III",
+    "PPP"
+  ],
+  "key": {
+    "3": "minecraft:smooth_stone",
+    "I": "minecraft:iron_ingot",
+    "K": "minecraft:stick",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "trenchline:powder_mill",
+    "count": 1
+  }
+}

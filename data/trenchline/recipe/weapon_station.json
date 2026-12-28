@@ -1,15 +1,15 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "category": "building",
   "pattern": [
     "III",
-    "PCP",
+    "P1P",
     "PPP"
   ],
   "key": {
+    "1": "minecraft:crafting_table",
     "I": "minecraft:iron_ingot",
-    "P": "#minecraft:planks",
-    "C": "minecraft:crafting_table"
+    "P": "#minecraft:planks"
   },
   "result": {
     "id": "trenchline:weapon_station",

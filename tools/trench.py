@@ -9,10 +9,11 @@ from PIL import Image
 import base
 import cloth
 import flags
+import stations
 import traps
 
 MOD = "trenchline"
-MORE = (traps, base)  # what these add is written with the rest
+MORE = (traps, base, stations)  # what these add is written with the rest
 SIDES = {"north": 0, "east": 90, "south": 180, "west": 270}
 FLAGS = {
     "britain": "British", "france": "French", "russia": "Russian", "united_states": "American",
@@ -378,7 +379,7 @@ for more in MORE:
     RECIPES |= more.RECIPES
     LOOT |= more.LOOT
     NOTES |= more.NOTES
-SHOWN = {n: n for n in BLOCKS} | SHOWN | base.SHOWN
+SHOWN = {n: n for n in BLOCKS} | SHOWN | base.SHOWN | stations.SHOWN
 WALKED_INTO = {"knife_rest", *traps.BLOCKS, *base.WALKED_INTO}
 
 
@@ -420,23 +421,28 @@ def write(root, write_json, lang):
             flat(name, f"item/{name}"), item(name, f"item/{name}")
         elif name in FLAT:
             flat(name, f"block/{FLAT[name]}"), item(name, f"item/{name}")
-        else:
+        elif name not in stations.NO_ITEM:
             item(name, f"block/{SHOWN[name]}")
         entry = {"type": "minecraft:item", "name": f"{MOD}:{LOOT.get(name) or name}"}
         if name.endswith("_slab"):
-            double = {"condition": "minecraft:block_state_property", "block": f"{MOD}:{name}", "properties": {"type": "double"}}
-            entry["functions"] = [{"function": "minecraft:set_count", "count": 2, "conditions": [double]}]
-        pool = {"rolls": 1, "entries": [entry], "conditions": [{"condition": "minecraft:survives_explosion"}]}
+            double = {"type": "minecraft:match_block", "blocks": f"{MOD}:{name}", "state": {"type": "double"}}
+            entry["modifier"] = [{"type": "minecraft:set_count", "count": 2, "condition": double}]
+        pool = {"rolls": 1, "entries": [entry], "condition": {"type": "minecraft:survives_explosion"}}
         write_json(data / f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [pool] if LOOT.get(name, name) else []})
         if name not in RECIPES:
             continue
         pattern, count = RECIPES[name]
         keys = {k: KEYS[k] for k in sorted(set("".join(pattern)) - {" "})}
         write_json(data / f"recipe/{name}.json", {"type": "minecraft:crafting_shaped", "category": "building", "pattern": pattern, "key": keys, "result": {"id": f"{MOD}:{name}", "count": count}})
+    Image.fromarray(stations.saltpetre()).save(assets / "textures/item/saltpetre.png")
+    flat("saltpetre", "item/saltpetre"), item("saltpetre", "item/saltpetre")
+    write_json(data / "horizon/item/saltpetre.json", {"template": "minecraft:stick"})
+    lang[f"item.{MOD}.saltpetre"] = "Saltpetre"
+    lang[f"tooltip.{MOD}.saltpetre"] = "Grown in a Nitre Bed. A Powder Mill makes gunpowder of it."
     item("supply_drop", "block/supply_drop")  # no item of the game: src/radio.rs shows it in the air
     tag = lambda path, names: write_json(root / f"data/minecraft/tags/block/{path}.json", {"values": [{"id": f"{MOD}:{n}", "required": False} for n in names]})
     tag("mineable/shovel", ["sandbags", "sandbag_slab", "sandbag_wall"])
-    tag("mineable/pickaxe", ["corrugated_iron", "corrugated_iron_slab", "barbed_wire", "wire_fence", *(n for n, b in base.BLOCKS.items() if b[4] in (METAL, base.STONE, "minecraft:iron_bars"))])
+    tag("mineable/pickaxe", ["corrugated_iron", "corrugated_iron_slab", "barbed_wire", "wire_fence", *(n for more in (base, stations) for n, b in more.BLOCKS.items() if b[4] in (METAL, base.STONE, "minecraft:iron_bars"))])
     tag("walls", ["sandbag_wall"]), tag("wooden_fences", ["wattle_fence"]), tag("climbable", ["trench_ladder"])
     return [n for n, b in BLOCKS.items() if b[4] == WOOD]
 

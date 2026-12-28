@@ -20,7 +20,7 @@ use crate::engine::thrown::{self as rules, Effect, Grenade};
 use crate::items::{self, Flare};
 use crate::net::{Fire, Prime, Throw};
 use crate::server::{put, wound};
-use crate::{ID, config, traps};
+use crate::{ID, config, powder, traps};
 
 pub const BLAST_DAMAGE: &str = "trenchline:grenade";
 const GAS_DAMAGE: &str = "trenchline:gas";
@@ -534,6 +534,7 @@ pub fn blast(
         harm(host, entity, BLAST_DAMAGE, amount, thrower);
     }
     traps::shaken(host, level, at, radius, thrower);
+    powder::reached(level, at, radius);
 }
 
 /// Hurts someone in the thrower's name, if the thrower is still here.
@@ -575,6 +576,7 @@ pub fn let_out(host: &mut dyn ServerHost, level: LevelRef, kind: Kind, at: V3, t
     };
     sound(host, level, name, at, 1.5, 0.7);
     if kind == Kind::Fire {
+        powder::reached(level, at, 3.0);
         sound(host, level, "minecraft:block.glass.break", at, 1.5, 0.8);
     }
     settle(level, kind, cells, thrower);
@@ -598,6 +600,7 @@ fn settle(level: LevelRef, kind: Kind, cells: Vec<Cell>, thrower: u128) {
 
 /// Fire on one spot, unless it burns there already.
 pub fn burn(level: LevelRef, at: V3, thrower: u128) {
+    powder::reached(level, at, 1.8);
     let at = cell(at);
     let burns = |c: &Cloud| c.kind == Kind::Fire && c.level == level && c.cells.contains(&at);
     if !state().clouds.iter().any(burns) {

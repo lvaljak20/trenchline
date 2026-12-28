@@ -57,6 +57,14 @@
       "required": false
     },
     {
+      "id": "trenchline:powder_mill",
+      "required": false
+    },
+    {
+      "id": "trenchline:shell_press",
+      "required": false
+    },
+    {
       "id": "trenchline:french_75",
       "required": false
     },

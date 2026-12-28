@@ -13,9 +13,13 @@ pub struct Face {
     pub uv: [[f32; 2]; 4],
 }
 
+/// Unpacked when they are first asked for. The game bakes items in a copy of the mod of its own, and
+/// all the meshes at once take longer there than it lets a call run.
+type Faces = LazyLock<Vec<Face>, Box<dyn FnOnce() -> Vec<Face> + Send>>;
+
 pub struct Part {
     pub name: String,
-    pub faces: Vec<Face>,
+    pub faces: Faces,
 }
 
 pub struct Model {
@@ -47,7 +51,7 @@ pub static ALL: LazyLock<Vec<Model>> =
     LazyLock::new(|| read(include_bytes!("meshes.bin")).unwrap_or_default());
 
 /// Reads what `meshes_file` in `tools/generate.py` describes. None if the file is cut short.
-fn read(bytes: &[u8]) -> Option<Vec<Model>> {
+fn read(bytes: &'static [u8]) -> Option<Vec<Model>> {
     let mut bytes = Bytes(bytes);
     let models = bytes.u16()?;
     (0..models)
@@ -57,8 +61,11 @@ fn read(bytes: &[u8]) -> Option<Vec<Model>> {
             let parts = (0..parts).map(|_| {
                 let name = bytes.name()?;
                 let faces = bytes.u16()?;
-                let faces = (0..faces).map(|_| bytes.face()).collect::<Option<_>>()?;
-                Some(Part { name, faces })
+                let faces = bytes.split(usize::from(faces) * FACE)?;
+                Some(Part {
+                    name,
+                    faces: unpacked(faces),
+                })
             });
             let parts = parts.collect::<Option<_>>()?;
             Some(Model { name, parts })
@@ -66,9 +73,25 @@ fn read(bytes: &[u8]) -> Option<Vec<Model>> {
         .collect()
 }
 
-struct Bytes<'a>(&'a [u8]);
+/// The bytes of a face: four corners of five numbers.
+const FACE: usize = 4 * 5 * 2;
 
-impl Bytes<'_> {
+fn unpacked(faces: &'static [u8]) -> Faces {
+    LazyLock::new(Box::new(move || {
+        let mut bytes = Bytes(faces);
+        std::iter::from_fn(|| bytes.face()).collect()
+    }))
+}
+
+struct Bytes(&'static [u8]);
+
+impl Bytes {
+    fn split(&mut self, long: usize) -> Option<&'static [u8]> {
+        let (head, rest) = self.0.split_at_checked(long)?;
+        self.0 = rest;
+        Some(head)
+    }
+
     fn take<const N: usize>(&mut self) -> Option<[u8; N]> {
         let (head, rest) = self.0.split_first_chunk()?;
         self.0 = rest;
@@ -81,8 +104,7 @@ impl Bytes<'_> {
 
     fn name(&mut self) -> Option<String> {
         let long = usize::from(self.take::<1>()?[0]);
-        let (name, rest) = self.0.split_at_checked(long)?;
-        self.0 = rest;
+        let name = self.split(long)?;
         String::from_utf8(name.to_vec()).ok()
     }
 
@@ -130,7 +152,7 @@ pub fn quads(config: &Tag) -> Vec<ModelLoaderQuad> {
     // A model unit is a pixel of the item's, about its middle.
     let place = |p: [f32; 3]| std::array::from_fn(|i| (p[i] + by[i]) / 16.0 + 0.5);
     parts
-        .flat_map(|p| &p.faces)
+        .flat_map(|p| p.faces.iter())
         .map(|f| ModelLoaderQuad {
             positions: f.corners.map(place),
             uvs: f.uv,
@@ -166,7 +188,11 @@ mod tests {
 
     #[test]
     fn the_whole_file_is_read() {
-        let bytes: &[u8] = include_bytes!("meshes.bin");
+        let bytes: &'static [u8] = include_bytes!("meshes.bin");
+        // No face is lost on the way, and none is made up.
+        for part in ALL.iter().flat_map(|m| &m.parts) {
+            assert!(!part.faces.is_empty(), "{}", part.name);
+        }
         let gear = ALL.iter().filter(|m| m.is_gear()).count();
         assert!(gear > GRENADES.len());
         let fitted = ATTACHMENTS.iter().filter(|a| a.slot != Slot::Finish);

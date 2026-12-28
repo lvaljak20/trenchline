@@ -3,6 +3,7 @@
 
 use std::sync::OnceLock;
 
+use mod_api::item::item_stack::ItemStack;
 use mod_api::{
     BlockEntityDrawContext, ClientHost, Flow, Hand, Identifier, KeptModel, ModelPart, ModelPolygon,
     ModelVertex, PartOverride, PartPose, RenderHandEvent,
@@ -106,6 +107,46 @@ pub fn bake(parts: &[Part]) -> ModelPart {
         })
         .collect();
     ModelPart::new(Vec::new(), children, PartPose::ZERO)
+}
+
+/// Draws a gun as a thing that lies somewhere, about where the drawing is. Whether it is one.
+///
+/// The game could draw the item itself, but it makes an item's whole model when it is first drawn,
+/// with all that can be fitted to it, and that takes longer than a mod's call may.
+pub fn lying(draw: &mut dyn BlockEntityDrawContext, stack: &ItemStack) -> bool {
+    let Some((gun, spec)) = items::fitted(stack) else {
+        return false;
+    };
+    let Some(shape) = held(gun.base.id) else {
+        return true; // it comes with one of the next ticks
+    };
+    let fitted = items::attachments(stack);
+    let drum = fitted.iter().any(|p| p.slot == Slot::Magazine);
+    let hidden = [
+        (shape.clip, true),
+        (shape.round, true),
+        (shape.magazine, drum),
+    ];
+    let hidden: Vec<PartOverride> = hidden
+        .into_iter()
+        .filter(|(_, hide)| *hide)
+        .filter_map(|(part, _)| Some(PartOverride::new(part?, PartPose::ZERO, false)))
+        .collect();
+    let finish = fitted.iter().find(|p| p.slot == Slot::Finish);
+    let painted = finish.map(|p| format!("{GUN_SPRITE}_{}", p.id));
+    draw.set_shade(false);
+    let sprite = painted.as_deref().unwrap_or(GUN_SPRITE);
+    draw.kept_model(shape.model, &hidden, sprite, 0xFFFFFF);
+    for part in fitted {
+        if let Some(shape) = held(&format!("fitted_{}", part.id)) {
+            draw.push();
+            draw.translate(part.mount(&spec).map(|v| (v / 16.0) as f32));
+            draw.kept_model(shape.model, &[], GUN_SPRITE, 0xFFFFFF);
+            draw.pop();
+        }
+    }
+    draw.set_shade(true);
+    true
 }
 
 pub fn render(host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {

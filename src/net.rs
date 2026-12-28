@@ -125,9 +125,13 @@ pub struct Chute {
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct Open {
     pub at: BlockAt,
-    /// The Attachment Bench, not the Weapon Station.
-    pub bench: bool,
+    /// One of the `OPEN_` numbers.
+    pub kind: u8,
 }
+
+pub const OPEN_STATION: u8 = 0;
+pub const OPEN_BENCH: u8 = 1;
+pub const OPEN_PRESS: u8 = 2;
 
 /// The gunner works the gun.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -252,6 +256,12 @@ pub struct Lie {
     pub down: bool,
 }
 
+/// The screen of a bench was closed.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Leave {
+    pub at: BlockAt,
+}
+
 /// Another player, or this one, lies on the ground.
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct Lies {
@@ -300,6 +310,7 @@ pub struct Channels {
     pub call: ToServer<Call>,
     pub swap: ToServer<Swap>,
     pub lie: ToServer<Lie>,
+    pub leave: ToServer<Leave>,
     pub streak: ToClient<Streak>,
     pub lies: ToClient<Lies>,
     pub crew: ToClient<Crew>,
@@ -327,7 +338,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("12");
+    let mut v = payloads.registrar("13");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -392,6 +403,9 @@ pub fn register(r: &mut dyn Registrar) {
     let lie = v.play_to_server_typed::<Lie>(id("lie"), |m, cx| {
         on_server(cx, |host, player| server::lie(host, player, m.down))
     });
+    let leave = v.play_to_server_typed::<Leave>(id("leave"), |m, cx| {
+        on_server(cx, |_, player| bench::left(player, m.at.into()))
+    });
     let streak = v.play_to_client_typed::<Streak>(id("streak"), |m, _| {
         client::shots::on_streak(m);
         Ok(())
@@ -438,6 +452,7 @@ pub fn register(r: &mut dyn Registrar) {
         call,
         swap,
         lie,
+        leave,
         streak,
         lies,
         crew,

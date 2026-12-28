@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/powder_mill"
+    },
+    "facing=east": {
+      "model": "trenchline:block/powder_mill",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/powder_mill",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/powder_mill",
+      "y": 270
+    }
+  }
+}

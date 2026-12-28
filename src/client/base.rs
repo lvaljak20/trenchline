@@ -50,9 +50,37 @@ pub fn rack(host: &dyn ClientHost, event: &mut BlockEntitySubmitEvent<'_>, rack:
                 ItemDisplayContext::Fixed
             }
         };
-        draw.item(stack, shown, None, 0);
+        let flat = matches!(shown, ItemDisplayContext::None);
+        if !(flat && super::hand::lying(draw, stack)) {
+            draw.item(stack, shown, None, 0);
+        }
         draw.pop();
     }
+    draw.pop();
+}
+
+/// The gun that lies on a bench: along the Attachment Bench in its cradle, flat on the other.
+pub fn bench(host: &dyn ClientHost, event: &mut BlockEntitySubmitEvent<'_>, cradle: bool) {
+    let now = event.draw.game_time();
+    let Some(gun) = crate::bench::shown(host, &event.entity.nbt, now) else {
+        return;
+    };
+    let level = host.local_player().and_then(|p| p.level(host));
+    let turn = level.map_or(0.0, |level| turned(host, level, event.pos));
+    let draw = &mut *event.draw;
+    draw.push();
+    draw.rotate_about(UP, -turn, MIDDLE);
+    let at = if cradle {
+        [-1.0, 18.4, 6.6]
+    } else {
+        [-1.0, 14.0, 3.0]
+    };
+    draw.translate(at.map(|v| v / 16.0));
+    draw.rotate_about(UP, -90.0, HERE);
+    if !cradle {
+        draw.rotate_about([0.0, 0.0, 1.0], 90.0, HERE);
+    }
+    super::hand::lying(draw, &gun);
     draw.pop();
 }
 

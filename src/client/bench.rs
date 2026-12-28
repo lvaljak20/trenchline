@@ -13,8 +13,9 @@ use mod_api::{
 use crate::bench::MOST;
 use crate::engine::craft;
 use crate::engine::fit::{Attachment, Slot};
+use crate::engine::powder::{GIVES, TAKES};
 use crate::items::{self, Catalog};
-use crate::net::{self, Craft, Fit, Open};
+use crate::net::{self, Craft, Fit, Leave, Open};
 use crate::recipes::{RECIPES, TABS};
 
 type Rect = [f32; 4];
@@ -94,6 +95,7 @@ pub fn pointed_at(host: &dyn ClientHost) -> bool {
     let block = state.block();
     block == c.station
         || block == c.bench
+        || crate::bench::is_end(block)
         || crate::artillery::is_piece(block)
         || crate::traps::is_wire(block)
         || crate::base::is_used(block)
@@ -168,6 +170,9 @@ pub fn tick(host: &mut dyn ClientHost) {
     }
     if host.mod_screen() != Some(crate::ID) {
         state().at = None;
+        if let Some(ch) = net::channels() {
+            let _ = ch.leave.send(host, &Leave { at: at.at });
+        }
         return;
     }
     let (asked, count) = {
@@ -362,7 +367,7 @@ pub fn draw(host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         let st = state();
         let Some(at) = st.at.as_ref() else { return };
         Seen {
-            bench: at.bench,
+            kind: at.kind,
             ticks: st.ticks,
             tab: st.tab,
             picked: st.picked,
@@ -372,7 +377,7 @@ pub fn draw(host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
             held: st.held.as_ref().map(|(_, stack)| stack.clone()),
         }
     };
-    let scrolls = if seen.bench {
+    let scrolls = if seen.kind == net::OPEN_BENCH {
         attachments(&mut page, catalog, &seen)
     } else {
         station(&mut page, catalog, &seen)
@@ -385,7 +390,8 @@ pub fn draw(host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
 }
 
 struct Seen {
-    bench: bool,
+    /// One of the `net::OPEN_` numbers.
+    kind: u8,
     ticks: u32,
     tab: usize,
     picked: usize,
@@ -402,9 +408,17 @@ impl Seen {
 }
 
 fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
-    let [x, y, w, h] = page.panel("weapon_station");
+    // The press makes the ammunition of the first tab only, more at a time.
+    let press = seen.kind == net::OPEN_PRESS;
+    let (title, tabs) = if press {
+        ("shell_press", 1)
+    } else {
+        ("weapon_station", TABS.len())
+    };
+    let (takes, gives) = if press { (TAKES, GIVES) } else { (1, 1) };
+    let [x, y, w, h] = page.panel(title);
     let height = h - TOP - 7.0;
-    for (n, tab) in TABS.iter().enumerate() {
+    for (n, tab) in TABS[..tabs].iter().enumerate() {
         let rect = [
             x + 5.0,
             y + TOP + n as f32 * TAB_ROW,
@@ -438,7 +452,8 @@ fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
             .item_stack(&icon, [list_x + 3.0, rect[1] + 1.0], 16.0);
         // What can be made now stands out.
         let costs = making.cost.iter().zip(making.recipe.cost);
-        let can = seen.creative || { costs }.all(|(items, cost)| seen.count(items) >= cost.count);
+        let can =
+            seen.creative || { costs }.all(|(items, cost)| seen.count(items) >= cost.count * takes);
         let name = page.name(making.result);
         page.line(
             &name,
@@ -459,8 +474,8 @@ fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
     page.well([dx, y + TOP, width, 36.0]);
     page.draw
         .item_stack(&icon, [dx + (width - 32.0) / 2.0, y + TOP + 2.0], 32.0);
-    if recipe.count > 1 {
-        let count = format!("x{}", recipe.count);
+    if recipe.count * gives > 1 {
+        let count = format!("x{}", recipe.count * gives);
         let at = dx + width - 3.0 - page.draw.text_width(&count);
         page.draw.text(&count, [at, y + TOP + 26.0], TEXT, true);
     }
@@ -482,14 +497,15 @@ fn station(page: &mut Page<'_, '_>, catalog: &Catalog, seen: &Seen) -> usize {
     let mut have = Vec::new();
     for (items, cost) in making.cost.iter().zip(recipe.cost) {
         let carried = seen.count(items);
-        have.push(carried);
+        let needed = cost.count * takes;
+        have.push(carried / takes);
         // Where any of a group will do, each is shown in turn.
         let shown = items[(seen.ticks / 20) as usize % items.len()];
         let icon = ItemStack::of(shown);
         let rect = [dx, line_y, width, COST];
         page.draw.item_stack(&icon, [dx, line_y], 16.0);
-        let enough = seen.creative || carried >= cost.count;
-        let count = format!("{carried}/{}", cost.count);
+        let enough = seen.creative || carried >= needed;
+        let count = format!("{carried}/{needed}");
         let colour = if enough { ENOUGH } else { SHORT };
         let at = dx + width - page.draw.text_width(&count);
         page.draw.text(&count, [at, line_y + 4.0], colour, false);
