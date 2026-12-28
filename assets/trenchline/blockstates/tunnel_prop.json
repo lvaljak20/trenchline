@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,part=posts": {
+      "model": "trenchline:block/tunnel_prop_posts"
+    },
+    "facing=north,part=beam": {
+      "model": "trenchline:block/tunnel_prop_beam"
+    },
+    "facing=east,part=posts": {
+      "model": "trenchline:block/tunnel_prop_posts",
+      "y": 90
+    },
+    "facing=east,part=beam": {
+      "model": "trenchline:block/tunnel_prop_beam",
+      "y": 90
+    },
+    "facing=south,part=posts": {
+      "model": "trenchline:block/tunnel_prop_posts",
+      "y": 180
+    },
+    "facing=south,part=beam": {
+      "model": "trenchline:block/tunnel_prop_beam",
+      "y": 180
+    },
+    "facing=west,part=posts": {
+      "model": "trenchline:block/tunnel_prop_posts",
+      "y": 270
+    },
+    "facing=west,part=beam": {
+      "model": "trenchline:block/tunnel_prop_beam",
+      "y": 270
+    }
+  }
+}

@@ -10,11 +10,12 @@ import base
 import cloth
 import flags
 import ruins
+import sapper
 import stations
 import traps
 
 MOD = "trenchline"
-MORE = (traps, base, stations, ruins)  # what these add is written with the rest
+MORE = (traps, base, stations, ruins, sapper)  # what these add is written with the rest
 SIDES = {"north": 0, "east": 90, "south": 180, "west": 270}
 FLAGS = {
     "britain": "British", "france": "French", "russia": "Russian", "united_states": "American",
@@ -407,8 +408,8 @@ for more in MORE:
     RECIPES |= more.RECIPES
     LOOT |= more.LOOT
     NOTES |= more.NOTES
-SHOWN = {n: n for n in BLOCKS} | SHOWN | base.SHOWN | stations.SHOWN | ruins.SHOWN
-WALKED_INTO = {"knife_rest", "wall_flag", *traps.BLOCKS, *base.WALKED_INTO}
+SHOWN = {n: n for n in BLOCKS} | SHOWN | base.SHOWN | stations.SHOWN | ruins.SHOWN | sapper.SHOWN
+WALKED_INTO = {"knife_rest", "wall_flag", *traps.BLOCKS, *base.WALKED_INTO, *sapper.WALKED_INTO}
 
 
 def write(root, write_json, lang):
@@ -443,7 +444,7 @@ def write(root, write_json, lang):
             block["collision_shapes"] = {"default": []}
         if name in SHAPES or name in ("sandbags", "sandbag_slab"):
             block["properties"]["occludes"] = False
-        for more in (base, ruins):
+        for more in (base, ruins, sapper):
             block |= more.OWN.get(name, {})
         write_json(data / f"horizon/block/{name}.json", block)
         if name.removesuffix("_flag") in FLAGS:

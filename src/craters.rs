@@ -14,6 +14,7 @@ use crate::engine::ballistics::{Rng, V3};
 use crate::engine::crater::{self, Cell};
 use crate::net::{self, Boom};
 use crate::ruins::{self, Ruin};
+use crate::sapper;
 use crate::{config, thrown};
 
 /// The most blocks that break in a tick. The rest go in the next ones.
@@ -186,6 +187,7 @@ pub fn tick(host: &mut dyn ServerHost) {
                 churn(host, &d);
             }
             ruins::after(host, d.level, d.at, d.power, &d.ruin);
+            sapper::shake(host, d.level, d.at, d.power);
         }
     }
     let mut st = state();

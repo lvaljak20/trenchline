@@ -23,7 +23,7 @@ use crate::engine::ballistics::{self, V3};
 use crate::net::{self, Crew, Lay, WorkGun};
 use crate::pieces::{PIECES, SHELLS};
 use crate::server::put;
-use crate::{ID, client, items, mounted, spotting, thrown};
+use crate::{ID, battery, client, items, mounted, spotting, thrown};
 
 /// How far from its middle a gunner can stand, in blocks.
 const REACH: f64 = 4.0;
@@ -311,6 +311,10 @@ impl BlockPart for Gun {
             ..Default::default()
         };
         save(host, event.level, event.pos, &saved);
+        let who = event.placer.and_then(|p| p.uuid(host));
+        if let Some(who) = who.filter(|_| self.0.rapid.is_none()) {
+            battery::joined(event.level, event.pos, who);
+        }
     }
 
     fn use_item_on(
@@ -421,8 +425,14 @@ fn man(host: &mut dyn ServerHost, player: PlayerRef, pos: [i32; 3]) {
     let Some(level) = player.level(host) else {
         return;
     };
-    if player.is_spectator(host) == Some(true) || standing(host, level, pos).is_none() {
+    if player.is_spectator(host) == Some(true) {
         return;
+    }
+    let Some((piece, _)) = standing(host, level, pos) else {
+        return;
+    };
+    if piece.rapid.is_none() {
+        battery::joined(level, pos, player.uuid());
     }
     let taken = {
         let mut st = state();
@@ -611,7 +621,7 @@ pub fn aim_at(piece: &Piece, from: V3, to: V3, steep: bool) -> Option<([f64; 2],
 }
 
 /// How high the ground is there. None while the land is not loaded.
-fn ground(host: &dyn ServerHost, level: LevelRef, x: f64, z: f64, near: f64) -> Option<f64> {
+pub fn ground(host: &dyn ServerHost, level: LevelRef, x: f64, z: f64, near: f64) -> Option<f64> {
     let open = level.can_see_sky(host, [x as i32, near as i32 + 2, z as i32]);
     let top = if open == Some(false) && near < 128.0 && nether(host, level) {
         near + 8.0
@@ -633,7 +643,7 @@ fn chunk_of(x: f64, z: f64) -> [i32; 2] {
 }
 
 /// Has the land at a place loaded, if it is not.
-fn ask_land(host: &mut dyn ServerHost, level: LevelRef, at: V3) -> Option<ChunkRequestTicket> {
+pub fn ask_land(host: &mut dyn ServerHost, level: LevelRef, at: V3) -> Option<ChunkRequestTicket> {
     let near = [at[0].floor() as i32, 64, at[2].floor() as i32];
     if level.is_loaded(host, near) {
         return None;
@@ -955,18 +965,27 @@ fn load(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32
 // ---------------------------------------------------------------- the shot
 
 fn fire(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32; 3], kind: u8) {
-    let Some((piece, mut saved)) = standing(host, level, pos) else {
+    let Some((_, saved)) = standing(host, level, pos) else {
         return;
     };
-    let from = pivot(pos, piece);
-    let now = level.game_time(host).unwrap_or(0);
     // To fire an empty gun is to load it.
     if saved.load().is_none() {
         return load(host, player, level, pos, kind);
     }
+    shoot(host, level, pos, player.uuid());
+}
+
+/// The gun there fires what is in it. False if it cannot.
+pub fn shoot(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3], gunner: u128) -> bool {
+    let Some((piece, mut saved)) = standing(host, level, pos) else {
+        return false;
+    };
+    let from = pivot(pos, piece);
+    let now = level.game_time(host).unwrap_or(0);
     let ready = now >= saved.ready && state().flying.len() < MOST;
     let Some(shell) = saved.load().filter(|_| ready) else {
-        return sound(host, level, &format!("{ID}:gun.dry_fire"), from, 0.8, 0.7);
+        sound(host, level, &format!("{ID}:gun.dry_fire"), from, 0.8, 0.7);
+        return false;
     };
     if piece.salvo > 1 {
         let mut st = state();
@@ -975,23 +994,109 @@ fn fire(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32
             st.salvos.push(Salvo {
                 level,
                 pos,
-                gunner: player.uuid(),
+                gunner,
                 next,
             });
         }
-        return;
+        return true;
     }
     saved.shell.clear();
     saved.fired = now;
     if !save(host, level, pos, &saved) {
-        return;
+        return false;
     }
     let dir = rules::way(saved.aim);
-    launch(host, level, player.uuid(), piece, from, dir, shell);
+    launch(host, level, gunner, piece, from, dir, shell);
+    true
+}
+
+/// Who is at the gun there.
+pub fn gunner_of(host: &dyn ServerHost, level: LevelRef, pos: [i32; 3]) -> Option<PlayerRef> {
+    let id = {
+        let st = state();
+        let mut all = st.gunners.iter();
+        all.find(|(_, g)| g.level == level && g.pos == pos)
+            .map(|(id, _)| *id)
+    };
+    host.player(id?)
+}
+
+/// The shells in a gun and in the crates beside it. None if there is no such gun.
+pub fn shells_at(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3]) -> Option<u32> {
+    let (piece, saved) = standing(host, level, pos)?;
+    let inside = if piece.salvo > 1 {
+        saved.rounds
+    } else {
+        u32::from(saved.load().is_some())
+    };
+    let near: u32 = stock(host, level, pos, piece.class).iter().sum();
+    Some(inside + near)
+}
+
+/// A gun without a gunner is loaded from the crates beside it. `free`: they need not hold any.
+pub fn load_alone(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3], free: bool) -> bool {
+    let Some((piece, mut saved)) = standing(host, level, pos) else {
+        return false;
+    };
+    // What bursts reaches further than what is thrown from the muzzle.
+    let fits = |s: &Shell| !matches!(s.load, Load::Canister { .. });
+    let mut near = stored(host, level, pos, piece.class);
+    near.retain(|(_, _, s)| fits(s));
+    near.sort_by_key(|(_, _, s)| !s.id.ends_with("_he"));
+    let (shell, n) = match near.into_iter().next() {
+        Some((place, stack, shell)) => {
+            let n = piece.salvo.min(stack.count());
+            let kind = ItemResource::of(&stack);
+            let taken =
+                host.transaction(|host, tx| Ok::<u32, ()>(place.extract(host, tx, &kind, n)));
+            if taken != Ok(n) {
+                return false;
+            }
+            (shell, n)
+        }
+        None if free => {
+            let first = SHELLS.iter().find(|s| s.class == piece.class && fits(s));
+            let Some(shell) = first else { return false };
+            (shell, piece.salvo)
+        }
+        None => return false,
+    };
+    let now = level.game_time(host).unwrap_or(0);
+    shell.id.clone_into(&mut saved.shell);
+    if piece.salvo > 1 {
+        saved.rounds = n;
+    }
+    let long = piece.reload * i64::from(n) / i64::from(piece.salvo);
+    saved.ready = saved.ready.max(now) + long.max(1);
+    if !save(host, level, pos, &saved) {
+        return false;
+    }
+    let load = format!("{ID}:artillery.load");
+    sound(host, level, &load, middle(pos), 1.0, 1.0);
+    true
+}
+
+/// Where a shell from this gun comes down, and after how many ticks. None if it meets nothing.
+pub fn comes_down(
+    host: &dyn ServerHost,
+    level: LevelRef,
+    piece: &Piece,
+    from: V3,
+    aim: [f64; 2],
+) -> Option<(V3, u32)> {
+    let dir = rules::way(aim);
+    let muzzle = ballistics::along(from, dir, piece.muzzle);
+    let motion = dir.map(|v| v * piece.speed);
+    let way = rules::fly(muzzle, motion, -70.0, |a, b| {
+        let clip = level.clip(host, a, b, ClipBlock::Collider, ClipFluid::None)?;
+        (!clip.miss).then_some(clip.location)
+    });
+    let end = way.points.last().filter(|_| way.ends)?;
+    Some((*end, way.points.len() as u32 - 1))
 }
 
 /// Whether the rockets there are on their way out.
-fn flies(level: LevelRef, pos: [i32; 3]) -> bool {
+pub fn flies(level: LevelRef, pos: [i32; 3]) -> bool {
     let st = state();
     st.salvos.iter().any(|s| s.level == level && s.pos == pos)
 }

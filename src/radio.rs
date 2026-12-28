@@ -17,7 +17,7 @@ use crate::engine::cloud::Kind;
 use crate::engine::load::Load;
 
 use crate::net::{self, Call, Strike, Strikes};
-use crate::{ID, artillery, base, bench, client, items, kit, spotting, thrown};
+use crate::{ID, artillery, base, battery, bench, client, items, kit, spotting, thrown};
 
 type Pos = [i32; 3];
 
@@ -202,7 +202,7 @@ fn phone_near(host: &dyn ServerHost, player: PlayerRef) -> Option<Pos> {
     found.map(|(_, pos)| pos)
 }
 
-fn has_radio(host: &mut dyn ServerHost, player: PlayerRef) -> bool {
+pub fn has_radio(host: &mut dyn ServerHost, player: PlayerRef) -> bool {
     let radio = KEYS.get().map(|k| k.radio);
     let carried = player.inventory_slots(host).unwrap_or_default();
     carried.iter().any(|(_, s)| Some(s.item()) == radio)
@@ -211,7 +211,7 @@ fn has_radio(host: &mut dyn ServerHost, player: PlayerRef) -> bool {
             .any(|id| id == "field_radio")
 }
 
-fn compass(d: [f64; 2]) -> &'static str {
+pub fn compass(d: [f64; 2]) -> &'static str {
     const WAYS: [&str; 8] = [
         "south",
         "southwest",
@@ -298,13 +298,17 @@ fn call(host: &mut dyn ServerHost, player: PlayerRef, call: &Call) -> Option<()>
         return Some(());
     }
     let n = what - WORDS.len();
-    let mission = MISSIONS.get(n)?;
     let keys = KEYS.get()?;
     // A telephone's wire does not reach the guns.
     if !radio {
         refuse(host, player, "radio_needed", Vec::new());
         return None;
     }
+    let Some(mission) = MISSIONS.get(n) else {
+        let target = target(host, player, call.mark).map(|(_, at)| at);
+        battery::order(host, player, n - MISSIONS.len(), target);
+        return Some(());
+    };
     let id = player.uuid();
     let creative = player.is_creative(host) == Some(true);
     let left = {
@@ -317,13 +321,7 @@ fn call(host: &mut dyn ServerHost, player: PlayerRef, call: &Call) -> Option<()>
         return None;
     }
     let level = player.level(host)?;
-    let target = if call.mark >= 0 {
-        spotting::marked(host, player, call.mark)
-    } else {
-        let (eye, [yaw, pitch]) = (me.eye_position(host)?, me.rotation(host)?);
-        spotting::looked_at(host, level, me, eye, base::way([yaw, -pitch]))
-    };
-    let Some((on, at)) = target else {
+    let Some((on, at)) = target(host, player, call.mark) else {
         refuse(host, player, "radio_no_target", Vec::new());
         return None;
     };
@@ -365,8 +363,20 @@ fn call(host: &mut dyn ServerHost, player: PlayerRef, call: &Call) -> Option<()>
     }
     let line = Text::translate(format!("radio.{ID}.{}", mission.id), Vec::new());
     send(host, player, &line, Some(at));
-    warn(host, player, level, at, mission);
+    if mission.hurts {
+        warn_near(host, player, level, at, mission.wide);
+    }
     Some(())
+}
+
+/// The mark that something is called on, or what the player looks at.
+fn target(host: &dyn ServerHost, player: PlayerRef, mark: i32) -> Option<(Option<EntityRef>, V3)> {
+    if mark >= 0 {
+        return spotting::marked(host, player, mark);
+    }
+    let me = player.entity();
+    let (eye, [yaw, pitch]) = (me.eye_position(host)?, me.rotation(host)?);
+    spotting::looked_at(host, player.level(host)?, me, eye, base::way([yaw, -pitch]))
 }
 
 /// The heavy shell comes down on the roof, not at the foot of the wall that was marked.
@@ -386,15 +396,12 @@ fn behind_wall(host: &dyn ServerHost, level: LevelRef, from: V3, at: V3) -> V3 {
 }
 
 /// Tells the caller who of their own side is too near.
-fn warn(host: &mut dyn ServerHost, from: PlayerRef, level: LevelRef, at: V3, mission: &Mission) {
-    if !mission.hurts {
-        return;
-    }
+pub fn warn_near(host: &mut dyn ServerHost, from: PlayerRef, level: LevelRef, at: V3, wide: f64) {
     let near = |p: &PlayerRef| -> Option<(f64, PlayerRef)> {
         let ours = p.level(host) == Some(level) && spotting::same_side(host, from, *p);
         let here = p.entity().position(host).filter(|_| ours)?;
         let far = (here[0] - at[0]).hypot(here[2] - at[2]);
-        (far <= mission.wide + WARNS).then_some((far, *p))
+        (far <= wide + WARNS).then_some((far, *p))
     };
     let all = host.players().server_players();
     let nearest = all

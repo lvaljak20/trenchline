@@ -6,6 +6,7 @@
 mod artillery;
 mod attachments;
 mod base;
+mod battery;
 mod bench;
 mod client;
 mod config;
@@ -32,6 +33,7 @@ mod repair;
 mod rockets;
 mod roofs;
 mod ruins;
+mod sapper;
 mod server;
 mod skis;
 mod spotting;
@@ -49,14 +51,14 @@ use mod_api::{
     GuiRenderPostEvent, Hand, Hooks, HostSide, InteractionAttempt, InteractionKey,
     InteractionKeyMappingTriggeredEvent, InteractionResult, ItemTooltipEvent, LevelHost,
     LevelTickPostEvent, LivingDeathEvent, LivingDropsEvent, LivingVisibilityEvent,
-    MovementInputEvent, NightVisionScaleEvent, PlayerLoggedOutEvent, PlayerRespawnedEvent,
-    PlayerTickPreEvent, RegisterConfigsEvent, RegisterEntityLayersEvent, RegisterModelLoadersEvent,
-    RegisterRenderPipelinesEvent, Registrar, RegistrationContext, RenderFramePreEvent,
-    RenderHandEvent, RenderLevelStage, RenderLevelStageEvent, RenderWeatherEvent,
-    ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
-    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ScreenWidgetClickEvent, ScreenWidgetsEvent,
-    ServerHost, ServerStoppingEvent, ServerTickEvent, ServerTickPhase, SetPlayerPoseEvent,
-    TickWeatherEffectsEvent,
+    MovementInputEvent, NightVisionScaleEvent, PlayerDestroyedBlockEvent, PlayerLoggedOutEvent,
+    PlayerRespawnedEvent, PlayerTickPreEvent, RegisterConfigsEvent, RegisterEntityLayersEvent,
+    RegisterModelLoadersEvent, RegisterRenderPipelinesEvent, Registrar, RegistrationContext,
+    RenderFramePreEvent, RenderHandEvent, RenderLevelStage, RenderLevelStageEvent,
+    RenderWeatherEvent, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent,
+    ScreenMouseButtonReleasedPreEvent, ScreenMouseScrolledPreEvent, ScreenRenderPostEvent,
+    ScreenWidgetClickEvent, ScreenWidgetsEvent, ServerHost, ServerStoppingEvent, ServerTickEvent,
+    ServerTickPhase, SetPlayerPoseEvent, TickWeatherEffectsEvent,
 };
 
 pub const ID: &str = "trenchline";
@@ -87,6 +89,7 @@ impl Hooks for Mod {
         roofs::register(r);
         ruins::register(r);
         repair::register(r);
+        sapper::register(r);
         radio::register(r);
         bench::register(r);
         powder::register(r);
@@ -103,6 +106,7 @@ impl Hooks for Mod {
             craters::tick(host);
             ruins::tick(host);
             repair::tick(host);
+            sapper::tick(host);
             flags::tick(host);
             uniform::tick(host);
             pigeon::tick(host);
@@ -117,6 +121,7 @@ impl Hooks for Mod {
             downed::tick(host);
             base::tick(host);
             radio::tick(host);
+            battery::tick(host);
             powder::tick(host);
             bench::tick(host);
         }
@@ -128,10 +133,23 @@ impl Hooks for Mod {
         flags::logged_out(event.player);
         uniform::logged_out(event.player);
         spotting::logged_out(event.player);
+        battery::logged_out(event.player);
         skis::logged_out(event.player);
         traps::logged_out(event.player);
         kit::logged_out(event.player);
         bench::left_by(event.player);
+    }
+
+    fn player_destroyed_block(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut PlayerDestroyedBlockEvent,
+    ) {
+        if let Some(player) = host.acting_player()
+            && let Some(level) = player.level(host)
+        {
+            sapper::dug(level, event.pos, player.uuid());
+        }
     }
 
     fn server_stopping(&self, host: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
@@ -139,6 +157,7 @@ impl Hooks for Mod {
         thrown::stop();
         craters::stop();
         ruins::stop(host);
+        sapper::stop();
         flags::stop();
         uniform::stop();
         pigeon::stop();
@@ -149,6 +168,7 @@ impl Hooks for Mod {
         traps::stop();
         base::stop();
         radio::stop();
+        battery::stop();
         powder::stop();
         bench::stop();
         kit::stop();
@@ -213,6 +233,7 @@ impl Hooks for Mod {
         if let HostSide::Server(host) = host {
             pigeon::arrive(host, event.level);
             ruins::keep(host, event.level);
+            battery::keep(host, event.level);
         }
     }
 
@@ -337,6 +358,7 @@ impl Hooks for Mod {
             client::plot::draw_marks(host, event);
             client::strikes::draw(host, event);
             client::repair::draw(host, event);
+            client::sapper::draw(host, event);
         }
     }
 

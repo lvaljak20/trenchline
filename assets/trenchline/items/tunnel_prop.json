@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "trenchline:block/tunnel_prop_beam"
+  }
+}

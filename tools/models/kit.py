@@ -153,6 +153,22 @@ def night_battery():
     return out + box("brass", -0.6, 3.8, -0.6, 0.6, 4.5, 0.6) + sweep("black", [(0, 4.3, 0), (1.6, 5.6, 0), (3.6, 4.6, 0), (4.2, 1.6, 0)], 0.28)
 
 
+def wire_roll():
+    """Barbed wire wound on a wooden drum, with a stick through it to carry it by."""
+    drum = [f for y in (-2.9, 2.3) for f in upright_round("wood", [(y, 2.9), (y + 0.6, 2.9)])] + upright_round("ski_wood", [(-4.6, 0.4), (4.6, 0.4)])
+    coils = [f for i, y in enumerate((-2.2, -1.4, -0.6, 0.2, 1.0, 1.8)) for f in upright_round("steel" if i % 2 else "black", [(y - 0.3, 2.2 + 0.2 * (i % 2)), (y + 0.35, 2.2 + 0.2 * (i % 2))])]
+    barbs = [f for i in range(9) for f in turned(box("steel", 2.2, -2.2 + i * 0.5, -0.12, 3.0, -1.95 + i * 0.5, 0.12), "y", i * 83)]
+    return drum + coils + barbs
+
+
+def geophone():
+    """Two wooden drums that stand on the ground, and a tube from each to the ears."""
+    drums = [f for x in (-2.3, 2.3) for f in moved(upright_round("wood_dark", [(-4.2, 1.7), (-2.4, 1.7)]) + upright_round("brass", [(-2.5, 1.78), (-2.1, 1.78)]) + upright_round("brass", [(-2.1, 0.5), (-1.5, 0.5)]), (x, 0, 0))]
+    tubes = [f for x in (-2.3, 2.3) for f in box("black", x - 0.25, -1.5, -0.25, x + 0.25, 2.6, 0.25)] + box("black", -2.55, 2.6, -0.25, 2.55, 3.1, 0.25)
+    ears = [f for x in (-1.5, 1.5) for f in box("steel", x - 0.2, 3.1, -0.2, x + 0.2, 4.9, 0.2) + box("black_leather", x - 0.45, 4.7, -0.5, x + 0.45, 5.5, 0.5)]
+    return drums + tubes + ears
+
+
 ITEMS = {
     "night_battery": night_battery(),
     "fuel_tank": fuel_tank(),
@@ -175,6 +191,8 @@ ITEMS = {
     "trench_knife": knife(),
     "officers_sword": sword(),
     "digging_spade": spade(),
+    "wire_roll": wire_roll(),
+    "geophone": geophone(),
     **{k: medal(*v) for k, v in MEDALS.items()},
 }
 
@@ -183,7 +201,7 @@ TURNS = (
     {k: (0, 0, -45) for k in ("trench_club", "trench_knife", "officers_sword", "digging_spade", "morphine")}
     | {k: (180, 0, 0) for k in (*MEDALS, "dog_tag")}
     | {k: (160, 20, 0) for k in ("backpack", "fuel_tank", "night_battery", "medkit", "ammo_pouch", "field_radio")}
-    | {"binoculars": (40, 150, 0), "officers_whistle": (20, 60, 0)}
+    | {"binoculars": (40, 150, 0), "wire_roll": (25, 0, -35), "geophone": (15, 25, 0), "officers_whistle": (20, 60, 0)}
 )
 
 

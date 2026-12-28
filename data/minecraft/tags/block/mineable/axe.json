@@ -45,6 +45,8 @@
     "trenchline:bench_end",
     "trenchline:nitre_bed",
     "trenchline:wood_rubble",
-    "trenchline:splintered_trunk"
+    "trenchline:splintered_trunk",
+    "trenchline:tunnel_prop",
+    "trenchline:bridge_deck"
   ]
 }

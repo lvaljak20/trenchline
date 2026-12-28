@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "K K",
+    "K K"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "trenchline:tunnel_prop",
+    "count": 4
+  }
+}

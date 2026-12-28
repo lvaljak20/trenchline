@@ -19,6 +19,7 @@ pub mod prone;
 pub mod radio;
 pub mod rain;
 pub mod repair;
+pub mod sapper;
 pub mod shots;
 pub mod ski;
 pub mod strikes;

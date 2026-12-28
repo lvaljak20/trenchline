@@ -5,6 +5,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 use mod_api::{ClientHost, CursorShape, FocusKind, ScreenRenderPostEvent};
 
 use crate::ID;
+use crate::battery::ORDERS;
 use crate::net::{self, Call, Mark};
 use crate::radio::{MISSIONS, WORDS};
 
@@ -148,9 +149,10 @@ pub fn draw(host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
     let high = if phone {
         ROW * 9.0
     } else {
-        ROW * rows as f32 + 54.0
+        ROW * (rows.max(WORDS.len() + ORDERS.len())) as f32 + 54.0
     };
-    let y = ((size[1] - high) / 2.0).floor();
+    // A little higher than the middle, clear of the hearts.
+    let y = ((size[1] - high) / 2.0 - 12.0).max(6.0).floor();
     let mut spots = Vec::new();
     let mut under: Option<u8> = None;
     let mut list = |at: [f32; 2], title: &str, lines: Vec<Line>, first: u8| -> f32 {
@@ -187,7 +189,13 @@ pub fn draw(host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         y
     };
     let said = WORDS.map(|w| Line::plain(words(format!("radio.{ID}.{w}"))));
-    list([x, y], "radio_words", said.into(), 0);
+    let said_to = list([x, y], "radio_words", said.into(), 0);
+    let first_order = (WORDS.len() + MISSIONS.len()) as u8;
+    let guns = super::kit::battery();
+    if !phone {
+        let orders = ORDERS.map(|w| Line::plain(words(format!("radio.{ID}.{w}"))));
+        list([x, said_to + 8.0], "radio_guns", orders.into(), first_order);
+    }
     if !phone {
         let right = x + WIDE + GAP;
         let me = host.local_player().and_then(|p| p.entity().position(host));
@@ -232,9 +240,19 @@ pub fn draw(host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
                 let name = words(format!("item.{}", item.replace(':', ".")));
                 format!("{n} × {name}")
             }
-            None => words(format!("screen.{ID}.radio_hint")),
+            None => {
+                match under.and_then(|n| ORDERS.get(usize::from(n.checked_sub(first_order)?))) {
+                    Some(order) => words(format!("screen.{ID}.{order}")),
+                    None => words(format!("screen.{ID}.radio_hint")),
+                }
+            }
         };
         draw.text(&hint, [right, end + 4.0], FAINT, true);
+        let has = words(format!("screen.{ID}.radio_shells"));
+        let has = has.replacen("%s", &guns.guns.to_string(), 1);
+        let has = has.replacen("%s", &guns.shells.to_string(), 1);
+        let wide = draw.text_width(&has);
+        draw.text(&has, [x + WIDE - wide, said_to + 8.0], FAINT, true);
     }
     state().spots = spots;
 }

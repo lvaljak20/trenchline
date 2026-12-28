@@ -751,7 +751,7 @@ def flat_item(name, picture):
 # What is said over the radio, in the orders of `WORDS` and `MISSIONS` in src/radio.rs.
 RADIO = {
     "enemy": "Enemy sighted!", "help": "Need help here!", "medic": "Medic!", "ammo": "Need ammunition!", "attack": "Attack!", "hold": "Hold the line!",
-    "fall_back": "Fall back!", "clear": "All clear.", "barrage": "Artillery barrage", "smoke": "Smoke screen", "supplies": "Supply drop", "star": "Star shell", "gas": "Gas shells", "heavy": "Heavy shell",
+    "fall_back": "Fall back!", "clear": "All clear.", "barrage": "Artillery barrage", "smoke": "Smoke screen", "supplies": "Supply drop", "star": "Star shell", "gas": "Gas shells", "heavy": "Heavy shell", "guns_one": "One round", "guns_all": "Fire for effect", "guns_creep": "Creeping barrage", "guns_stop": "Cease fire",
 }
 
 MESSAGES = {
@@ -766,6 +766,15 @@ MESSAGES = {
     "press_makes": "From hoppers it now makes: %s",
     "press_not": "The Shell Press cannot make that.",
     "repair_needs": "Needs %s", "repair_nothing": "Nothing here is broken", "repair_aim": "Aim at a gap",
+    "bridge_far": "There is no other side within %s blocks.",
+    "prop_needs": "This takes %s Tunnel Props.",
+    "bridge_needs": "This takes %s Bridge Decks.",
+    "geophone_digs": "Digging! %s blocks %s, %s down",
+    "geophone_steps": "Steps %s blocks %s, %s down",
+    "geophone_quiet": "Nothing below.",
+    "guns_none": "No gun answers. Place or use a gun first.", "guns_far": "No gun of yours reaches that.", "guns_busy": "Your guns fire for someone else.",
+    "guns_answer_one": "One gun answers", "guns_answer": "%s guns answer", "guns_shot": "Shot! It lands in %s s", "guns_empty": "Your guns have no shells. Put some in a shell crate beside them.",
+    "guns_yours": "Fire mission! %s rounds, the gun is laid", "guns_stopped": "Your guns cease fire", "guns_idle": "Your guns are not firing.", "guns_no_target": "First call for one round on a target.",
     "need_compost": "%s more plants or rotten things", "need_water": "water",
     "need_saltpetre": "%s saltpetre", "need_charcoal": "charcoal", "and": "%s, %s",
     "fooled": "Shot at from the %s, %s m away",
@@ -863,6 +872,14 @@ def gear_window(item, gear, lang):
         f"screen.{MOD}.free_cloth": "Takes no dye",
         f"screen.{MOD}.not_dyed": "This piece is not dyed.",
         f"screen.{MOD}.radio_words": "Say",
+        f"screen.{MOD}.radio_guns": "Your guns", f"screen.{MOD}.radio_shells": "× %s   %s shells",
+        f"screen.{MOD}.guns_one": "To range in. Correct it with the arrow keys.",
+        f"screen.{MOD}.guns_all": "Three rounds from every gun.",
+        f"screen.{MOD}.guns_creep": "Four volleys, each further from you.",
+        f"screen.{MOD}.guns_stop": "They fire no more.",
+        f"hud.{MOD}.fire_left": "Left", f"hud.{MOD}.fire_right": "Right", f"hud.{MOD}.fire_add": "Add", f"hud.{MOD}.fire_drop": "Drop",
+        f"hud.{MOD}.arrows": "Arrow keys", f"hud.{MOD}.fire_correct": "Correct your guns",
+        f"key.{MOD}.fire_left": "Fire Further Left", f"key.{MOD}.fire_right": "Fire Further Right", f"key.{MOD}.fire_add": "Fire Further Away", f"key.{MOD}.fire_drop": "Fire Nearer",
         f"screen.{MOD}.radio_missions": "Call in",
         f"screen.{MOD}.radio_target": "Target",
         f"screen.{MOD}.radio_look": "Where you look",

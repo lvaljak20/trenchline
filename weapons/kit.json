@@ -492,9 +492,35 @@
       "leather": 1
     }
   },
+  "wire_roll": {
+    "name": "Wire Roll",
+    "note": "Rolls out eight blocks of barbed wire ahead of you. Holds 64.",
+    "tab": "equipment",
+    "stack": 1,
+    "components": {
+      "minecraft:max_damage": 64,
+      "minecraft:damage": 0
+    },
+    "recipe": {
+      "iron_ingot": 12,
+      "stick": 2
+    }
+  },
+  "geophone": {
+    "name": "Geophone",
+    "note": "Set it to the ground and listen: it hears who digs or walks below you, up to 40 blocks away.",
+    "tab": "equipment",
+    "stack": 1,
+    "recipe": {
+      "planks": 2,
+      "copper_ingot": 2,
+      "leather": 1,
+      "string": 2
+    }
+  },
   "digging_spade": {
     "name": "Digging Spade",
-    "note": "Digs as well as iron, and hits hard.",
+    "note": "Digs a whole piece of trench at once, or on through a wall of earth. Sneak and use it to make a path.",
     "tab": "equipment",
     "stack": 1,
     "template": "minecraft:iron_shovel",

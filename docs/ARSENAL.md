@@ -156,8 +156,8 @@ A gas grenade makes a cloud that spreads, sinks into trenches and fades. A gas m
 | Special | Officer's cap, sniper's cape, tank crew helmet, trench raider armour plate |
 | Webbing | Ammo pouches that hold more rounds and speed up reloads |
 | Medic | Bandage, medkit, syringe that revives a downed player (needs a server setting) |
-| Tools | Binoculars, trench periscope, entrenching tool, wire cutters, Pioneer Hammer, whistle, parachute |
-| Melee | Trench club, trench knife, Fairbairn-Sykes knife, officer's sword, sharpened spade |
+| Tools | Binoculars, trench periscope, entrenching tool, wire cutters, wire roll, Pioneer Hammer, Geophone, whistle, parachute |
+| Melee | Trench club, trench knife, Fairbairn-Sykes knife, officer's sword, Digging Spade |
 | Blocks | Sandbags, rubble of stone, brick and timber, barbed wire, duckboards, ammo crate, Weapon Station, **Attachment Bench** |
 | Gunpowder (built) | Nitre Bed, Powder Mill and Shell Press |
 | WW2 artillery (built) | 8.8 cm Flak 36, Pak 40, QF 25-pounder, M2A1 howitzer, ZiS-3, Type 92, Nebelwerfer 41 and M2 mortar; armour-piercing, canister, star and leaflet shells; Shell Crate |

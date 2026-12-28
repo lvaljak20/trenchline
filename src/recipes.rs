@@ -2286,6 +2286,63 @@ pub static RECIPES: &[Recipe] = &[
         ],
     },
     Recipe {
+        result: "wire_roll",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 12,
+            },
+            Cost {
+                items: &["minecraft:stick"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
+        result: "geophone",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &[
+                    "minecraft:oak_planks",
+                    "minecraft:spruce_planks",
+                    "minecraft:birch_planks",
+                    "minecraft:jungle_planks",
+                    "minecraft:acacia_planks",
+                    "minecraft:dark_oak_planks",
+                    "minecraft:mangrove_planks",
+                    "minecraft:cherry_planks",
+                    "minecraft:pale_oak_planks",
+                    "minecraft:bamboo_planks",
+                    "minecraft:crimson_planks",
+                    "minecraft:warped_planks",
+                ],
+                group: Some("planks"),
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:copper_ingot"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 1,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 2,
+            },
+        ],
+    },
+    Recipe {
         result: "digging_spade",
         count: 1,
         tab: 2,

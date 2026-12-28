@@ -12,8 +12,9 @@ use mod_api::{
 };
 
 use super::worn;
+use crate::battery::ORDERS;
 use crate::kit::{self, SLOTS};
-use crate::net::{Call, Chute, GearClick, LOOKED_AT, MarkIt, NO_MARKS, OpenGear};
+use crate::net::{Battery, Call, Chute, Correct, GearClick, LOOKED_AT, MarkIt, NO_MARKS, OpenGear};
 use crate::radio::{MISSIONS, WORDS};
 use crate::spotting::MARKS;
 use crate::{ID, net, spotting};
@@ -100,6 +101,10 @@ struct State {
     /// The kind of mark that attack makes, and what is called in from here.
     kind: usize,
     calls: usize,
+    /// The correction that is being given, right and further, and the ticks since its last key.
+    correct: [i16; 2],
+    since: u32,
+    battery: Battery,
     /// There is a radio on this player.
     radio: bool,
     ticks: u32,
@@ -112,7 +117,73 @@ fn state() -> MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// The keys that correct the fire, and what each adds to the right and to the distance.
+const CORRECTS: [(&str, &str, i16, i16); 4] = [
+    ("fire_left", "key.keyboard.left", -1, 0),
+    ("fire_right", "key.keyboard.right", 1, 0),
+    ("fire_add", "key.keyboard.up", 0, 1),
+    ("fire_drop", "key.keyboard.down", 0, -1),
+];
+/// The blocks of one press, and of one while sneaking.
+const PRESS: i16 = 5;
+const SMALL: i16 = 1;
+/// Ticks after the last press at which it is sent.
+const SENDS: u32 = 16;
+
+pub fn on_battery(m: Battery) {
+    state().battery = m;
+}
+
+pub fn battery() -> Battery {
+    state().battery
+}
+
+/// The arrow keys say where the next round shall fall. It is sent when they rest.
+fn correct(host: &mut dyn ClientHost) {
+    let mut pressed = [0i16; 2];
+    for (key, _, right, add) in CORRECTS {
+        while host.consume_click(ID, key) {
+            pressed[0] += right;
+            pressed[1] += add;
+        }
+    }
+    if !marks() || !state().radio || state().battery.guns == 0 {
+        state().correct = [0; 2];
+        return;
+    }
+    if pressed != [0; 2] {
+        let mut st = state();
+        let step = if st.sneaked { SMALL } else { PRESS };
+        for i in 0..2 {
+            st.correct[i] = (st.correct[i] + pressed[i] * step).clamp(-100, 100);
+        }
+        st.since = 0;
+        drop(st);
+        clicks(host);
+        return;
+    }
+    let send = {
+        let mut st = state();
+        st.since += 1;
+        if st.since == SENDS {
+            std::mem::take(&mut st.correct)
+        } else {
+            [0; 2]
+        }
+    };
+    if send != [0; 2]
+        && let Some(ch) = net::channels()
+    {
+        let [right, add] = send;
+        let _ = ch.correct.send(host, &Correct { right, add });
+    }
+}
+
 pub fn register(r: &mut dyn Registrar) {
+    for (key, usual, _, _) in CORRECTS {
+        let label = format!("key.{ID}.{key}");
+        r.register_key_mapping(KeyRegistration::new(key, usual).label(&label));
+    }
     r.register_key_mapping(
         KeyRegistration::new(GEAR_KEY, "key.keyboard.h").label("key.trenchline.gear"),
     );
@@ -170,6 +241,7 @@ pub fn tick(host: &mut dyn ClientHost) {
         (opens, lets_go)
     };
     glass_keys(host);
+    correct(host);
     let Some(ch) = net::channels() else { return };
     let radio = state().worn.iter().any(|id| id == "field_radio");
     if pressed && radio && !sneak && free {
@@ -300,7 +372,7 @@ pub fn turn(host: &mut dyn ClientHost, by: i32) {
         let step =
             |n: usize, all: usize| (n as i64 + i64::from(by)).rem_euclid(all as i64) as usize;
         if st.sneaked && st.radio {
-            st.calls = step(st.calls, MISSIONS.len());
+            st.calls = step(st.calls, MISSIONS.len() + ORDERS.len());
         } else {
             st.kind = step(st.kind, MARKS.len());
         }
@@ -386,10 +458,25 @@ fn ranging(host: &dyn ClientHost, draw: &mut dyn DrawContext, bottom: f32) -> Op
         let at = [(middle[0] - wide / 2.0).floor(), bottom - y];
         draw.text(&text, at, colour, true);
     }
-    let (kind, calls, radio) = {
+    let (kind, calls, radio, guns, correct) = {
         let st = state();
-        (st.kind, st.calls, st.radio)
+        (st.kind, st.calls, st.radio, st.battery.guns, st.correct)
     };
+    if correct != [0; 2] {
+        let [right, add] = correct;
+        let part = |n: i16, more: &str, less: &str| {
+            let key = if n > 0 { more } else { less };
+            (n != 0).then(|| format!("{} {}", words(key).to_uppercase(), n.abs()))
+        };
+        let parts = [
+            part(right, "fire_right", "fire_left"),
+            part(add, "fire_add", "fire_drop"),
+        ];
+        let line = parts.into_iter().flatten().collect::<Vec<_>>().join("   ");
+        let wide = draw.text_width(&line) * 1.5;
+        let at = [(middle[0] - wide / 2.0).floor(), middle[1] - 48.0];
+        draw.text_scaled(&line, at, RANGE, true, 1.5);
+    }
     let attack = super::hud::key_label(host, "key.attack", "LMB");
     let sneak = super::hud::key_label(host, "key.sneak", "Shift");
     let own = |key: &str, usual: &str| super::hud::own_key(host, key, usual);
@@ -404,11 +491,18 @@ fn ranging(host: &dyn ClientHost, draw: &mut dyn DrawContext, bottom: f32) -> Op
         (own(super::RELOAD_KEY, "R"), words("mark_clear"), KEYS),
     ];
     if radio {
-        let key = format!("radio.{ID}.{}", MISSIONS[calls].id);
+        let what = MISSIONS.get(calls).map_or_else(
+            || ORDERS[(calls - MISSIONS.len()).min(ORDERS.len() - 1)],
+            |m| m.id,
+        );
+        let key = format!("radio.{ID}.{what}");
         let what = host.translate(&key).unwrap_or(key);
         let line = format!("{}: {what}", words("mark_call"));
         rows.push((own(super::LOB_KEY, "G"), line, RANGE));
         rows.push((format!("{sneak} + {wheel}"), words("mark_calls"), KEYS));
+        if guns > 0 {
+            rows.push((words("arrows"), words("fire_correct"), KEYS));
+        }
     }
     let small = super::hud::crisp(host, 0.5).max(0.5);
     let step = 12.0 * small + 1.0;

@@ -6,7 +6,7 @@ use mod_api::{IPayloadContext, PayloadCodec, PayloadId, Registrar, ToClient, ToS
 
 use crate::flags::Saved;
 use crate::spotting::Ask;
-use crate::{bench, client, flags, kit, radio, server, spotting, thrown, uniform};
+use crate::{battery, bench, client, flags, kit, radio, server, spotting, thrown, uniform};
 
 /// The gun in `slot` was taken in hand, so its draw time starts.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -329,6 +329,20 @@ pub struct Call {
     pub mark: i32,
 }
 
+/// The observer wants the next round of their guns so many blocks further right and further away.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Correct {
+    pub right: i16,
+    pub add: i16,
+}
+
+/// How many guns answer this player's radio, and the shells they have.
+#[derive(Debug, Clone, Copy, Default, PartialEq, PayloadCodec)]
+pub struct Battery {
+    pub guns: i32,
+    pub shells: i32,
+}
+
 /// Something that was called in and is on its way.
 #[derive(Debug, Clone, PartialEq, PayloadCodec)]
 pub struct Strike {
@@ -474,6 +488,8 @@ pub struct Channels {
     pub strikes: ToClient<Strikes>,
     pub boom: ToClient<Boom>,
     pub broken: ToClient<Broken>,
+    pub battery: ToClient<Battery>,
+    pub correct: ToServer<Correct>,
     pub open: ToClient<Open>,
     pub hit: ToClient<Hit>,
     pub reload_phase: ToClient<ReloadPhase>,
@@ -498,7 +514,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("19");
+    let mut v = payloads.registrar("20");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -603,6 +619,13 @@ pub fn register(r: &mut dyn Registrar) {
         client::strikes::on_strikes(m);
         Ok(())
     });
+    let battery = v.play_to_client_typed::<Battery>(id("battery"), |m, _| {
+        client::kit::on_battery(m);
+        Ok(())
+    });
+    let correct = v.play_to_server_typed::<Correct>(id("correct"), |m, cx| {
+        on_server(cx, |_, player| battery::asked(player, m))
+    });
     let broken = v.play_to_client_typed::<Broken>(id("broken"), |m, _| {
         client::repair::on_broken(m);
         Ok(())
@@ -658,6 +681,8 @@ pub fn register(r: &mut dyn Registrar) {
         strikes,
         boom,
         broken,
+        battery,
+        correct,
         open,
         hit,
         reload_phase,
