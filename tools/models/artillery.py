@@ -373,7 +373,7 @@ PIECES = {
 
 # ---------------------------------------------------------------- shells, in pixels of an item
 
-FILLS = {"he": ("mustard", "black"), "shrapnel": ("steel", "red"), "smoke": ("helmet_green", "white"), "gas": ("signal_green", "white")}
+FILLS = {"ap": ("blued", "white"), "star": ("white", "red"), "canister": ("steel", "black"), "leaflets": ("canvas", "signal_green"), "he": ("mustard", "black"), "shrapnel": ("steel", "red"), "smoke": ("helmet_green", "white"), "gas": ("signal_green", "white")}
 
 
 def stand(shape):
@@ -389,6 +389,12 @@ def shell(kind, fill):
         return stand(lathe("brass", [(-0.6, 0.75), (4.4, 0.85), (4.5, 0.98), (4.9, 0.98)]) + lathe("copper", [(-1.1, 0.72), (-0.6, 0.72)]) + lathe(band, [(-2.0, 0.7), (-1.6, 0.7)]) + lathe(body, [(-4.4, 0.2), (-2.8, 0.6), (-1.1, 0.68)]))
     if kind == "field":
         return stand(lathe("brass", [(-0.4, 1.15), (4.6, 1.2), (4.7, 1.4), (5.1, 1.4)]) + lathe("copper", [(-0.9, 1.15), (-0.4, 1.15)]) + lathe(band, [(-1.9, 1.08), (-1.5, 1.08)]) + lathe(body, [(-4.6, 0.55), (-3.0, 0.95), (-0.9, 1.05)]) + lathe("brass", [(-5.4, 0.2), (-4.6, 0.5)]))
+    if kind == "rocket":
+        tail = lathe("steel", [(3.4, 1.0), (4.6, 1.15)]) + [f for a in range(0, 360, 60) for f in turned(tube("bore", 0.22, 4.6, 4.75, y=0.7), "z", a)]
+        return stand(lathe(body, [(-4.8, 0.2), (-3.6, 0.8), (-2.2, 1.05), (3.4, 1.05)]) + lathe(band, [(-1.6, 1.12), (-1.0, 1.12)]) + tail)
     if kind == "mortar":
         return stand(lathe(body, [(-3.0, 1.5), (3.0, 1.5)]) + lathe(band, [(-1.4, 1.6), (-0.8, 1.6)]) + lathe("brass", [(-4.2, 0.35), (-3.6, 0.75), (-3.0, 0.8)]) + lathe("steel", [(3.0, 0.75), (4.8, 0.75)]))
     return stand(lathe(body, [(-4.4, 0.9), (-2.4, 1.9), (0.0, 2.3), (5.6, 2.3)]) + lathe(band, [(0.6, 2.42), (1.3, 2.42)]) + lathe("copper", [(4.0, 2.45), (4.7, 2.45)]) + lathe("brass", [(-5.6, 0.3), (-4.4, 0.8)]))
+
+
+from . import ww2_guns  # noqa: E402  It is made of the shapes above, and adds to PIECES.

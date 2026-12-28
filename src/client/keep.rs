@@ -2,13 +2,13 @@
 //! a second, and all the models at once take longer: each tick hands over a few, from the title
 //! screen on.
 //!
-//! It keeps only so many for a mod. What is seen in the hand alone (guns, what is fitted to them and
-//! what they throw out) is handed over when it is first drawn, and given back when others need the
-//! place.
+//! It keeps only so many for a mod. Guns, what is fitted to them, what they throw out and the guns
+//! that stand on the ground are handed over when they are first drawn, and given back when others
+//! need the place.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, OnceLock};
 
 use mod_api::{ClientHost, Identifier};
 
@@ -17,19 +17,26 @@ use crate::models::{ALL, GEAR, KIT, Model, PLACED, WORN};
 
 /// Faces to hand over in a tick, give or take a model.
 const FACES: usize = 400;
-/// The most models for the hand to be kept at once.
-pub const IN_HAND: usize = 40;
+/// The most of these to be kept at once.
+pub const IN_HAND: usize = 50;
 /// Ticks since a model was last drawn before it may go.
 const IDLE: u64 = 40;
 
-/// The models for the hand.
+/// A model that is only kept while it is seen.
+#[derive(Clone)]
+enum Kept {
+    Hand(hand::Shape),
+    Placed(Arc<guns::Parts>),
+}
+
+/// The models that are.
 #[derive(Default)]
 struct Held {
     now: u64,
     /// When each was last drawn.
     seen: HashMap<String, u64>,
     /// None is for one the game would not take.
-    kept: HashMap<String, Option<hand::Shape>>,
+    kept: HashMap<String, Option<Kept>>,
 }
 
 static HELD: LazyLock<Mutex<Held>> = LazyLock::new(Mutex::default);
@@ -40,6 +47,21 @@ fn in_hand() -> MutexGuard<'static, Held> {
 
 /// A model for the hand, or None until the game has it.
 pub fn held(name: &str) -> Option<hand::Shape> {
+    match ask(name)? {
+        Kept::Hand(shape) => Some(shape),
+        Kept::Placed(_) => None,
+    }
+}
+
+/// A gun that stands on the ground, or None until the game has it.
+pub fn placed(id: &str) -> Option<Arc<guns::Parts>> {
+    match ask(&format!("{PLACED}{id}"))? {
+        Kept::Placed(parts) => Some(parts),
+        Kept::Hand(_) => None,
+    }
+}
+
+fn ask(name: &str) -> Option<Kept> {
     let mut held = in_hand();
     let now = held.now;
     if let Some(seen) = held.seen.get_mut(name) {
@@ -47,7 +69,7 @@ pub fn held(name: &str) -> Option<hand::Shape> {
     } else {
         held.seen.insert(name.into(), now);
     }
-    held.kept.get(name).copied().flatten()
+    held.kept.get(name).cloned().flatten()
 }
 
 impl Held {
@@ -71,7 +93,7 @@ impl Held {
     }
 }
 
-/// Hands over what the hand asked for: a few in a tick.
+/// Hands over what was asked for: a few in a tick.
 fn serve(host: &mut dyn ClientHost) {
     in_hand().now += 1;
     let mut faces = 0;
@@ -87,7 +109,10 @@ fn serve(host: &mut dyn ClientHost) {
         }
         let model = ALL.iter().find(|m| m.name == name);
         faces += model.map_or(0, |m| m.parts.iter().map(|p| p.faces.len()).sum());
-        let shape = model.and_then(|m| hand::keep(host, m));
+        let shape = model.and_then(|m| match kind(m).0 {
+            PLACED => Some(Kept::Placed(Arc::new(guns::keep(host, m)?))),
+            _ => Some(Kept::Hand(hand::keep(host, m)?)),
+        });
         if shape.is_none() {
             eprintln!("trenchline: the model of {name} will not be seen");
         }
@@ -129,7 +154,7 @@ fn kind(m: &'static Model) -> (&'static str, &'static str) {
 /// Whether the game is to keep it from the start.
 pub fn always(m: &'static Model) -> bool {
     // The game itself draws what is only thrown.
-    !matches!(kind(m).0, GEAR | "")
+    !matches!(kind(m).0, GEAR | PLACED | "")
 }
 
 /// The models to hand over from `next` on, in one tick.
@@ -153,10 +178,8 @@ pub fn tick(host: &mut dyn ClientHost) {
     let models = batch(NEXT.load(Ordering::Relaxed));
     NEXT.fetch_add(models.len(), Ordering::Relaxed);
     for m in models {
-        match kind(m) {
-            (WORN | KIT, id) => worn::KEPT.set(id, worn::keep(host, m)),
-            (PLACED, id) => guns::KEPT.set(id, guns::keep(host, m)),
-            _ => {}
+        if let (WORN | KIT, id) = kind(m) {
+            worn::KEPT.set(id, worn::keep(host, m));
         }
     }
 }
@@ -166,7 +189,7 @@ mod tests {
     use super::*;
     use mod_api::{KEPT_MODEL_MAX_POLYGONS, KEPT_MODEL_MOD_MODELS, KEPT_MODEL_MOD_POLYGONS};
 
-    /// The game keeps so many for a mod. Placed guns are kept part by part, and the arms are four.
+    /// The game keeps so many for a mod. The arms are four.
     #[test]
     fn the_game_can_keep_them_all() {
         let faces = |m: &Model| m.parts.iter().map(|p| p.faces.len()).sum::<usize>();
@@ -175,20 +198,12 @@ mod tests {
                 .all(|m| faces(m) <= KEPT_MODEL_MAX_POLYGONS as usize)
         );
         let from_start = || ALL.iter().filter(|m| always(m));
-        let models: usize = from_start()
-            .map(|m| {
-                if kind(m).0 == PLACED {
-                    m.parts.len()
-                } else {
-                    1
-                }
-            })
-            .sum();
+        let models = from_start().count();
         let most = KEPT_MODEL_MOD_MODELS as usize;
         assert!(models + IN_HAND + 4 <= most, "{models}");
         let mut hand: Vec<_> = ALL
             .iter()
-            .filter(|m| kind(m).0.is_empty())
+            .filter(|m| matches!(kind(m).0, PLACED | ""))
             .map(faces)
             .collect();
         hand.sort_unstable();

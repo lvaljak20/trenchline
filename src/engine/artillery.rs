@@ -14,6 +14,8 @@ pub enum Class {
     Belt,
     /// Fires small shells at what flies.
     Flak,
+    /// Fires rockets, a whole nest of them one after another.
+    Rocket,
 }
 
 impl Class {
@@ -25,6 +27,7 @@ impl Class {
             Class::Heavy => "heavy",
             Class::Belt => "belt",
             Class::Flak => "flak",
+            Class::Rocket => "rocket",
         }
     }
 }
@@ -41,6 +44,19 @@ pub enum Load {
         reach: f64,
     },
     Cloud(Kind),
+    /// Goes through bodies and so many blocks of wall.
+    Pierce {
+        damage: f64,
+        blocks: f64,
+    },
+    /// Bursts at the muzzle and sweeps all before the gun.
+    Canister {
+        damage: f64,
+        reach: f64,
+    },
+    /// Hangs over the ground and lights it.
+    Star,
+    Leaflets,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -63,6 +79,12 @@ pub struct Piece {
     pub speed: f64,
     /// Ticks to load, when someone else loads for the gunner.
     pub reload: i64,
+    /// How hard its shells hit: times what the shell does.
+    pub power: f64,
+    /// Its high explosive bursts beside what flies.
+    pub fuse: bool,
+    /// The rockets it holds; 1 for a gun.
+    pub salvo: u32,
     /// What the barrel tilts about is so high, in blocks, and the muzzle so far from there.
     pub height: f64,
     pub muzzle: f64,
@@ -102,6 +124,13 @@ pub const LOST: i64 = 400;
 const ALONE: f64 = 1.5;
 /// Shrapnel bursts so many blocks before it would land.
 pub const BURSTS_BEFORE: f64 = 9.0;
+/// Star shells burst so far before they would land and the light opens so high over that, and
+/// leaflets are let out so far before.
+pub const STAR_BEFORE: f64 = 6.0;
+pub const STAR_ABOVE: f64 = 20.0;
+const LEAFLETS_BEFORE: f64 = 12.0;
+/// The cosine of half the angle that canister sweeps.
+const SWEEP: f64 = 0.985;
 /// Half the angle of shrapnel's cone, as a cosine.
 const CONE: f64 = 0.82;
 
@@ -296,6 +325,29 @@ pub fn shrapnel(damage: f64, reach: f64, from: V3, dir: V3, to: V3) -> f64 {
     damage * (1.0 - 0.6 * far / reach)
 }
 
+/// The damage of canister fired at `from` along `dir` to one at `to`.
+pub fn canister(damage: f64, reach: f64, from: V3, dir: V3, to: V3) -> f64 {
+    let way: V3 = std::array::from_fn(|i| to[i] - from[i]);
+    let far = way.iter().map(|a| a * a).sum::<f64>().sqrt();
+    let ahead: f64 = (0..3).map(|i| way[i] * dir[i]).sum();
+    // Right before the muzzle the angle says little.
+    let wide = (far * far - ahead * ahead).max(0.0).sqrt();
+    if far > reach || ahead <= 0.0 || wide > 0.8 && ahead < SWEEP * far {
+        return 0.0;
+    }
+    damage * (1.0 - 0.75 * far / reach)
+}
+
+/// How far before the ground a shell bursts, if it does not burst on it.
+pub fn bursts_before(load: Load) -> Option<f64> {
+    match load {
+        Load::Shrapnel { .. } => Some(BURSTS_BEFORE),
+        Load::Star => Some(STAR_BEFORE),
+        Load::Leaflets => Some(LEAFLETS_BEFORE),
+        _ => None,
+    }
+}
+
 /// How far back the barrel is, 0 to 1, so many ticks after a shot.
 pub fn recoil(age: f64) -> f64 {
     const BACK: f64 = 1.5;
@@ -352,7 +404,9 @@ mod tests {
         };
         for p in PIECES.iter().filter(|p| p.rapid.is_none()) {
             let far = most(p.id);
-            assert!((80.0..320.0).contains(&far), "{} {far}", p.id);
+            // The Eighty-Eight must reach what flies high.
+            let limit = if p.fuse { 700.0 } else { 320.0 };
+            assert!((80.0..limit).contains(&far), "{} {far}", p.id);
         }
         assert!(most("minenwerfer") > most("stokes_mortar"));
         assert!(most("big_bertha") > most("minenwerfer"));
@@ -445,6 +499,24 @@ mod tests {
         assert_eq!(at([-8.0, 0.0, 0.0]), 0.0);
         assert_eq!(at([30.0, -22.0, 0.0]), 0.0);
         assert!(at([-0.5, 7.0, 0.0]) > 15.0);
+    }
+
+    #[test]
+    fn canister_sweeps_what_is_before_the_gun() {
+        let at = |to| canister(30.0, 40.0, [0.0; 3], [0.0, 0.0, 1.0], to);
+        assert!(at([0.0, 0.0, 5.0]) > at([1.0, 0.0, 30.0]));
+        assert!(at([1.0, 0.0, 30.0]) > 5.0);
+        assert_eq!(at([0.0, 0.0, -3.0]), 0.0);
+        assert_eq!(at([10.0, 0.0, 20.0]), 0.0);
+        assert_eq!(at([0.0, 0.0, 41.0]), 0.0);
+    }
+
+    #[test]
+    fn only_rocket_launchers_hold_more_than_one() {
+        for p in PIECES {
+            assert_eq!(p.salvo > 1, p.class == Class::Rocket, "{}", p.id);
+            assert!(p.power > 0.5 && p.power < 2.0, "{}", p.id);
+        }
     }
 
     #[test]

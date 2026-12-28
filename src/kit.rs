@@ -40,7 +40,13 @@ pub const OPEN_PACK: i32 = 1;
 pub const FITS: [(&str, &[&str]); 6] = [
     (
         "backpack",
-        &["backpack", "field_radio", "fuel_tank", "night_battery"],
+        &[
+            "backpack",
+            "field_radio",
+            "fuel_tank",
+            "night_battery",
+            "m2_mortar",
+        ],
     ),
     ("pouch", &["ammo_pouch"]),
     ("optic", &["binoculars", "trench_periscope"]),

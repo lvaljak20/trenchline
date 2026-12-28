@@ -46,7 +46,11 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 - **Anti-tank rifles:** their bullets go through armour and through several enemies in a row. They kick very hard, so crouch or lie down to fire them.
 - **Silent guns:** the Welrod and the De Lisle have their silencer built in.
 - **Mechanisms like the real ones:** empty cases fly out of the side they really did. The Garand throws out its clip with a ping, the Carcano and Mannlicher drop theirs, pistols and Mausers stay open after the last round, submachine guns wait with the bolt back, the Luger's toggle folds up and the Webley breaks open.
-- **Weapon Station:** makes guns, ammunition and attachments, with a tab for each country.
+- **Weapon Station:** makes guns, ammunition and attachments, with a tab for each country. It is two blocks wide, and the gun you last worked on lies on it.
+- **Gunpowder of your own,** in three more blocks. Hoppers can fill and empty them all.
+  - **Nitre Bed:** fill it with dirt, straw and rotten things and keep water near it. It grows 12 saltpetre in a Minecraft day.
+  - **Powder Mill:** 3 saltpetre and 1 charcoal make 2 gunpowder, or 4 with 1 sulfur. Turn the crank by hand or give it redstone. Keep fire and bullets away from it, or it blows up.
+  - **Shell Press:** makes ammunition in bulk: five times as much for four times the cost. Sneak and use it to choose what hoppers make.
 - **Attachment Bench:** hold a gun and use the bench. Not every part fits every gun, and most have a downside.
   - **Sights:** reflector sight, and scopes of 2x, 4x, 5x and 8x.
   - **Muzzle and barrel:** suppressor, flash hider, grenade cup and bayonet.
@@ -82,7 +86,13 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 - **Messenger pigeons:** use a pigeon on a Pigeon Loft to give it a home. Let it go with a letter or map in your other hand and it flies there. It can be shot down.
 - **Horse armor** for each country, and a gas mask for horses.
 - **Skis:** put them down on snow with the use button and use them again to get on. Forward pushes, looking or left and right steer, back brakes and sneak gets off. A ski pole in each hand makes you faster, downhill is faster still, and you can shoot from them. Hit them to pick them up.
-- **Artillery:** nine guns and mortars that stand on the ground, from the French 75 and the Stokes mortar to Big Bertha. They fire high explosive, shrapnel, smoke and gas shells.
+- **Artillery:** 17 guns, mortars and rocket launchers that stand on the ground. The first war has nine, from the French 75 and the Stokes mortar to Big Bertha. The second adds the 8.8 cm Flak 36, Pak 40, 25-pounder, M2A1 howitzer, ZiS-3, Type 92, M2 mortar and Nebelwerfer 41.
+  - **Shells:** high explosive, shrapnel, smoke and gas. Armour-piercing ones go through walls and what is behind them, canister is for what is right in front of you, star shells light the night, and leaflets only have something to say.
+  - **The Flak 36's** high explosive shells burst beside what flies.
+  - **The Nebelwerfer** fires its six rockets one after another.
+  - **The M2 mortar** can be carried on your back, in the backpack's place (H).
+  - **Two at a gun:** when someone else holds the gun, use it to become the loader. A shell you load is ready sooner than one the gunner loads. When the gunner leaves, you take over.
+  - **Shell Crate:** put it within 2 blocks of a gun, and the gun is loaded from it.
   - Place a gun and use it with an empty hand to take hold of it. Use loads a shell you carry, attack fires, and sneaking lets go. The keys are shown on the screen.
   - **You see where it lands:** a glowing line shows the shell's path, with a ring as wide as the blast.
   - **Aim by map or coordinates:** press M at the gun, then click the map or type X and Z, and the gun lays itself. B changes between a high and a flat arc, and J goes back to aiming by eye.
@@ -100,16 +110,22 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 
 ![Artillery](docs/artillery.png)
 
+![Artillery of the Second World War](docs/artillery_ww2.png)
+
+![Nitre Bed, Powder Mill, Shell Press, Weapon Station and Attachment Bench](docs/stations.png)
+
 ![Aiming a gun: the path of its shell, and the map](docs/aiming.png)
 
 ![Trench blocks, flags, pigeons and horse armor](docs/field.png)
 
 ![A skier with two poles going downhill](docs/skis.png)
 
-Two settings are in `config/trenchline-server.toml`:
+Four settings are in `config/trenchline-server.toml`:
 
 - `explosions_break_blocks`: whether grenades and shells break blocks. Off by default.
 - `wounded_can_be_saved`: whether players fall wounded before they die. On by default.
+- `nitre_bed_per_day`: how much saltpetre a Nitre Bed grows in a Minecraft day. 12 by default.
+- `powder_mills_explode`: whether a Powder Mill with powder in it can blow up. On by default.
 
 | Control | Action |
 |---|---|

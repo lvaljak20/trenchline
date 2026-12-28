@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "IKI",
+    "PHP",
+    "PPP"
+  ],
+  "key": {
+    "H": "minecraft:chest",
+    "I": "minecraft:iron_ingot",
+    "K": "minecraft:stick",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "trenchline:shell_crate",
+    "count": 1
+  }
+}

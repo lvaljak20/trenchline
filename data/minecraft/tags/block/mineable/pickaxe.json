@@ -101,6 +101,38 @@
       "required": false
     },
     {
+      "id": "trenchline:flak_36",
+      "required": false
+    },
+    {
+      "id": "trenchline:pak_40",
+      "required": false
+    },
+    {
+      "id": "trenchline:qf_25_pounder",
+      "required": false
+    },
+    {
+      "id": "trenchline:m2a1_howitzer",
+      "required": false
+    },
+    {
+      "id": "trenchline:zis_3",
+      "required": false
+    },
+    {
+      "id": "trenchline:type_92_gun",
+      "required": false
+    },
+    {
+      "id": "trenchline:nebelwerfer",
+      "required": false
+    },
+    {
+      "id": "trenchline:m2_mortar",
+      "required": false
+    },
+    {
       "id": "trenchline:vickers",
       "required": false
     },

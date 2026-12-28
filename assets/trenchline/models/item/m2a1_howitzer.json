@@ -1,0 +1,99 @@
+{
+  "loader": "trenchline:mesh",
+  "mesh": [
+    "placed_m2a1_howitzer/carriage",
+    "placed_m2a1_howitzer/cradle",
+    "placed_m2a1_howitzer/barrel"
+  ],
+  "at": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "textures": {
+    "materials": "trenchline:item/placed_materials",
+    "particle": "trenchline:item/placed_materials"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        5,
+        35,
+        0
+      ],
+      "translation": [
+        2,
+        3,
+        -1
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        5,
+        35,
+        0
+      ],
+      "translation": [
+        2,
+        3,
+        -1
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        60,
+        30,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        60,
+        30,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        4,
+        0
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    }
+  }
+}

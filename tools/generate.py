@@ -127,7 +127,7 @@ def bake_all(name):
 
 def aimed(name, parts):
     """A piece's meshes as they stand, with a mortar's barrel up."""
-    up = np.radians({"mortar": 60, "heavy": 45, "flak": 40}.get(PIECES[name]["class"], 5))
+    up = np.radians({"mortar": 60, "heavy": 45, "flak": 40, "rocket": 35}.get(PIECES[name]["class"], {"flak_36": 40, "m2a1_howitzer": 30, "type_92_gun": 20}.get(name, 5)))
     tilt = lambda a: np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
     out = []
     for part, (pts, uv) in parts.items():

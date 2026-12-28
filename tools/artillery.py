@@ -4,7 +4,7 @@ import json
 
 STACKS = {"flak": 64}  # how many shells of a class lie on each other, if not 16
 MOD = "trenchline"
-CLASSES = {"small": "37 mm shells", "field": "field shells", "mortar": "mortar bombs", "heavy": "heavy shells", "belt": "rifle rounds", "flak": "2 cm shells"}
+CLASSES = {"small": "37 mm shells", "field": "field shells", "mortar": "mortar bombs", "heavy": "heavy shells", "belt": "rifle rounds", "flak": "2 cm shells", "rocket": "15 cm rockets"}
 # Boxes, in blocks, that one walks into and points at. The model is larger.
 SHAPES = {
     "field": [[0.1, 0, 0.1, 0.9, 1.1, 0.9]],
@@ -14,12 +14,19 @@ SHAPES = {
     "belt": [[0.2, 0, 0.2, 0.8, 0.8, 0.8]],
     "flak": [[0.1, 0, 0.1, 0.9, 1.3, 0.9]],
     "radar": [[0.1, 0, 0.1, 0.9, 1.5, 0.9]],
+    "rocket": [[0.1, 0, 0.1, 0.9, 0.95, 0.9]],
 }
+OWN_SHAPES = {"flak_36": [[0, 0, 0, 1, 1.5, 1]], "type_92_gun": SHAPES["small"]}
 MESSAGES = {
     "gun_taken": "Someone is already at this gun.",
     "gun_wrong": "This gun fires %s.",
     "gun_full": "It is loaded already.",
     "gun_none": "You carry no %s.",
+    "gun_loads": "You load for the gunner. They fire faster with you.",
+    "leaflet_0": "A leaflet lands on you: \"Come over! We have warm soup.\"",
+    "leaflet_1": "A leaflet lands on you: \"Your general sleeps in a real bed. Do you?\"",
+    "leaflet_2": "A leaflet lands on you: \"This could have been a shell.\"",
+    "leaflet_3": "A leaflet lands on you: \"Lost: one cat. Answers to Bertha.\"",
 }
 
 # What is on the screen at a gun, on its map and on the radar's.
@@ -27,7 +34,7 @@ HUD = {
     "gun_ready": "Ready", "gun_empty": "Not loaded", "no_shells": "No shells", "too_far": "Too far", "too_near": "Too near", "laid": "Laid on",
     "splash": "Splash", "wheel": "Wheel", "gun_fire": "Fire", "gun_load": "Load", "gun_shell": "Next shell", "gun_map": "Map and coordinates",
     "gun_high": "High arc", "gun_flat": "Flat arc", "gun_leave": "Leave", "gun_by_eye": "Aim by eye", "mark": "Mark target",
-    "gun_zoom": "Zoom", "gun_reload": "Reload", "gun_rounds": "Next rounds",
+    "gun_zoom": "Zoom", "gun_reload": "Reload", "gun_loader": "Loader", "gun_rounds": "Next rounds",
 }
 SCREEN = {
     "lay": "Lay the gun", "by_eye": "Aim by eye", "arc_high": "High arc", "arc_flat": "Flat arc", "targets": "Targets",
@@ -49,14 +56,18 @@ def gear(shells):
     """The shells as gear.json has its things."""
     out = {}
     for name, s in shells.items():
-        assert set(s) == {"name", "class", "fill", "count", "recipe"} | (set(s) & {"blast", "shrapnel", "cloud"}), name
+        assert set(s) == {"name", "class", "fill", "count", "recipe"} | (set(s) & {"blast", "shrapnel", "cloud", "pierce", "canister"}), name
         note = {
             "he": "Explodes where it lands.",
+            "ap": "Goes through three blocks of wall and all who stand behind them. Hardly explodes.",
+            "canister": "A giant shotgun shell: sweeps all before the gun, 40 blocks far.",
+            "star": "Opens over its target and hangs there on a parachute, and lights up the ground.",
+            "leaflets": "Rains paper on the enemy. Hurts only their feelings.",
             "shrapnel": "Bursts in the air and throws steel balls down and forward.",
             "smoke": "Makes a wall of smoke where it lands.",
             "gas": "Lets out gas where it lands. Mind the wind.",
         }[s["fill"]].replace(" Mind the wind.", "")
-        out[name] = {"name": s["name"], "note": f"For {CLASSES[s['class']].split(' ')[0] if s['class'] == 'small' else s['class']} guns. {note}".replace("mortar guns", "mortars").replace("heavy guns", "siege howitzers"), "tab": "ammunition", "stack": STACKS.get(s["class"], 16), "count": s["count"], "recipe": s["recipe"]}
+        out[name] = {"name": s["name"], "note": f"For {CLASSES[s['class']].split(' ')[0] if s['class'] == 'small' else s['class']} guns. {note}".replace("mortar guns", "mortars").replace("heavy guns", "siege howitzers").replace("rocket guns", "the Nebelwerfer"), "tab": "ammunition", "stack": STACKS.get(s["class"], 16), "count": s["count"], "recipe": s["recipe"]}
     return out
 
 
@@ -84,7 +95,7 @@ def rust(pieces, shells, shapes):
             rapid = f'Some(Rapid {{ belt: {p["belt"]}, every: {p["every"]}, damage: {f(p["damage"])}, range: {f(p["range"])}, spread: {f(p["spread"])}, heat: {f(round(1 / p["heat_shots"], 6))}, sight: [{f(up)}, {f(back)}] }})'
         out.append(
             f'    Piece {{ id: "{name}", class: Class::{kind(p["class"])}, low: {f(low)}, high: {f(high)}, turn: {f(p["turn"])}, '
-            f'speed: {f(p.get("speed", 10))}, reload: {p["reload"]}, height: {f(height / 10)}, muzzle: {f(muzzle / 10)}, rapid: {rapid} }},'
+            f'speed: {f(p.get("speed", 10))}, reload: {p["reload"]}, power: {f(p.get("power", 1))}, fuse: {str(p.get("fuse", False)).lower()}, salvo: {p.get("salvo", 1)}, height: {f(height / 10)}, muzzle: {f(muzzle / 10)}, rapid: {rapid} }},'
         )
     out += ["];", "", "pub static SHELLS: &[Shell] = &["]
     for name, s in shells.items():
@@ -92,6 +103,12 @@ def rust(pieces, shells, shapes):
             load = f"Load::Blast {{ damage: {f(s['blast'][0])}, radius: {f(s['blast'][1])} }}"
         elif "shrapnel" in s:
             load = f"Load::Shrapnel {{ damage: {f(s['shrapnel'][0])}, reach: {f(s['shrapnel'][1])} }}"
+        elif "pierce" in s:
+            load = f"Load::Pierce {{ damage: {f(s['pierce'][0])}, blocks: {f(s['pierce'][1])} }}"
+        elif "canister" in s:
+            load = f"Load::Canister {{ damage: {f(s['canister'][0])}, reach: {f(s['canister'][1])} }}"
+        elif s["fill"] in ("star", "leaflets"):
+            load = f"Load::{kind(s['fill'])}"
         else:
             load = f"Load::Cloud(Kind::{kind(s['cloud'])})"
         out.append(f'    Shell {{ id: "{name}", class: Class::{kind(s["class"])}, load: {load} }},')
@@ -118,7 +135,7 @@ def write(root, write_json, pieces, shells, item_model, words):
         block = {
             "template": "minecraft:iron_block",
             "properties": {"hardness": 5.0 if heavy else 3.0, "explosion_resistance": 1200.0 if heavy else 9.0, "sounds": "minecraft:iron_block", "requires_tool": False, "occludes": False},
-            "shapes": {"default": SHAPES[p["class"]]},
+            "shapes": {"default": OWN_SHAPES.get(name, SHAPES[p["class"]])},
         }
         write_json(data / f"horizon/block/{name}.json", block)
         # The block itself draws nothing: src/client/guns.rs does.

@@ -75,6 +75,7 @@ NOTES = {
     "helmet_on_a_stick": "Set it on the edge of the trench. Whoever shoots at it gives away where they are.",
     "shooting_target": "Shoot it to read the ring, the distance and the damage.",
     "ammo_crate": "Put ammunition in it. Whoever stands near with a gun is given rounds for it.",
+    "shell_crate": "Put shells in it and set it beside a gun: the gun is loaded from it.",
     "firestep": "A step to look and shoot over the trench's edge from.",
 }
 LOOT = {}

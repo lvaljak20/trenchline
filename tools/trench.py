@@ -248,6 +248,11 @@ def models():
         "corrugated_iron_slab": child("slab", **tex(bottom="corrugated_iron", top="corrugated_iron", side="corrugated_iron")),
         "corrugated_iron_slab_top": child("slab_top", **tex(bottom="corrugated_iron", top="corrugated_iron", side="corrugated_iron")),
         "ammo_crate": child("cube_bottom_top", **tex(top="ammo_crate_top", bottom="ammo_crate_side", side="ammo_crate_side")),
+        "shell_crate": thing([
+            box(0, 0, 0, 16, 1.5, 16), box(0, 1.5, 0, 16, 9, 1.5), box(0, 1.5, 14.5, 16, 9, 16), box(0, 1.5, 1.5, 1.5, 9, 14.5), box(14.5, 1.5, 1.5, 16, 9, 14.5),
+            box(1.5, 6, 7.4, 14.5, 8, 8.6),
+            *[e for x in (2.2, 6.3, 10.4) for z in (2.6, 9.8) for e in (box(x, 1.5, z, x + 3.4, 8.6, z + 3.4, "case"), box(x + 0.4, 8.6, z + 0.4, x + 3, 12, z + 3, "body"), box(x + 1, 12, z + 1, x + 2.4, 13.6, z + 2.4, "tip"))],
+        ], tex(all="ammo_crate_side", particle="ammo_crate_side", case="brass", body="army_green", tip="dark_steel")),
         "pigeon_loft": child("orientable", **tex(top="loft_top", front="loft_front", side="loft_side")),
     }
     for part in ("post", "side", "side_tall"):
@@ -290,7 +295,7 @@ def states():
     facing = lambda name: {"variants": {f"facing={d}": one(name, **({"y": y} if y else {})) for d, y in SIDES.items()}}
     slab = lambda name, whole: {"variants": {"type=bottom": one(name), "type=top": one(f"{name}_top"), "type=double": one(whole)}}
     turned = lambda name, y, lock=True: one(name, **({"y": y} if y else {}), **({"uvlock": True} if lock else {}))
-    s = {n: {"variants": {"": one(n)}} for n in ("sandbags", "trench_boards", "corrugated_iron", "ammo_crate", "barbed_wire", "flagpole")}
+    s = {n: {"variants": {"": one(n)}} for n in ("sandbags", "trench_boards", "corrugated_iron", "ammo_crate", "shell_crate", "barbed_wire", "flagpole")}
     s |= {n: facing(n) for n in ("knife_rest", "duckboards", "trench_ladder", *(f"{k}_flag" for k in FLAGS))}
     s["pigeon_loft"] = {"variants": facing("pigeon_loft")["variants"] | {f"facing={d}": one("pigeon_loft") for d in ("up", "down")}}
     s["sandbag_slab"] = slab("sandbag_slab", "sandbags")
@@ -323,6 +328,7 @@ BLOCKS = {
     "duckboards": ("Duckboards", "white_glazed_terracotta", 1.0, 3, WOOD),
     "trench_ladder": ("Trench Ladder", "ladder", 0.6, 2, WOOD),
     "ammo_crate": ("Ammo Crate", "barrel", 2.0, 4, WOOD),
+    "shell_crate": ("Shell Crate", "barrel", 2.0, 4, WOOD),
     "pigeon_loft": ("Pigeon Loft", "barrel", 2.0, 4, WOOD),
     "flagpole": ("Flagpole", "smooth_stone", 1.0, 3, WOOD),
 } | {f"{k}_flag": (f"{v} Flag", "white_glazed_terracotta", 0.6, 2, WOOD) for k, v in FLAGS.items()}
@@ -330,6 +336,7 @@ SHAPES = {
     "knife_rest": [[0, 0, 0.125, 1, 0.9375, 0.875]],
     "duckboards": [[0, 0, 0, 1, 0.125, 1]],
     "flagpole": POLE,
+    "shell_crate": [[0, 0, 0, 1, 0.8, 1]],
 } | {f"{k}_flag": POLE for k in FLAGS}
 SHOWN = {n: n for n in BLOCKS} | {n: f"{n}_inventory" for n in ("sandbag_wall", "wire_fence", "wattle_fence")}
 # These lie flat in a slot, as vanilla's ladder does.
@@ -355,6 +362,7 @@ RECIPES = {
     "duckboards": (["KKK", "Y Y"], 6),
     "trench_ladder": (["K K", "KPK", "K K"], 4),
     "ammo_crate": (["PIP", "PHP", "PPP"], 1),
+    "shell_crate": (["IKI", "PHP", "PPP"], 1),
     "pigeon_loft": (["YYY", "PGP", "PPP"], 1),
     "flagpole": (["K", "K", "K"], 3),
     "britain_flag": (["Krb", "Kwr"], 1),

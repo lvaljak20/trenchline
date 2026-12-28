@@ -158,6 +158,8 @@ A gas grenade makes a cloud that spreads, sinks into trenches and fades. A gas m
 | Tools | Binoculars, trench periscope, entrenching tool, wire cutters, whistle, parachute |
 | Melee | Trench club, trench knife, Fairbairn-Sykes knife, officer's sword, sharpened spade |
 | Blocks | Sandbags, barbed wire, duckboards, ammo crate, Weapon Station, **Attachment Bench** |
+| Gunpowder (built) | Nitre Bed, Powder Mill and Shell Press |
+| WW2 artillery (built) | 8.8 cm Flak 36, Pak 40, QF 25-pounder, M2A1 howitzer, ZiS-3, Type 92, Nebelwerfer 41 and M2 mortar; armour-piercing, canister, star and leaflet shells; Shell Crate |
 | Heavy weapons (built) | Mounted Vickers, MG 08 and Maxim; Flak 38; Bazooka, PIAT and Panzerfaust; M2 flamethrower with a Fuel Tank; artillery and mortars; Field Radar |
 
 No Nazi symbols on anything.

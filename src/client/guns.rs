@@ -5,22 +5,23 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use mod_api::{
     BlockEntityDrawContext, ClientHost, DrawContext, Identifier, KeptModel, KeyRegistration,
-    LevelRef, Registrar, RenderLevelStageEvent, WorldDepth, WorldLine,
+    LevelRef, PartOverride, PartPose, Registrar, RenderLevelStageEvent, WorldDepth, WorldLine,
 };
 
 use super::hand::bake;
-use super::keep::Shapes;
+use super::keep::placed;
 use crate::ID;
 use crate::artillery::{self, Saved};
 use crate::engine::artillery::{self as rules, Class, Flight, Load, Piece, Reach};
 use crate::engine::ballistics::V3;
-use crate::models::{Model, Part};
+use crate::models::Model;
 use crate::net::{self, Crew, WorkGun};
 use crate::pieces::SHELLS;
 
 const SPRITE: &str = "trenchline:entity/placed_materials";
 /// The models' unit is a tenth of a block, and the game takes sixteenths.
 const SCALE: f32 = 1.6;
+const UNITS: f64 = 10.0;
 /// Blocks the barrel goes back, for each block of its length.
 const RECOIL: f64 = 0.28;
 /// Where the Stokes mortar's bipod holds the barrel and how long it is, as in
@@ -30,11 +31,31 @@ const LEG: f64 = 0.96;
 /// Ticks in which a barrel gets two thirds of the way to where the server says it points.
 const EASE: f64 = 1.2;
 
-/// Each part's name and model.
-type Parts = Vec<(&'static str, KeptModel)>;
+/// A gun's model, and the names and places of its parts.
+pub struct Parts {
+    model: KeptModel,
+    parts: Vec<(&'static str, u32)>,
+}
 
-/// By the piece's id.
-pub static KEPT: Shapes<Parts> = Shapes::new();
+impl Parts {
+    /// Draws it, each part as `pose` says. None hides it.
+    fn draw(&self, draw: &mut dyn BlockEntityDrawContext, pose: impl Fn(&str) -> Option<PartPose>) {
+        let moved = self.parts.iter().map(|(name, place)| {
+            let pose = pose(name);
+            PartOverride::new(*place, pose.unwrap_or(PartPose::ZERO), pose.is_some())
+        });
+        let moved: Vec<PartOverride> = moved.collect();
+        draw.kept_model(self.model, &moved, SPRITE, 0xFFFFFF);
+    }
+}
+
+/// A part turned up by so many degrees about its origin, then moved, in blocks.
+fn tilted(up: f64, [x, y, z]: [f64; 3]) -> PartPose {
+    let [x, y, z] = [x, y, z].map(|v| (v * UNITS) as f32);
+    let mut pose = PartPose::ZERO.translated(x, y, z);
+    pose.x_rot = up.to_radians() as f32;
+    pose
+}
 
 struct Shown {
     aim: [f64; 2],
@@ -84,6 +105,8 @@ impl Path {
 struct State {
     /// Where the gun is that the player has hold of.
     on: Option<[i32; 3]>,
+    /// The player only loads it.
+    loads: bool,
     /// What was asked since the last tick.
     acts: Vec<u8>,
     turns: i32,
@@ -128,20 +151,21 @@ fn state() -> MutexGuard<'static, State> {
 }
 
 pub fn keep(host: &mut dyn ClientHost, m: &'static Model) -> Option<Parts> {
-    let keep_one = |part: &'static Part| {
-        let key = format!("{}:{}/{}", crate::ID, m.name, part.name);
-        let tree = bake(std::slice::from_ref(part));
-        let model = host
-            .keep_model(&Identifier::parse(&key).ok()?, &tree)
-            .ok()?;
-        Some((part.name.as_str(), model))
-    };
-    m.parts.iter().map(keep_one).collect()
+    let key = format!("{}:{}", crate::ID, m.name);
+    let tree = bake(&m.parts);
+    let places = m.parts.iter().map(|p| p.name.as_str());
+    let parts = places.filter_map(|name| Some((name, tree.part_index(name)?)));
+    let parts = parts.collect();
+    let model = host
+        .keep_model(&Identifier::parse(&key).ok()?, &tree)
+        .ok()?;
+    Some(Parts { model, parts })
 }
 
 pub fn on_crew(m: &Crew) {
     let mut st = state();
     st.on = m.on.then(|| m.at.into());
+    st.loads = m.loads;
     st.gun = None;
     st.acts.clear();
     st.splash = None;
@@ -213,6 +237,24 @@ pub fn tick(host: &mut dyn ClientHost) {
         state().gun = None;
         return;
     };
+    let loads = state().loads;
+    if loads && piece.rapid.is_some() {
+        // The gunner chooses the rounds.
+        let acts = {
+            let mut st = state();
+            st.gun = None;
+            st.turns = 0;
+            std::mem::take(&mut st.acts)
+        };
+        if let Some(ch) = net::channels().filter(|_| !acts.is_empty()) {
+            let what = net::GUN_LOAD;
+            let _ = ch.work_gun.send(host, &WorkGun { what, kind: 0 });
+        }
+        return;
+    }
+    if loads {
+        pressed = [false; 3];
+    }
     if piece.rapid.is_some() {
         let (by, acts) = {
             let mut st = state();
@@ -243,6 +285,10 @@ pub fn tick(host: &mut dyn ClientHost) {
             if let Some(n) = shell.and_then(|s| SHELLS.iter().position(|x| x.id == s.id)) {
                 all[n] = all[n].map(|c| c + stack.count());
             }
+        }
+        // What lies in the crates beside the gun counts too.
+        for (all, near) in all.iter_mut().zip(&saved.stock) {
+            *all = all.map(|c| c + near);
         }
         all
     });
@@ -334,6 +380,8 @@ fn reach_of(saved: &Saved, kind: usize) -> f64 {
     match shell.map(|s| s.load) {
         Some(Load::Blast { radius, .. }) => radius,
         Some(Load::Shrapnel { reach, .. }) => reach * 0.55,
+        Some(Load::Pierce { .. }) => 1.5,
+        Some(Load::Star) => 16.0,
         _ => 5.0,
     }
 }
@@ -420,7 +468,8 @@ pub fn trail(lines: &mut Vec<WorldLine>, points: &[V3], colour: u32, clock: f64,
 pub fn draw_path(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
     let Some((gun, kind)) = ({
         let st = state();
-        let gun = st.gun.clone().filter(|g| g.piece.rapid.is_none());
+        let gun = st.gun.clone().filter(|_| !st.loads);
+        let gun = gun.filter(|g| g.piece.rapid.is_none());
         gun.map(|g| (g, st.kind))
     }) else {
         return;
@@ -509,6 +558,7 @@ pub fn hud(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     if let Some(gun) = rapid() {
         return super::mounted::hud(host, draw, &gun);
     }
+    let loads = state().loads;
     let (gun, path, kind, count, splash) = {
         let st = state();
         let Some(gun) = st.gun.clone() else { return };
@@ -533,7 +583,7 @@ pub fn hud(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
         let wide = draw.text_width(line) * scale;
         draw.text_scaled(line, [cx - wide / 2.0, y], colour, true, scale);
     };
-    if let Some((to, reach)) = path.wanted {
+    if let Some((to, reach)) = path.wanted.filter(|_| !loads) {
         let [_, far] = rules::bearing(from, to);
         let colour = if path.is_on(1.6) {
             0xFF00_0000 | ON
@@ -582,10 +632,19 @@ pub fn hud(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     y -= 11.0;
     line(&format!("{shell}  ×{carried}"), y, NAME, 1.0);
     y -= 11.0;
+    let state_line = if gun.piece.salvo > 1 {
+        format!("{state_line}  {}/{}", gun.saved.rounds, gun.piece.salvo)
+    } else {
+        state_line
+    };
     line(&state_line, y, colour, 1.0);
     y -= 7.0;
     let block = host.translate(&format!("block.{ID}.{}", gun.piece.id));
-    line(&block.unwrap_or_default().to_uppercase(), y, FAINT, small);
+    let mut block = block.unwrap_or_default().to_uppercase();
+    if loads {
+        block = format!("{}  {block}", words("gun_loader").to_uppercase());
+    }
+    line(&block, y, FAINT, small);
     if let Some(at) = gun.saved.laid {
         y -= 11.0;
         let place = format!(
@@ -610,13 +669,16 @@ pub fn hud(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
         hints.insert(4, (ours(EYE_KEY, "J"), "gun_by_eye"));
     }
     // A mortar only shoots high.
-    if gun.piece.low < 40.0 {
+    if gun.piece.low < 40.0 && !loads {
         let to = if gun.saved.steep {
             "gun_flat"
         } else {
             "gun_high"
         };
         hints.insert(4, (ours(ARC_KEY, "B"), to));
+    }
+    if loads {
+        hints.retain(|(_, what)| ["gun_load", "gun_shell", "gun_leave"].contains(what));
     }
     self::hints(host, draw, [right, y - 8.0], hints);
     let full = if gun.whole > 0 {
@@ -638,22 +700,21 @@ pub fn hud(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
 
 /// A radar's cabin, and its dish that turns.
 pub fn draw_radar(draw: &mut dyn BlockEntityDrawContext) {
-    let Some(parts) = KEPT.get(crate::spotting::RADAR) else {
+    let Some(parts) = placed(crate::spotting::RADAR) else {
         return;
     };
     let turn = (draw.animation_time() * super::plot::TURNS_A_TICK) as f32;
     draw.set_shade(false);
     draw.push();
     draw.translate([0.5, RADAR_HIGH, 0.5]);
-    for (name, model) in parts {
-        draw.push();
-        if *name == "barrel" {
-            draw.rotate_about([0.0, 1.0, 0.0], -turn, [0.0; 3]);
+    draw.scale([SCALE; 3]);
+    parts.draw(draw, |name| {
+        let mut pose = PartPose::ZERO;
+        if name == "barrel" {
+            pose.y_rot = -turn.to_radians();
         }
-        draw.scale([SCALE; 3]);
-        draw.kept_model(*model, &[], SPRITE, 0xFFFFFF);
-        draw.pop();
-    }
+        Some(pose)
+    });
     draw.pop();
     draw.set_shade(true);
 }
@@ -696,7 +757,7 @@ fn glide(pos: [i32; 3], saved: &Saved, now: f64) -> ([f64; 2], f64) {
 }
 
 pub fn draw(draw: &mut dyn BlockEntityDrawContext, piece: &Piece, pos: [i32; 3], saved: &Saved) {
-    let Some(parts) = KEPT.get(piece.id) else {
+    let Some(parts) = placed(piece.id) else {
         return;
     };
     let ([yaw, up], heard) = glide(pos, saved, draw.animation_time());
@@ -707,7 +768,7 @@ pub fn draw(draw: &mut dyn BlockEntityDrawContext, piece: &Piece, pos: [i32; 3],
         rules::recoil(age) * RECOIL * piece.muzzle
     };
     // A mortar without a cradle stands on its plate, which does not give.
-    let back = if parts.iter().any(|(n, _)| *n == "cradle") {
+    let back = if parts.parts.iter().any(|(n, _)| *n == "cradle") {
         back
     } else {
         back * 0.15
@@ -728,42 +789,30 @@ pub fn draw(draw: &mut dyn BlockEntityDrawContext, piece: &Piece, pos: [i32; 3],
     draw.translate([0.5, piece.height as f32, 0.5]);
     // The models point north, which is a yaw of 180.
     draw.rotate_about([0.0, 1.0, 0.0], (180.0 - yaw) as f32, [0.0; 3]);
-    for (name, model) in parts {
-        if *name == "flash" && !flashes {
-            continue;
+    draw.scale([SCALE; 3]);
+    let (sin, cos) = up.to_radians().sin_cos();
+    parts.draw(draw, |name| match name {
+        "flash" if !flashes => None,
+        // Back is along the barrel.
+        "barrel" | "flash" => Some(tilted(up, [0.0, -sin * back, cos * back])),
+        "cradle" => Some(tilted(up, [0.0; 3])),
+        "bipod" => {
+            let (at, lean) = bipod(piece, up);
+            Some(tilted(lean, at))
         }
-        draw.push();
-        match *name {
-            "barrel" | "flash" => {
-                draw.rotate_about([1.0, 0.0, 0.0], up as f32, [0.0; 3]);
-                draw.translate([0.0, 0.0, back as f32]);
-            }
-            "cradle" => draw.rotate_about([1.0, 0.0, 0.0], up as f32, [0.0; 3]),
-            "bipod" => {
-                let (at, lean) = bipod(piece, up);
-                draw.translate(at);
-                draw.rotate_about([1.0, 0.0, 0.0], lean, [0.0; 3]);
-            }
-            _ => {}
-        }
-        draw.scale([SCALE; 3]);
-        draw.kept_model(*model, &[], SPRITE, 0xFFFFFF);
-        draw.pop();
-    }
+        _ => Some(PartPose::ZERO),
+    });
     draw.pop();
     draw.set_shade(true);
 }
 
 /// Where a mortar's bipod hangs from the barrel, and the degrees it leans forward to stand on the
 /// ground.
-fn bipod(piece: &Piece, up: f64) -> ([f32; 3], f32) {
+fn bipod(piece: &Piece, up: f64) -> ([f64; 3], f64) {
     let (sin, cos) = up.to_radians().sin_cos();
     let high = COLLAR * sin + piece.height;
     let lean = (high / LEG).clamp(-1.0, 1.0).acos().to_degrees();
-    (
-        [0.0, (COLLAR * sin) as f32, (-COLLAR * cos) as f32],
-        lean as f32,
-    )
+    ([0.0, COLLAR * sin, -COLLAR * cos], lean)
 }
 
 #[cfg(test)]
@@ -797,7 +846,7 @@ mod tests {
         let p = PIECES.iter().find(|p| p.id == "stokes_mortar").unwrap();
         for up in [p.low, 60.0, p.high] {
             let (at, lean) = bipod(p, up);
-            let foot = f64::from(at[1]) - LEG * f64::from(lean).to_radians().cos();
+            let foot = at[1] - LEG * lean.to_radians().cos();
             assert!((foot + p.height).abs() < 0.02, "{up} {foot}");
         }
     }

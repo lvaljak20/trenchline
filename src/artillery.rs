@@ -12,9 +12,10 @@ use mod_api::{
     BlockEntityPart, BlockEntityRenderBoundingBoxEvent, BlockEntitySubmitEvent,
     BlockEntityUpdateTagEvent, BlockEntityViewDistanceEvent, BlockKey, BlockPart,
     ChunkRequestTicket, ClientHost, ClipBlock, ClipFluid, Compound, EntityRef, Host,
-    InteractionResult, LevelRandomHost, LevelRef, LivingRef, ParticleKey, ParticleOptions,
-    PlayerRef, PreRemoveSideEffectsEvent, Registrar, ServerHost, SetPlacedByEvent, SoundSource,
-    Tag, Text, TicketController, UseItemOnEvent, UseWithoutItemEvent,
+    HostTransaction, InteractionResult, ItemPlace, ItemResource, LevelRandomHost, LevelRef,
+    LivingRef, ParticleKey, ParticleOptions, PlayerRef, PreRemoveSideEffectsEvent, Registrar,
+    ServerHost, SetPlacedByEvent, SoundSource, Tag, Text, TicketController, UseItemOnEvent,
+    UseWithoutItemEvent,
 };
 
 use crate::engine::artillery::{self as rules, Class, Load, Piece, Shell};
@@ -42,6 +43,22 @@ const FARTHEST: i32 = 1000;
 const SURVEY: i64 = 20;
 /// The most shells in the air.
 const MOST: usize = 64;
+/// Ticks from one rocket to the next, and the degrees that each strays at most.
+const NEXT_ROCKET: i64 = 8;
+const STRAYS: f64 = 1.6;
+/// A shell crate feeds a gun from so many blocks beside it, and holds so many stacks.
+const CRATE_NEAR: i32 = 2;
+const CRATE_SLOTS: usize = 27;
+/// Ticks between two looks into the crates.
+const COUNTS: i64 = 10;
+/// A shell with a fuse bursts so near to what flies, in blocks.
+const FUSE: f64 = 2.5;
+/// What is left of a shell's speed behind a wall, and of its force when it stops.
+const SLOWED: f64 = 0.6;
+const STOPPED: [f64; 2] = [14.0, 2.5];
+/// How far leaflets are read, and how many there are to read.
+const READ: f64 = 24.0;
+const LEAFLETS: u128 = 4;
 
 /// What a piece's block entity holds.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -61,6 +78,8 @@ pub struct Saved {
     pub rounds: u32,
     pub heat: f64,
     pub hot: bool,
+    /// The shells of each kind in the crates beside it, in the order of `SHELLS`.
+    pub stock: Vec<u32>,
 }
 
 impl Saved {
@@ -96,6 +115,10 @@ impl Saved {
             },
             heat: float("heat").clamp(0.0, 1.0),
             hot: on("hot"),
+            stock: match c.get(&"stock".into()) {
+                Some(Tag::IntArray(all)) => all.iter().map(|n| (*n).max(0) as u32).collect(),
+                _ => Vec::new(),
+            },
             shell,
             ready: long("ready"),
             fired: long("fired"),
@@ -114,6 +137,10 @@ impl Saved {
             ("rounds".into(), Tag::Int(self.rounds as i32)),
             ("heat".into(), Tag::Float((self.heat as f32).to_bits())),
             ("hot".into(), Tag::Byte(self.hot.into())),
+            (
+                "stock".into(),
+                Tag::IntArray(self.stock.iter().map(|n| *n as i32).collect()),
+            ),
             ("yaw".into(), Tag::Float((self.aim[0] as f32).to_bits())),
             ("up".into(), Tag::Float((self.aim[1] as f32).to_bits())),
             ("shell".into(), Tag::String(self.shell.as_str().into())),
@@ -148,15 +175,32 @@ struct Flying {
     /// What is seen of it, when it is slow enough.
     entity: Option<EntityRef>,
     whistled: bool,
+    /// The gun's force and whether its shells burst beside what flies.
+    power: f64,
+    fuse: bool,
+    /// The blocks that it can still go through, and who it went through.
+    pierces: f64,
+    through: Vec<EntityRef>,
     /// The land on its way that was not loaded, and the ticks it waited for it.
     held: Vec<ChunkRequestTicket>,
     waited: i64,
+}
+
+/// Rockets that leave their launcher one after another.
+struct Salvo {
+    level: LevelRef,
+    pos: [i32; 3],
+    gunner: u128,
+    next: i64,
 }
 
 #[derive(Default)]
 struct State {
     now: i64,
     gunners: HashMap<u128, Gunner>,
+    /// Who loads for a gunner, and which gun.
+    loaders: HashMap<u128, (LevelRef, [i32; 3])>,
+    salvos: Vec<Salvo>,
     flying: Vec<Flying>,
 }
 
@@ -175,6 +219,8 @@ struct Keys {
     puff: ParticleKey,
     smoke: ParticleKey,
     burst: ParticleKey,
+    paper: ParticleKey,
+    shell_crate: BlockKey,
     land: TicketController,
 }
 
@@ -277,12 +323,13 @@ impl BlockPart for Gun {
         let shell = shell_of(stack).filter(|_| self.0.rapid.is_none())?;
         let player = host.player(click.player)?;
         let level = player.level(host)?;
-        if !insert(host, player, level, click.pos, shell) {
+        let taken = insert(host, player, level, click.pos, shell, stack.count());
+        if taken == 0 {
             return Some(InteractionResult::Fail);
         }
         if player.is_creative(host) != Some(true) {
             let living = LivingRef::new(player.entity());
-            let _ = living.set_hand_item(host, click.hand, stack.clone().shrink(1));
+            let _ = living.set_hand_item(host, click.hand, stack.clone().shrink(taken));
         }
         Some(InteractionResult::Success)
     }
@@ -362,9 +409,10 @@ fn tell(host: &mut dyn ServerHost, player: PlayerRef, line: Text) {
     let _ = player.action_bar(host, line);
 }
 
-fn send(host: &mut dyn ServerHost, player: PlayerRef, on: bool, pos: [i32; 3]) {
+fn send(host: &mut dyn ServerHost, player: PlayerRef, on: bool, pos: [i32; 3], loads: bool) {
     if let Some(ch) = net::channels() {
-        let _ = ch.crew.send(host, player, &Crew { on, at: pos.into() });
+        let at = pos.into();
+        let _ = ch.crew.send(host, player, &Crew { on, at, loads });
     }
 }
 
@@ -381,6 +429,7 @@ fn man(host: &mut dyn ServerHost, player: PlayerRef, pos: [i32; 3]) {
         let mut others = st.gunners.iter().filter(|(id, _)| **id != player.uuid());
         let taken = others.any(|(_, g)| g.pos == pos && g.level == level);
         if !taken {
+            st.loaders.remove(&player.uuid());
             let gunner = Gunner {
                 level,
                 pos,
@@ -393,9 +442,97 @@ fn man(host: &mut dyn ServerHost, player: PlayerRef, pos: [i32; 3]) {
         taken
     };
     if taken {
+        return assist(host, player, level, pos);
+    }
+    send(host, player, true, pos, false);
+}
+
+/// Who comes second loads for the gunner.
+fn assist(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32; 3]) {
+    let taken = {
+        let mut st = state();
+        let mut others = st.loaders.iter().filter(|(id, _)| **id != player.uuid());
+        let taken = others.any(|(_, at)| *at == (level, pos));
+        if !taken {
+            st.loaders.insert(player.uuid(), (level, pos));
+        }
+        taken
+    };
+    if taken {
         return tell(host, player, message("gun_taken", Vec::new()));
     }
-    send(host, player, true, pos);
+    send(host, player, true, pos, true);
+    tell(host, player, message("gun_loads", Vec::new()));
+}
+
+/// Loaders go when they walk away, and take over when the gunner does.
+fn tick_loaders(host: &mut dyn ServerHost) {
+    let all: Vec<_> = {
+        let st = state();
+        st.loaders.iter().map(|(id, at)| (*id, *at)).collect()
+    };
+    for (id, (level, pos)) in all {
+        let Some(player) = host.player(id) else {
+            state().loaders.remove(&id);
+            continue;
+        };
+        if !stays(host, player, level, pos) || standing(host, level, pos).is_none() {
+            state().loaders.remove(&id);
+            send(host, player, false, pos, true);
+        } else if !helped(player, level, pos) {
+            man(host, player, pos);
+        }
+    }
+}
+
+/// The shell crates beside a gun.
+fn crates(host: &dyn ServerHost, level: LevelRef, [x, y, z]: [i32; 3]) -> Vec<[i32; 3]> {
+    let Some(k) = KEYS.get() else {
+        return Vec::new();
+    };
+    let near = -CRATE_NEAR..=CRATE_NEAR;
+    let flat = near
+        .clone()
+        .flat_map(|dx| near.clone().map(move |dz| (dx, dz)));
+    flat.flat_map(|(dx, dz)| (-1..=1).map(move |dy| [x + dx, y + dy, z + dz]))
+        .filter(|at| level.block(host, *at) == Some(k.shell_crate))
+        .collect()
+}
+
+/// Every stack of shells of this class in the crates beside a gun.
+fn stored(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    pos: [i32; 3],
+    class: Class,
+) -> Vec<(ItemPlace, ItemStack, &'static Shell)> {
+    let slots = crates(host, level, pos).into_iter().flat_map(|pos| {
+        (0..CRATE_SLOTS).map(move |slot| ItemPlace::BlockEntity {
+            level,
+            pos,
+            side: None,
+            slot,
+        })
+    });
+    slots
+        .filter_map(|place| {
+            let stack = place.stack(host)?;
+            let shell = shell_of(&stack).filter(|s| s.class == class)?;
+            Some((place, stack, shell))
+        })
+        .collect()
+}
+
+/// How many shells of each kind lie ready beside a gun. Empty for none at all.
+fn stock(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3], class: Class) -> Vec<u32> {
+    let mut out = Vec::new();
+    for (_, stack, shell) in stored(host, level, pos, class) {
+        out.resize(SHELLS.len(), 0);
+        if let Some(n) = SHELLS.iter().position(|s| s.id == shell.id) {
+            out[n] += stack.count();
+        }
+    }
+    out
 }
 
 /// Where the gun is that a player has hold of.
@@ -609,7 +746,7 @@ fn tick_gunners(host: &mut dyn ServerHost, now: i64) {
         let gun = standing(host, level, pos).filter(|_| stays(host, player, level, pos));
         let Some((piece, mut saved)) = gun else {
             let_go(host, id, level, pos);
-            send(host, player, false, pos);
+            send(host, player, false, pos, false);
             continue;
         };
         let e = player.entity();
@@ -630,6 +767,9 @@ fn tick_gunners(host: &mut dyn ServerHost, now: i64) {
                 save(host, level, pos, &saved);
             }
             continue;
+        }
+        if now % COUNTS == 0 {
+            saved.stock = stock(host, level, pos, piece.class);
         }
         let target = match saved.laid {
             Some(at) => {
@@ -657,40 +797,66 @@ fn helped(player: PlayerRef, level: LevelRef, pos: [i32; 3]) -> bool {
     others.any(|(_, g)| g.pos == pos && g.level == level)
 }
 
-/// Puts a shell in. Says why when it does not go in.
+/// Puts a shell in, or as many of `have` rockets as there is room for. Returns how many went in, and
+/// says why when none did.
 fn insert(
     host: &mut dyn ServerHost,
     player: PlayerRef,
     level: LevelRef,
     pos: [i32; 3],
     shell: &'static Shell,
-) -> bool {
+    have: u32,
+) -> u32 {
     let Some((piece, mut saved)) = standing(host, level, pos) else {
-        return false;
+        return 0;
     };
     if shell.class != piece.class || piece.rapid.is_some() {
         let line = message("gun_wrong", vec![class_name(piece.class)]);
         tell(host, player, line);
-        return false;
+        return 0;
     }
-    if saved.load().is_some() {
+    let nest = piece.salvo > 1;
+    let room = match saved.load() {
+        None => piece.salvo,
+        Some(old) if nest && old.id == shell.id && !flies(level, pos) => {
+            piece.salvo.saturating_sub(saved.rounds)
+        }
+        Some(_) => 0,
+    };
+    let n = room.min(have);
+    if n == 0 {
         tell(host, player, message("gun_full", Vec::new()));
-        return false;
+        return 0;
     }
     let helped = helped(player, level, pos);
     let now = level.game_time(host).unwrap_or(0);
     saved.shell = shell.id.to_owned();
-    saved.ready = now + rules::reload(piece, helped);
+    // A few rockets are loaded sooner than a whole nest.
+    let long = rules::reload(piece, helped) * i64::from(n) / i64::from(piece.salvo);
+    saved.ready = saved.ready.max(now) + long.max(1);
+    if nest {
+        saved.rounds += n;
+    }
     if !save(host, level, pos, &saved) {
-        return false;
+        return 0;
     }
     let load = format!("{ID}:artillery.load");
     sound(host, level, &load, middle(pos), 1.0, 1.0);
-    true
+    n
 }
 
 /// What the gunner does with the gun.
 pub fn work(host: &mut dyn ServerHost, player: PlayerRef, m: &WorkGun) {
+    let loads = state().loaders.get(&player.uuid()).copied();
+    if let Some((level, pos)) = loads.filter(|(l, p)| stays(host, player, *l, *p)) {
+        let rapid = standing(host, level, pos).is_some_and(|(p, _)| p.rapid.is_some());
+        if rapid {
+            mounted::load(host, player, level, pos, m.kind, true);
+        } else {
+            load(host, player, level, pos, m.kind);
+        }
+        return;
+    }
     let Some((level, pos)) = manned(player).filter(|(l, p)| stays(host, player, *l, *p)) else {
         return;
     };
@@ -732,7 +898,7 @@ fn load(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32
     if player.is_creative(host) == Some(true) {
         let first = SHELLS.iter().find(|s| s.class == piece.class);
         if let Some(shell) = wanted.or(first) {
-            insert(host, player, level, pos, shell);
+            insert(host, player, level, pos, shell, piece.salvo);
         }
         return;
     }
@@ -741,12 +907,30 @@ fn load(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32
     let found = slots
         .into_iter()
         .find_map(|(slot, s)| Some((slot, shell_of(&s).filter(|x| x.class == piece.class)?, s)));
-    let Some((slot, shell, stack)) = found else {
+    let is = |s: &'static Shell| wanted.is_some_and(|w| w.id == s.id);
+    let mut near = stored(host, level, pos, piece.class);
+    near.sort_by_key(|(_, _, s)| !is(s));
+    // What is carried goes first, unless only the crate has the kind that is wanted.
+    let crate_first = near.first().is_some_and(|(_, _, s)| is(s))
+        && !found.as_ref().is_some_and(|(_, s, _)| is(s));
+    if let Some((slot, shell, stack)) = found.filter(|_| !crate_first) {
+        let n = insert(host, player, level, pos, shell, stack.count());
+        if n > 0 {
+            put(host, player, slot, stack.shrink(n));
+        }
+        return;
+    }
+    let Some((place, stack, shell)) = near.into_iter().next() else {
         let line = message("gun_none", vec![class_name(piece.class)]);
         return tell(host, player, line);
     };
-    if insert(host, player, level, pos, shell) {
-        put(host, player, slot, stack.shrink(1));
+    let n = insert(host, player, level, pos, shell, stack.count());
+    if n > 0 {
+        let kind = ItemResource::of(&stack);
+        let taken = host.transaction(|host, tx| Ok::<u32, ()>(place.extract(host, tx, &kind, n)));
+        if taken != Ok(n) {
+            eprintln!("trenchline: a shell crate gave {taken:?} of {n}");
+        }
     }
 }
 
@@ -766,12 +950,87 @@ fn fire(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32
     let Some(shell) = saved.load().filter(|_| ready) else {
         return sound(host, level, &format!("{ID}:gun.dry_fire"), from, 0.8, 0.7);
     };
+    if piece.salvo > 1 {
+        let mut st = state();
+        let next = st.now;
+        if !st.salvos.iter().any(|s| s.level == level && s.pos == pos) {
+            st.salvos.push(Salvo {
+                level,
+                pos,
+                gunner: player.uuid(),
+                next,
+            });
+        }
+        return;
+    }
     saved.shell.clear();
     saved.fired = now;
     if !save(host, level, pos, &saved) {
         return;
     }
     let dir = rules::way(saved.aim);
+    launch(host, level, player.uuid(), piece, from, dir, shell);
+}
+
+/// Whether the rockets there are on their way out.
+fn flies(level: LevelRef, pos: [i32; 3]) -> bool {
+    let st = state();
+    st.salvos.iter().any(|s| s.level == level && s.pos == pos)
+}
+
+/// The next rocket of each salvo, when it is time.
+fn tick_salvos(host: &mut dyn ServerHost, now: i64) {
+    let salvos = std::mem::take(&mut state().salvos);
+    let mut still = Vec::new();
+    for mut s in salvos {
+        if now < s.next {
+            still.push(s);
+            continue;
+        }
+        let gun = standing(host, s.level, s.pos).filter(|(_, g)| g.rounds > 0);
+        let Some((piece, mut saved)) = gun else {
+            continue;
+        };
+        let Some(shell) = saved.load() else { continue };
+        saved.rounds -= 1;
+        saved.fired = s.level.game_time(host).unwrap_or(0);
+        let more = saved.rounds > 0;
+        if !more {
+            saved.shell.clear();
+        }
+        if !save(host, s.level, s.pos, &saved) {
+            continue;
+        }
+        let [yaw, up] = saved.aim;
+        let (u, v) = (thrown::random(), thrown::random());
+        let dir = ballistics::scatter(yaw, -up, STRAYS, u, v);
+        launch(
+            host,
+            s.level,
+            s.gunner,
+            piece,
+            pivot(s.pos, piece),
+            dir,
+            shell,
+        );
+        if more {
+            s.next = now + NEXT_ROCKET;
+            still.push(s);
+        }
+    }
+    state().salvos.append(&mut still);
+}
+
+/// A shell leaves the muzzle.
+fn launch(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    gunner: u128,
+    piece: &'static Piece,
+    from: V3,
+    dir: V3,
+    shell: &'static Shell,
+) {
     let muzzle = ballistics::along(from, dir, piece.muzzle);
     blaze(host, level, piece, muzzle, dir);
 
@@ -779,12 +1038,19 @@ fn fire(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32
     let mut flying = Flying {
         level,
         shell,
-        gunner: player.uuid(),
+        gunner,
         at: muzzle,
         motion: dir.map(|v| v * piece.speed),
         born,
         entity: None,
         whistled: false,
+        power: piece.power,
+        fuse: piece.fuse,
+        pierces: match shell.load {
+            Load::Pierce { blocks, .. } => blocks,
+            _ => 0.0,
+        },
+        through: Vec::new(),
         held: Vec::new(),
         waited: 0,
     };
@@ -793,6 +1059,9 @@ fn fire(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32
     let clip = level.clip(host, clear, muzzle, ClipBlock::Collider, ClipFluid::None);
     if let Some(hit) = clip.filter(|c| !c.miss) {
         return burst(host, &flying, hit.location, dir);
+    }
+    if let Load::Canister { damage, reach } = shell.load {
+        return sweep(host, &flying, damage * piece.power, reach, dir);
     }
     if piece.speed <= SEEN {
         let stack = items::path(shell.id).map(ItemStack::of);
@@ -839,10 +1108,25 @@ fn blaze(host: &mut dyn ServerHost, level: LevelRef, piece: &Piece, muzzle: V3, 
         Class::Field => (3, 10.0),
         Class::Mortar => (2, 6.0),
         Class::Heavy => (7, 16.0),
+        Class::Rocket => (2, 9.0),
         Class::Belt | Class::Flak => (1, 6.0),
     };
-    let name = format!("{ID}:artillery.fire_{}", piece.class.name());
-    sound(host, level, &name, muzzle, volume, 1.0);
+    if piece.class == Class::Rocket {
+        // Its howl gave it its nickname.
+        let launch = "minecraft:entity.firework_rocket.large_blast_far";
+        sound(host, level, launch, muzzle, volume, 0.6);
+        sound(
+            host,
+            level,
+            "minecraft:entity.ghast.scream",
+            muzzle,
+            volume,
+            0.55,
+        );
+    } else {
+        let name = format!("{ID}:artillery.fire_{}", piece.class.name());
+        sound(host, level, &name, muzzle, volume, 1.0);
+    }
     let Some(k) = KEYS.get() else { return };
     let wide = 0.08 + 0.05 * f64::from(much);
     for i in 0..4 {
@@ -880,34 +1164,73 @@ fn tick_shells(host: &mut dyn ServerHost, now: i64) {
             still.push(f);
             continue;
         }
-        let clip = |from: V3, to: V3| {
-            let c = f
-                .level
-                .clip(host, from, to, ClipBlock::Collider, ClipFluid::None);
+        let level = f.level;
+        let clip = |host: &dyn ServerHost, from: V3, to: V3| {
+            let c = level.clip(host, from, to, ClipBlock::Collider, ClipFluid::None);
             c.filter(|c| !c.miss).map(|c| c.location)
         };
-        let mut end = clip(f.at, to);
+        let mut end = clip(&*host, f.at, to);
         let gunner = host.player(f.gunner).map(|p| p.entity());
         let spare = gunner.filter(|_| now - f.born < CLEAR);
         let near = f
             .level
             .ray_trace_entities(host, f.at, end.unwrap_or(to), 0.3, spare);
-        let body = near.unwrap_or_default().into_iter().find(|h| {
-            Some(h.entity) != f.entity && LivingRef::new(h.entity).health(host).is_some()
+        let bodies = near.unwrap_or_default().into_iter().filter(|h| {
+            Some(h.entity) != f.entity
+                && !f.through.contains(&h.entity)
+                && LivingRef::new(h.entity).health(host).is_some()
         });
-        if body.is_some() {
-            end = body.map(|h| h.location);
-        }
+        let bodies: Vec<_> = bodies.collect();
         let speed = f.motion.iter().map(|v| v * v).sum::<f64>().sqrt();
         let dir = f.motion.map(|v| v / speed.max(1e-9));
-        // Shrapnel's fuse is cut to burst above what it was fired at.
-        if let (None, Load::Shrapnel { .. }) = (end, f.shell.load)
+        if let Load::Pierce { damage, .. } = f.shell.load {
+            for hit in bodies {
+                f.through.push(hit.entity);
+                let amount = damage * f.power;
+                thrown::harm(host, hit.entity, thrown::BLAST_DAMAGE, amount, f.gunner);
+            }
+            if let Some(at) = end
+                && let Some(thick) = wall(host, f.level, at, dir, f.pierces)
+            {
+                f.pierces -= thick;
+                f.at = ballistics::along(at, dir, thick + 0.1);
+                f.motion = f.motion.map(|v| v * SLOWED);
+                smoke(host, f.level, at, 4);
+                smoke(host, f.level, f.at, 4);
+                sound(host, f.level, "minecraft:item.shield.break", at, 3.0, 0.6);
+                still.push(f);
+                continue;
+            }
+        } else if let Some(hit) = bodies.first() {
+            end = Some(hit.location);
+        }
+        // Beside what flies it bursts too.
+        if let (true, Load::Blast { .. }) = (f.fuse, f.shell.load)
+            && now - f.born > 2
+        {
+            let near = f
+                .level
+                .ray_trace_entities(host, f.at, end.unwrap_or(to), FUSE, gunner);
+            let flyer = near.unwrap_or_default().into_iter().find(|h| {
+                Some(h.entity) != f.entity
+                    && LivingRef::new(h.entity)
+                        .health(host)
+                        .is_some_and(|h| h > 0.0)
+                    && h.entity.on_ground(host) == Some(false)
+                    && h.entity.is_in_water(host) != Some(true)
+            });
+            if let Some(hit) = flyer {
+                end = Some(hit.location);
+            }
+        }
+        // The fuse of some is cut to burst above what they were fired at.
+        if let (None, Some(before)) = (end, rules::bursts_before(f.shell.load))
             && now - f.born > 3
         {
-            let ahead = ballistics::along(f.at, dir, speed + rules::BURSTS_BEFORE);
-            if let Some(ground) = clip(f.at, ahead) {
+            let ahead = ballistics::along(f.at, dir, speed + before);
+            if let Some(ground) = clip(&*host, f.at, ahead) {
                 let far = (0..3).map(|i| (ground[i] - f.at[i]).powi(2)).sum::<f64>();
-                let before = (far.sqrt() - rules::BURSTS_BEFORE).max(0.0);
+                let before = (far.sqrt() - before).max(0.0);
                 end = Some(ballistics::along(f.at, dir, before));
             }
         }
@@ -918,7 +1241,8 @@ fn tick_shells(host: &mut dyn ServerHost, now: i64) {
             continue;
         }
         if let Some(k) = KEYS.get() {
-            let smoke = ParticleOptions::simple(k.smoke);
+            let rocket = f.shell.class == Class::Rocket;
+            let smoke = ParticleOptions::simple(if rocket { k.flame } else { k.smoke });
             for part in [0.25, 0.75] {
                 let at = ballistics::along(f.at, dir, speed * part);
                 f.level
@@ -965,16 +1289,108 @@ pub fn rain(
         born,
         entity: None,
         whistled: true,
+        power: 1.0,
+        fuse: false,
+        pierces: 0.0,
+        through: Vec::new(),
         held: Vec::new(),
         waited: 0,
     });
 }
 
+/// How thick a wall is, from where a shell meets it, or None if that is over `most`.
+fn wall(host: &dyn ServerHost, level: LevelRef, at: V3, dir: V3, most: f64) -> Option<f64> {
+    const STEP: f64 = 0.25;
+    let steps = (most / STEP) as u32;
+    (1..=steps).map(|n| f64::from(n) * STEP).find(|far| {
+        let from = ballistics::along(at, dir, *far);
+        let to = ballistics::along(from, dir, 0.1);
+        let clip = level.clip(host, from, to, ClipBlock::Collider, ClipFluid::None);
+        clip.is_some_and(|c| c.miss)
+    })
+}
+
+/// Canister: balls out of the muzzle, as from a giant shotgun.
+fn sweep(host: &mut dyn ServerHost, f: &Flying, damage: f64, reach: f64, dir: V3) {
+    let (low, high) = (f.at.map(|v| v - reach), f.at.map(|v| v + reach));
+    let near = f.level.entities_in(host, low, high);
+    for entity in near.unwrap_or_default() {
+        let alive = LivingRef::new(entity).health(host).is_some_and(|h| h > 0.0);
+        let Some(eye) = entity.eye_position(host).filter(|_| alive) else {
+            continue;
+        };
+        let amount = rules::canister(damage, reach, f.at, dir, eye);
+        if amount < 0.5 {
+            continue;
+        }
+        let clip = f
+            .level
+            .clip(host, f.at, eye, ClipBlock::Collider, ClipFluid::None);
+        if clip.is_some_and(|c| c.miss) {
+            thrown::harm(host, entity, thrown::BLAST_DAMAGE, amount, f.gunner);
+        }
+    }
+    let Some(k) = KEYS.get() else { return };
+    let ball = ParticleOptions::simple(k.smoke);
+    for n in 1..=12 {
+        let far = f64::from(n) * 2.2;
+        let at = ballistics::along(f.at, dir, far);
+        f.level
+            .send_particles(host, &ball, None, at, [0.05 + far * 0.07; 3], 0.0, 6);
+    }
+}
+
+/// Paper from the sky, and what is on it.
+fn leaflets(host: &mut dyn ServerHost, f: &Flying, at: V3) {
+    let name = "minecraft:entity.firework_rocket.blast";
+    sound(host, f.level, name, at, 5.0, 0.8);
+    if let Some(k) = KEYS.get() {
+        let paper = ParticleOptions::item(k.paper, vec!["minecraft:item/paper".into()]);
+        f.level
+            .send_particles_forced(host, &paper, None, at, [5.0, 1.0, 5.0], 0.02, 160);
+    }
+    for player in f.level.online_players(host).unwrap_or_default() {
+        let near = player.entity().position(host).is_some_and(|p| {
+            let far = (0..3).map(|i| (p[i] - at[i]).powi(2)).sum::<f64>();
+            far <= READ * READ
+        });
+        if near {
+            let n = (player.uuid() ^ f.born as u128) % LEAFLETS;
+            tell(host, player, message(&format!("leaflet_{n}"), Vec::new()));
+        }
+    }
+}
+
+/// A light under a parachute, high over where the shell burst.
+fn star(host: &mut dyn ServerHost, f: &Flying, at: V3) {
+    let up = [at[0], at[1] + rules::STAR_ABOVE, at[2]];
+    let roof = f
+        .level
+        .clip(host, at, up, ClipBlock::Collider, ClipFluid::None);
+    let up = match roof.filter(|c| !c.miss) {
+        Some(c) => [at[0], c.location[1] - 0.5, at[2]],
+        None => up,
+    };
+    let flares = items::catalog().map(|c| &c.gear.flares);
+    let Some(flare) = flares.and_then(|all| all.iter().find(|f| f.lights_ground)) else {
+        return;
+    };
+    let stack = ItemStack::of(flare.item);
+    thrown::send_up(host, f.level, &stack, flare, up, [0.0, 0.05, 0.0]);
+}
+
 fn burst(host: &mut dyn ServerHost, f: &Flying, at: V3, dir: V3) {
     match f.shell.load {
         Load::Blast { damage, radius } => {
+            let wide = radius * f.power.sqrt();
+            thrown::blast(host, f.level, at, damage * f.power, wide, f.gunner);
+        }
+        Load::Pierce { .. } | Load::Canister { .. } => {
+            let [damage, radius] = STOPPED;
             thrown::blast(host, f.level, at, damage, radius, f.gunner);
         }
+        Load::Star => star(host, f, at),
+        Load::Leaflets => leaflets(host, f, at),
         Load::Cloud(kind) => thrown::let_out(host, f.level, kind, at, f.gunner),
         Load::Shrapnel { damage, reach } => {
             sound(
@@ -1027,12 +1443,16 @@ pub fn tick(host: &mut dyn ServerHost) {
         st.now
     };
     tick_gunners(host, now);
+    tick_loaders(host);
+    tick_salvos(host, now);
     tick_shells(host, now);
 }
 
 pub fn stop() {
     let mut st = state();
     st.gunners.clear();
+    st.loaders.clear();
+    st.salvos.clear();
     st.flying.clear();
 }
 
@@ -1058,6 +1478,8 @@ pub fn register(r: &mut dyn Registrar) {
         puff: r.particle_key("minecraft:campfire_cosy_smoke"),
         smoke: r.particle_key("minecraft:smoke"),
         burst: r.particle_key("minecraft:explosion"),
+        paper: r.particle_key("minecraft:item"),
+        shell_crate: r.block_key(&format!("{ID}:shell_crate")),
         land: r.register_ticket_controller("shells", false),
     });
 }
@@ -1099,6 +1521,7 @@ mod tests {
             rounds: 120,
             heat: 0.5,
             hot: true,
+            stock: vec![0, 3, 16],
         };
         assert_eq!(Saved::read(&saved.write()), saved);
         assert!(saved.load().is_some());

@@ -71,8 +71,9 @@ Each one ends with something playable.
 17. **Heavy weapons (built, tested by script in the game, not yet by a player).** Vickers, MG 08 and Maxim on their mounts, the Flak 38, the Bazooka, PIAT and Panzerfaust, and a flamethrower with a tank on the back. Artillery now shows where its shells land, and is aimed by map, coordinates, radar or marked targets.
 18. **The rest of the guns (built, tested by script in the game, not yet by a player).** 58 more, among them 20 rare guns, four anti-tank rifles and two silent guns, and seven odd but real attachments.
 19. **Extras (built, partly tested).** Suppression, helmet on a stick, mud, wind, and saving a wounded friend. Saving needs a test with two players.
-20. **Vehicles,** as a separate mod that works together with Trenchline. Not started.
-21. **Submission to the Horizon registry.**
+20. **Gunpowder and more artillery (built, tested by script in the game, not yet by a player).** Nitre Bed, Powder Mill and Shell Press, new models for the two benches, eight WW2 guns, four new shells, a second player as loader, and a shell crate. Maybe later: Bofors, Paris Gun, Katyusha and a barrage.
+21. **Vehicles,** as a separate mod that works together with Trenchline. Not started.
+22. **Submission to the Horizon registry.**
 
 ### Ideas, not decided
 

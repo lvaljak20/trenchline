@@ -209,11 +209,13 @@ pub struct Known {
     pub marks: Vec<Mark>,
 }
 
-/// This player took hold of a gun that stands on the ground, or let go of it.
+/// This player took hold of a gun that stands on the ground, or loads it, or let go of it.
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct Crew {
     pub on: bool,
     pub at: BlockAt,
+    /// They load for the one who aims.
+    pub loads: bool,
 }
 
 /// This player's shot hit something living.
@@ -338,7 +340,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("13");
+    let mut v = payloads.registrar("14");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
