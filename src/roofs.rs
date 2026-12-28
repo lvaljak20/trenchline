@@ -100,7 +100,9 @@ mod tests {
     use super::*;
 
     /// Parts of the names of what rain falls past: thin, small or full of holes.
-    const OPEN: [&str; 17] = [
+    const OPEN: [&str; 19] = [
+        "rubble",
+        "splintered_trunk",
         "flag",
         "barbed_wire",
         "concertina_wire",

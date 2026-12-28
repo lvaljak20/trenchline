@@ -28,8 +28,10 @@ mod pigeon;
 mod powder;
 mod radio;
 mod recipes;
+mod repair;
 mod rockets;
 mod roofs;
+mod ruins;
 mod server;
 mod skis;
 mod spotting;
@@ -83,6 +85,8 @@ impl Hooks for Mod {
         base::register(r);
         nets::register(r);
         roofs::register(r);
+        ruins::register(r);
+        repair::register(r);
         radio::register(r);
         bench::register(r);
         powder::register(r);
@@ -97,6 +101,8 @@ impl Hooks for Mod {
             server::tick(host);
             thrown::tick(host);
             craters::tick(host);
+            ruins::tick(host);
+            repair::tick(host);
             flags::tick(host);
             uniform::tick(host);
             pigeon::tick(host);
@@ -128,10 +134,11 @@ impl Hooks for Mod {
         bench::left_by(event.player);
     }
 
-    fn server_stopping(&self, _: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
+    fn server_stopping(&self, host: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
         server::stop();
         thrown::stop();
         craters::stop();
+        ruins::stop(host);
         flags::stop();
         uniform::stop();
         pigeon::stop();
@@ -205,6 +212,7 @@ impl Hooks for Mod {
     fn level_tick_post(&self, host: HostSide, event: &mut LevelTickPostEvent) {
         if let HostSide::Server(host) = host {
             pigeon::arrive(host, event.level);
+            ruins::keep(host, event.level);
         }
     }
 
@@ -328,6 +336,7 @@ impl Hooks for Mod {
             client::launch::draw(host, event);
             client::plot::draw_marks(host, event);
             client::strikes::draw(host, event);
+            client::repair::draw(host, event);
         }
     }
 

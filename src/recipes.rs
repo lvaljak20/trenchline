@@ -1714,6 +1714,28 @@ pub static RECIPES: &[Recipe] = &[
         ],
     },
     Recipe {
+        result: "pioneer_hammer",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 3,
+            },
+            Cost {
+                items: &["minecraft:stick"],
+                group: None,
+                count: 2,
+            },
+            Cost {
+                items: &["minecraft:leather"],
+                group: None,
+                count: 1,
+            },
+        ],
+    },
+    Recipe {
         result: "mine_detector",
         count: 1,
         tab: 2,

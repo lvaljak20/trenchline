@@ -1,0 +1,72 @@
+{
+  "variants": {
+    "layers=1": [
+      {
+        "model": "trenchline:block/stone_rubble_1"
+      },
+      {
+        "model": "trenchline:block/stone_rubble_1",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/stone_rubble_1",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/stone_rubble_1",
+        "y": 270
+      }
+    ],
+    "layers=2": [
+      {
+        "model": "trenchline:block/stone_rubble_2"
+      },
+      {
+        "model": "trenchline:block/stone_rubble_2",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/stone_rubble_2",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/stone_rubble_2",
+        "y": 270
+      }
+    ],
+    "layers=3": [
+      {
+        "model": "trenchline:block/stone_rubble_3"
+      },
+      {
+        "model": "trenchline:block/stone_rubble_3",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/stone_rubble_3",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/stone_rubble_3",
+        "y": 270
+      }
+    ],
+    "layers=4": [
+      {
+        "model": "trenchline:block/stone_rubble_4"
+      },
+      {
+        "model": "trenchline:block/stone_rubble_4",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/stone_rubble_4",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/stone_rubble_4",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "template": "minecraft:smooth_stone",
+  "properties": {
+    "hardness": 1.2,
+    "explosion_resistance": 1.5,
+    "sounds": "minecraft:oak_planks",
+    "requires_tool": false,
+    "occludes": false
+  },
+  "shapes": {
+    "default": [
+      [
+        0,
+        0,
+        0,
+        1,
+        0.55,
+        1
+      ]
+    ]
+  },
+  "state_properties": {
+    "wood": {
+      "type": "enum",
+      "values": [
+        "oak",
+        "spruce",
+        "birch",
+        "jungle",
+        "acacia",
+        "dark_oak",
+        "mangrove",
+        "cherry",
+        "pale_oak"
+      ]
+    }
+  },
+  "default_state": {
+    "wood": "oak"
+  },
+  "item": false
+}

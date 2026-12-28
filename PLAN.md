@@ -72,10 +72,11 @@ Each one ends with something playable.
 18. **The rest of the guns (built, tested by script in the game, not yet by a player).** 58 more, among them 20 rare guns, four anti-tank rifles and two silent guns, and seven odd but real attachments.
 19. **Extras (built, partly tested).** Suppression, helmet on a stick, mud, wind, and saving a wounded friend. Saving needs a test with two players.
 20. **Gunpowder and more artillery (built, tested by script in the game, not yet by a player).** Nitre Bed, Powder Mill and Shell Press, new models for the two benches, eight WW2 guns, four new shells, a second player as loader, and a shell crate. Maybe later: Bofors, Paris Gun, Katyusha and a barrage.
-21. **Blasts, marks and calls (built, tested by script in the game, not yet by a player).** Craters by the strength of the weapon, protected blocks, better blasts, a crosshair and marks for binoculars, calls on marks, rings and warnings for what comes, and star, gas and heavy shells by radio. Maybe later: correcting the fire, real guns that answer a call, rubble, a repair tool and broken trees.
+21. **Blasts, marks and calls (built, tested by script in the game, not yet by a player).** Craters by the strength of the weapon, protected blocks, better blasts, a crosshair and marks for binoculars, calls on marks, rings and warnings for what comes, and star, gas and heavy shells by radio. Maybe later: correcting the fire and real guns that answer a call.
 22. **Your own flag and uniform (built, tested by script in the game, not yet by a player).** A flag editor, a uniform of any cut and colour with your flag on its sleeves, one horse armor to dye, station tabs by kind of weapon, and fixes: crouch key, taking guns off a rack, the Flak's seat, how others see a pistol held, an open Nitre Bed that takes anything that rots, and camouflage nets that hang on posts and walls.
-23. **Vehicles,** as a separate mod that works together with Trenchline. Not started.
-24. **Submission to the Horizon registry.**
+23. **Marks of battle (built, tested by script in the game, not yet by a player).** Rubble of broken walls, cracked bricks, trees that shells bring down, and a Pioneer Hammer that rebuilds what explosions broke.
+24. **Vehicles,** as a separate mod that works together with Trenchline. Not started.
+25. **Submission to the Horizon registry.**
 
 ### Ideas, not decided
 

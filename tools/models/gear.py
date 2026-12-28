@@ -99,6 +99,13 @@ def wire_cutters():
     return grips + jaws + box("black", -0.6, 0.3, -0.42, 0.6, 1.3, 0.42)
 
 
+def pioneer_hammer():
+    """A heavy hammer: an iron head, flat at one end and a wedge at the other, on an ash handle."""
+    head = box("steel", -2.9, 2.6, -1.0, 1.9, 4.6, 1.0) + box("black", -3.3, 2.4, -1.2, -2.7, 4.8, 1.2) + box("steel", 1.9, 2.9, -0.7, 2.8, 4.3, 0.7) + box("steel", 2.8, 3.2, -0.4, 3.6, 4.0, 0.4)
+    handle = box("ski_wood", -0.5, -6.4, -0.45, 0.5, 5.1, 0.45) + box("black_leather", -0.62, -6.2, -0.57, 0.62, -3.4, 0.57) + box("steel", -0.62, 4.6, -0.6, 0.62, 5.0, 0.6)
+    return head + handle
+
+
 def mine_detector():
     """The coil at the end of a long pole, its battery box by the hand."""
     coil = box("helmet_green", -3.0, -8.0, -3.0, 3.0, -7.4, 3.0) + box("black", -1.8, -7.5, -1.8, 1.8, -7.2, 1.8)
@@ -116,6 +123,7 @@ GRENADES = {
     "piat_bomb": upright_round("olive_steel", [(-2.0, 0.4), (0.2, 0.5), (1.6, 1.4), (3.4, 1.3), (4.2, 0.4)]) + upright_round("ochre", [(1.9, 1.43), (2.3, 1.43)]) + upright_round("steel", [(-3.6, 1.15), (-2.0, 1.15)]) + upright_round("steel", [(4.2, 0.35), (4.7, 0.35)]),
     "flame_fuel": box("olive_steel", -1.9, -3.0, -1.1, 1.9, 2.2, 1.1) + box("red", -1.95, -1.4, -1.15, 1.95, -0.2, 1.15) + box("steel", 0.8, 2.2, -0.4, 1.6, 3.0, 0.4) + box("black", -1.5, 2.2, -0.2, 0.3, 2.9, 0.2),
     "wire_cutters": wire_cutters(),
+    "pioneer_hammer": pioneer_hammer(),
     "mine_detector": mine_detector(),
     "blasting_machine": blasting_machine(),
     "sticky_bomb": upright_round("canvas", [(-0.2, 0.9), (0.3, 1.5), (1.4, 1.8), (2.5, 1.5), (3.0, 0.9)]) + upright_round("wood", [(-3.6, 0.45), (-0.2, 0.45)]) + upright_round("steel", [(-0.5, 0.7), (-0.1, 0.7)]),

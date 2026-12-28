@@ -13,6 +13,7 @@ use mod_api::{
 use crate::engine::ballistics::{Rng, V3};
 use crate::engine::crater::{self, Cell};
 use crate::net::{self, Boom};
+use crate::ruins::{self, Ruin};
 use crate::{config, thrown};
 
 /// The most blocks that break in a tick. The rest go in the next ones.
@@ -35,6 +36,7 @@ struct Digging {
     cells: Vec<Cell>,
     /// How many of them are gone.
     done: usize,
+    ruin: Ruin,
 }
 
 struct State {
@@ -115,16 +117,18 @@ fn dig(host: &mut dyn ServerHost, level: LevelRef, at: V3, damage: f64) {
     let mut rng = Rng::new((chance() * 1e15) as u64);
     let mut cells = crater::crater(&mut rng, at, dig, resists);
     cells.retain(|c| !level.block(host, *c).is_some_and(|b| spared(host, b)));
-    let mut st = state();
-    if !cells.is_empty() && st.digs.len() < MOST {
-        st.digs.push(Digging {
-            level,
-            at,
-            power: dig.power,
-            cells,
-            done: 0,
-        });
+    if cells.is_empty() || state().digs.len() >= MOST {
+        return;
     }
+    let ruin = ruins::before(host, level, &cells);
+    state().digs.push(Digging {
+        level,
+        at,
+        power: dig.power,
+        cells,
+        done: 0,
+        ruin,
+    });
 }
 
 /// Whether the server's settings say that this never breaks.
@@ -146,6 +150,12 @@ fn spared(host: &dyn ServerHost, block: BlockKey) -> bool {
     });
     state().spared.insert(block, is);
     is
+}
+
+/// Whether something is still being broken.
+pub fn busy() -> bool {
+    let st = state();
+    !st.digs.is_empty() || !st.waits.is_empty()
 }
 
 /// Once a tick: what blasts broke goes, the nearest first.
@@ -171,8 +181,11 @@ pub fn tick(host: &mut dyn ServerHost) {
         }
         if d.done < d.cells.len() {
             still.push(d);
-        } else if d.power >= CHURNS {
-            churn(host, &d);
+        } else {
+            if d.power >= CHURNS {
+                churn(host, &d);
+            }
+            ruins::after(host, d.level, d.at, d.power, &d.ruin);
         }
     }
     let mut st = state();

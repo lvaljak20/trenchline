@@ -57,7 +57,9 @@ mod tests {
         // Uniforms are sewn (`engine::sewing`), and the old ones of the countries no longer made.
         let sewn = |id: &str| id.starts_with("uniform_") && id != "uniform_stand";
         let old = |id: &str| id.ends_with("_horse_armor");
-        let left = |id: &str| id == "saltpetre" || sewn(id) || old(id);
+        // Rubble is what blasts leave.
+        let rubble = |id: &str| id.ends_with("_rubble");
+        let left = |id: &str| id == "saltpetre" || rubble(id) || sewn(id) || old(id);
         for id in NOTED.iter().filter(|id| !left(id)) {
             // Blocks of the field are made at a crafting table.
             let by_hand = format!("data/trenchline/recipe/{id}.json");

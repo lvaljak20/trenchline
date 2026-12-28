@@ -1,0 +1,157 @@
+{
+  "variants": {
+    "wood=oak": [
+      {
+        "model": "trenchline:block/splintered_trunk_oak"
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_oak",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_oak",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_oak",
+        "y": 270
+      }
+    ],
+    "wood=spruce": [
+      {
+        "model": "trenchline:block/splintered_trunk_spruce"
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_spruce",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_spruce",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_spruce",
+        "y": 270
+      }
+    ],
+    "wood=birch": [
+      {
+        "model": "trenchline:block/splintered_trunk_birch"
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_birch",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_birch",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_birch",
+        "y": 270
+      }
+    ],
+    "wood=jungle": [
+      {
+        "model": "trenchline:block/splintered_trunk_jungle"
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_jungle",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_jungle",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_jungle",
+        "y": 270
+      }
+    ],
+    "wood=acacia": [
+      {
+        "model": "trenchline:block/splintered_trunk_acacia"
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_acacia",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_acacia",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_acacia",
+        "y": 270
+      }
+    ],
+    "wood=dark_oak": [
+      {
+        "model": "trenchline:block/splintered_trunk_dark_oak"
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_dark_oak",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_dark_oak",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_dark_oak",
+        "y": 270
+      }
+    ],
+    "wood=mangrove": [
+      {
+        "model": "trenchline:block/splintered_trunk_mangrove"
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_mangrove",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_mangrove",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_mangrove",
+        "y": 270
+      }
+    ],
+    "wood=cherry": [
+      {
+        "model": "trenchline:block/splintered_trunk_cherry"
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_cherry",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_cherry",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_cherry",
+        "y": 270
+      }
+    ],
+    "wood=pale_oak": [
+      {
+        "model": "trenchline:block/splintered_trunk_pale_oak"
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_pale_oak",
+        "y": 90
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_pale_oak",
+        "y": 180
+      },
+      {
+        "model": "trenchline:block/splintered_trunk_pale_oak",
+        "y": 270
+      }
+    ]
+  }
+}

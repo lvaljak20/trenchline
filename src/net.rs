@@ -357,6 +357,21 @@ pub struct Boom {
     pub power: f32,
 }
 
+/// A block that a blast broke, and whether the player can pay for a new one.
+#[derive(Debug, Clone, PartialEq, PayloadCodec)]
+pub struct Gap {
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
+    pub paid: bool,
+}
+
+/// What is broken near a player with a Pioneer Hammer.
+#[derive(Debug, Clone, Default, PartialEq, PayloadCodec)]
+pub struct Broken {
+    pub cells: Vec<Gap>,
+}
+
 /// Unload the gun, and load the next kind of round.
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct Swap {
@@ -458,6 +473,7 @@ pub struct Channels {
     pub crew: ToClient<Crew>,
     pub strikes: ToClient<Strikes>,
     pub boom: ToClient<Boom>,
+    pub broken: ToClient<Broken>,
     pub open: ToClient<Open>,
     pub hit: ToClient<Hit>,
     pub reload_phase: ToClient<ReloadPhase>,
@@ -482,7 +498,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("18");
+    let mut v = payloads.registrar("19");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -587,6 +603,10 @@ pub fn register(r: &mut dyn Registrar) {
         client::strikes::on_strikes(m);
         Ok(())
     });
+    let broken = v.play_to_client_typed::<Broken>(id("broken"), |m, _| {
+        client::repair::on_broken(m);
+        Ok(())
+    });
     let boom = v.play_to_client_typed::<Boom>(id("boom"), |m, _| {
         client::blast::on_boom(m);
         Ok(())
@@ -637,6 +657,7 @@ pub fn register(r: &mut dyn Registrar) {
         crew,
         strikes,
         boom,
+        broken,
         open,
         hit,
         reload_phase,

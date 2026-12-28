@@ -765,6 +765,7 @@ MESSAGES = {
     "mill_full": "The Powder Mill is full. Sneak and use it to empty it.",
     "press_makes": "From hoppers it now makes: %s",
     "press_not": "The Shell Press cannot make that.",
+    "repair_needs": "Needs %s", "repair_nothing": "Nothing here is broken", "repair_aim": "Aim at a gap",
     "need_compost": "%s more plants or rotten things", "need_water": "water",
     "need_saltpetre": "%s saltpetre", "need_charcoal": "charcoal", "and": "%s, %s",
     "fooled": "Shot at from the %s, %s m away",
@@ -1020,7 +1021,7 @@ def outfit(models, grenades, gear, lang):
         },
     )
     lang[f"itemGroup.{MOD}.uniforms"] = "Trenchline: Uniforms"
-    field = [*(b for b in trench.BLOCKS if b in trench.RECIPES and b not in BENCHES), "saltpetre", *FIELD, "uniform_horse_armor", "horse_gas_mask"]
+    field = [*(b for b in trench.BLOCKS if b in trench.RECIPES and b not in BENCHES), *trench.ruins.HEAPS, "saltpetre", *FIELD, "uniform_horse_armor", "horse_gas_mask"]
     write_json(DATA / f"horizon/creative_tab/field.json", {"title": f"itemGroup.{MOD}.field", "icon": f"{MOD}:sandbags", "items": [f"{MOD}:{n}" for n in field]})
     lang[f"itemGroup.{MOD}.field"] = "Trenchline: Field"
     lang |= {f"message.{MOD}.{k}": v for k, v in MESSAGES.items()}

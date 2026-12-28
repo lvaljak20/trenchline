@@ -17,6 +17,7 @@ pub mod load;
 pub mod powder;
 pub mod recoil;
 pub mod rocket;
+pub mod ruin;
 pub mod sewing;
 pub mod ski;
 pub mod spec;

@@ -9,11 +9,12 @@ from PIL import Image
 import base
 import cloth
 import flags
+import ruins
 import stations
 import traps
 
 MOD = "trenchline"
-MORE = (traps, base, stations)  # what these add is written with the rest
+MORE = (traps, base, stations, ruins)  # what these add is written with the rest
 SIDES = {"north": 0, "east": 90, "south": 180, "west": 270}
 FLAGS = {
     "britain": "British", "france": "French", "russia": "Russian", "united_states": "American",
@@ -406,7 +407,7 @@ for more in MORE:
     RECIPES |= more.RECIPES
     LOOT |= more.LOOT
     NOTES |= more.NOTES
-SHOWN = {n: n for n in BLOCKS} | SHOWN | base.SHOWN | stations.SHOWN
+SHOWN = {n: n for n in BLOCKS} | SHOWN | base.SHOWN | stations.SHOWN | ruins.SHOWN
 WALKED_INTO = {"knife_rest", "wall_flag", *traps.BLOCKS, *base.WALKED_INTO}
 
 
@@ -442,7 +443,8 @@ def write(root, write_json, lang):
             block["collision_shapes"] = {"default": []}
         if name in SHAPES or name in ("sandbags", "sandbag_slab"):
             block["properties"]["occludes"] = False
-        block |= base.OWN.get(name, {})
+        for more in (base, ruins):
+            block |= more.OWN.get(name, {})
         write_json(data / f"horizon/block/{name}.json", block)
         if name.removesuffix("_flag") in FLAGS:
             Image.fromarray(flag_icon(name.removesuffix("_flag"))).save(assets / f"textures/item/{name}.png")
@@ -463,9 +465,14 @@ def write(root, write_json, lang):
             held = lambda n: own(n) | {"tints": tints}
             in_hand = {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "cases": [{"when": "tall", "model": held("flag_tall")}], "fallback": held("flag_wide")}
             write_json(assets / "items/flag.json", {"model": {"type": "minecraft:select", "property": "minecraft:display_context", "cases": [{"when": ["gui"], "model": own("flag_pole")}], "fallback": in_hand}})
-        elif name not in (*stations.NO_ITEM, "wall_flag"):
+        elif name not in (*stations.NO_ITEM, *ruins.NO_ITEM, "wall_flag"):
             item(name, f"block/{SHOWN[name]}")
-        entry = {"type": "minecraft:item", "name": f"{MOD}:{LOOT.get(name) or name}"}
+        drops = LOOT.get(name) or name
+        entry = {"type": "minecraft:item", "name": drops if ":" in drops else f"{MOD}:{drops}"}
+        if name in ruins.HEAPS:
+            entry["modifier"] = [{"type": "minecraft:set_count", "count": i, "condition": {"type": "minecraft:match_block", "blocks": f"{MOD}:{name}", "state": {"layers": str(i)}}} for i in range(2, ruins.LAYERS + 1)]
+        if name in ruins.COUNT:
+            entry["modifier"] = [{"type": "minecraft:set_count", "count": ruins.COUNT[name]}]
         if name.endswith("_slab"):
             double = {"type": "minecraft:match_block", "blocks": f"{MOD}:{name}", "state": {"type": "double"}}
             entry["modifier"] = [{"type": "minecraft:set_count", "count": 2, "condition": double}]
@@ -476,6 +483,7 @@ def write(root, write_json, lang):
         pattern, count = RECIPES[name]
         keys = {k: KEYS[k] for k in sorted(set("".join(pattern)) - {" "})}
         write_json(data / f"recipe/{name}.json", {"type": "minecraft:crafting_shaped", "category": "building", "pattern": pattern, "key": keys, "result": {"id": f"{MOD}:{name}", "count": count}})
+    ruins.recipes(write_json, data)
     Image.fromarray(stations.saltpetre()).save(assets / "textures/item/saltpetre.png")
     flat("saltpetre", "item/saltpetre"), item("saltpetre", "item/saltpetre")
     write_json(data / "horizon/item/saltpetre.json", {"template": "minecraft:stick"})
@@ -483,7 +491,7 @@ def write(root, write_json, lang):
     lang[f"tooltip.{MOD}.saltpetre"] = "Grown in a Nitre Bed. A Powder Mill makes gunpowder of it."
     item("supply_drop", "block/supply_drop")  # no item of the game: src/radio.rs shows it in the air
     tag = lambda path, names: write_json(root / f"data/minecraft/tags/block/{path}.json", {"values": [{"id": f"{MOD}:{n}", "required": False} for n in names]})
-    tag("mineable/shovel", ["sandbags", "sandbag_slab", "sandbag_wall"])
+    tag("mineable/shovel", ["sandbags", "sandbag_slab", "sandbag_wall", "stone_rubble", "brick_rubble"])
     tag("mineable/pickaxe", ["corrugated_iron", "corrugated_iron_slab", "barbed_wire", "wire_fence", *(n for more in (base, stations) for n, b in more.BLOCKS.items() if b[4] in (METAL, base.STONE, "minecraft:iron_bars"))])
     tag("walls", ["sandbag_wall"]), tag("wooden_fences", ["wattle_fence"]), tag("climbable", ["trench_ladder"])
     return [n for n, b in BLOCKS.items() if b[4] == WOOD]

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RR",
+    "RR"
+  ],
+  "key": {
+    "R": "trenchline:wood_rubble"
+  },
+  "result": {
+    "id": "minecraft:stick",
+    "count": 6
+  }
+}
