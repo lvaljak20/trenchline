@@ -1,0 +1,251 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "gui",
+          "ground",
+          "fixed",
+          "on_shelf"
+        ],
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_walnut_stain_icon"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_birch_wood_icon"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_bright_steel_icon"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_field_grey_icon"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_forest_paint_icon"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_desert_paint_icon"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_snow_paint_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/de_lisle_icon"
+          }
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_walnut_stain"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_birch_wood"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_bright_steel"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_field_grey"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_forest_paint"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_desert_paint"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/de_lisle_snow_paint"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/de_lisle"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 0,
+          "cases": [
+            {
+              "when": "reflector_sight",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/de_lisle/reflector_sight"
+              }
+            },
+            {
+              "when": "trench_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/de_lisle/trench_scope"
+              }
+            },
+            {
+              "when": "sniper_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/de_lisle/sniper_scope"
+              }
+            },
+            {
+              "when": "rifle_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/de_lisle/rifle_scope"
+              }
+            },
+            {
+              "when": "long_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/de_lisle/long_scope"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 2,
+          "cases": [
+            {
+              "when": "bayonet",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/de_lisle/bayonet"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 4,
+          "cases": [
+            {
+              "when": "bipod",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/de_lisle/bipod"
+              }
+            },
+            {
+              "when": "barrel_lamp",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/de_lisle/barrel_lamp"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 5,
+          "cases": [
+            {
+              "when": "butt_boot",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/de_lisle/butt_boot"
+              }
+            },
+            {
+              "when": "cheek_rest",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/de_lisle/cheek_rest"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        }
+      ]
+    }
+  }
+}

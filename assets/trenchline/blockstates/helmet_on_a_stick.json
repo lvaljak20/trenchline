@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/helmet_on_a_stick"
+    },
+    "facing=east": {
+      "model": "trenchline:block/helmet_on_a_stick",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/helmet_on_a_stick",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/helmet_on_a_stick",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "trenchline:item/m3_grease_gun_snow_paint_icon"
+  }
+}

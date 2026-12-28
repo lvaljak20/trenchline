@@ -1,0 +1,47 @@
+{
+  "id": "welrod",
+  "name": "Welrod",
+  "country": "britain",
+  "category": "pistol",
+  "magazine": 6,
+  "damage": 7.4,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "mechanism": [],
+  "bolt_ticks": 18,
+  "draw_ticks": 6,
+  "whole_reload": true,
+  "spread": {
+    "hip": 2.4,
+    "aim": 0.35,
+    "moving": 1.2,
+    "airborne": 3.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 1.8,
+    "yaw": 0.5,
+    "aim_multiplier": 0.8,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.14,
+  "aim_zoom": 1.15,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 6,
+    "clip_ticks": 24,
+    "round_ticks": 0,
+    "close_ticks": 9
+  },
+  "sounds": {
+    "fire": "pistol",
+    "pitch": 1.0,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 6,
+    "copper_ingot": 2
+  },
+  "quiet": true
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "trenchline:item/gewehr_43_bright_steel_icon"
+  }
+}

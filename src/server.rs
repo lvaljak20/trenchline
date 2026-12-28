@@ -6,9 +6,9 @@ use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock};
 
 use mod_api::item::item_stack::ItemStack;
 use mod_api::{
-    AttributeModifier, AttributeOperation, BlockKey, ClipBlock, ClipFluid, EntityRef, Hand,
-    Identifier, ItemKey, LevelRef, LivingRef, ModifierLifetime, ParticleKey, ParticleOptions,
-    PlayerRef, Pose, Registrar, ServerHost, SoundSource,
+    ActiveEffect, AttributeModifier, AttributeOperation, BlockKey, ClipBlock, ClipFluid, EffectKey,
+    EntityRef, Hand, Identifier, ItemKey, LevelRef, LivingRef, ModifierLifetime, ParticleKey,
+    ParticleOptions, PlayerRef, Pose, Registrar, ServerHost, SoundSource,
 };
 
 use crate::engine::action::{Hands, Phase, Shot, Step};
@@ -17,7 +17,7 @@ use crate::engine::load::{Load, THROUGH};
 use crate::engine::spec::{Fires, GunSpec};
 use crate::items::{self, Gun};
 use crate::net::{self, Hit, Reload, ReloadPhase, Shoot, Streak};
-use crate::{base, bench, kit, pigeon, rockets, thrown, traps};
+use crate::{base, bench, downed, kit, pigeon, rockets, thrown, traps};
 
 const DAMAGE_TYPE: &str = "trenchline:bullet";
 const PIERCING_TYPE: &str = "trenchline:piercing_bullet";
@@ -87,6 +87,31 @@ struct Particles {
 }
 
 static PARTICLES: OnceLock<Particles> = OnceLock::new();
+/// What a wire cutter cuts.
+static WIRES: OnceLock<Vec<BlockKey>> = OnceLock::new();
+static NIGHT_VISION: OnceLock<EffectKey> = OnceLock::new();
+
+/// The infrared scope's battery, worn on the back.
+pub const BATTERY: &str = "night_battery";
+const NIGHT_EVERY: u32 = 10;
+
+/// Who holds an infrared scope and wears its battery can see in the dark. The client shows it only
+/// through the scope (`client::night`).
+pub fn light_night(host: &mut dyn ServerHost) {
+    let now = state().now;
+    let Some(&key) = NIGHT_VISION
+        .get()
+        .filter(|_| now % i64::from(NIGHT_EVERY) == 0)
+    else {
+        return;
+    };
+    for player in host.players().server_players() {
+        if kit::wears(player.uuid(), BATTERY) && held(host, player).is_some_and(|h| h.spec.night) {
+            let lit = ActiveEffect::new(key, NIGHT_EVERY as i32 * 2, 0, true, false, false);
+            LivingRef::new(player.entity()).add_effect(host, &lit);
+        }
+    }
+}
 
 pub fn register(r: &mut dyn Registrar) {
     let wood = WOODS.iter().flat_map(|w| THIN.map(|t| format!("{w}_{t}")));
@@ -94,6 +119,11 @@ pub fn register(r: &mut dyn Registrar) {
     let thin = thin
         .map(|id| r.block_key(&format!("minecraft:{id}")))
         .collect();
+    let wires =
+        ["barbed_wire", "concertina_wire", "low_wire"].map(|w| format!("{}:{w}", crate::ID));
+    let wires = wires.into_iter().chain(["minecraft:cobweb".to_owned()]);
+    let _ = WIRES.set(wires.map(|id| r.block_key(&id)).collect());
+    let _ = NIGHT_VISION.set(r.effect_key("minecraft:night_vision"));
     let _ = PARTICLES.set(Particles {
         thin,
         flame: r.particle_key("minecraft:flame"),
@@ -114,7 +144,8 @@ struct Held {
 /// The gun in the player's main hand. None for the dead and for spectators.
 fn held(host: &dyn ServerHost, player: PlayerRef) -> Option<Held> {
     let living = LivingRef::new(player.entity());
-    if player.is_spectator(host) == Some(true) || living.health(host)? <= 0.0 {
+    let out = player.is_spectator(host) == Some(true) || downed::is(player.uuid());
+    if out || living.health(host)? <= 0.0 {
         return None;
     }
     let slot = player.selected_slot(host)?;
@@ -172,7 +203,7 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     }
     let rounds = items::rounds(&stack, spec);
     let degrees = ballistics::spread(&spec.spread, stance(host, player.entity(), shot.aiming));
-    let (yaw, pitch) = (f64::from(shot.yaw), f64::from(shot.pitch));
+    let (yaw, pitch) = (f64::from(shot.yaw) + spec.bend, f64::from(shot.pitch));
     let (dirs, heat) = with_hands(player, Some((slot, spec)), |hands, rng, now| {
         let fired = hands.shoot(spec, rounds, now) == Shot::Fired;
         let pellets = if fired { spec.pellets } else { 0 };
@@ -196,6 +227,16 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     let entity = player.entity();
     let (Some(level), Some(eye)) = (player.level(host), entity.eye_position(host)) else {
         return;
+    };
+    let eye = if shot.aiming && spec.peek != [0.0; 2] {
+        // What stands in the way keeps the barrel back.
+        let to = |k: f64| ballistics::aside(eye, f64::from(shot.yaw), spec.peek.map(|v| v * k));
+        match level.clip(host, eye, to(1.2), ClipBlock::Collider, ClipFluid::None) {
+            Some(hit) if !hit.miss => eye,
+            _ => to(1.0),
+        }
+    } else {
+        eye
     };
     // The shooter has heard it already.
     let (sound, volume) = if spec.quiet {
@@ -254,7 +295,11 @@ pub fn bullets(
     let chips = if dirs.len() > 1 { 3 } else { 10 };
     let mut ends = Vec::new();
     for dir in dirs {
-        let passed = if spec.load == Load::Piercing { 2 } else { 1 };
+        let passed = match spec.load {
+            _ if spec.heavy => 4,
+            Load::Piercing => 2,
+            _ => 1,
+        };
         let (mut from, mut left, mut force) = (eye, spec.range, 1.0);
         let mut body = None;
         let mut last = ballistics::along(eye, dir, spec.range);
@@ -311,6 +356,7 @@ pub fn bullets(
         traps::shot(host, level, end, player.uuid());
     }
     let kind = match spec.load {
+        _ if spec.heavy => PIERCING_TYPE,
         Load::Piercing => PIERCING_TYPE,
         _ => DAMAGE_TYPE,
     };
@@ -431,6 +477,9 @@ fn has_room(host: &dyn ServerHost, player: PlayerRef) -> bool {
 
 pub fn lie(host: &mut dyn ServerHost, player: PlayerRef, down: bool) {
     let id = player.uuid();
+    if !down && downed::is(id) && can_lie(host, player) {
+        return;
+    }
     if down && can_lie(host, player) {
         if player.entity().set_pose(host, Pose::Swimming, true) {
             state().lying.insert(id);
@@ -471,6 +520,7 @@ fn say_lies(host: &mut dyn ServerHost, player: PlayerRef, down: bool) {
             &net::Lies {
                 who: who as i32,
                 down,
+                hurt: down && downed::is(player.uuid()),
             },
         );
     }
@@ -574,6 +624,20 @@ pub fn stab(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
         Some(player),
     );
     let dir = ballistics::scatter(f64::from(yaw), f64::from(pitch), 0.0, 0.0, 0.0);
+    if h.spec.cuts {
+        let to = ballistics::along(eye, dir, STAB_REACH);
+        let hit = level.clip(host, eye, to, ClipBlock::Outline, ClipFluid::None);
+        if let Some(hit) = hit.filter(|h| !h.miss)
+            && let Some(wires) = WIRES.get()
+            && level
+                .block(host, hit.block)
+                .is_some_and(|b| wires.contains(&b))
+        {
+            let _ = level.destroy_block(host, hit.block, true, None, false);
+            play_near(host, player, "minecraft:item.shears.snip", None);
+            return;
+        }
+    }
     if let End::Body { target, .. } = trace(host, level, player, eye, dir, STAB_REACH, None) {
         let charge = entity.is_sprinting(host) == Some(true);
         let amount = h.spec.stab * if charge { CHARGE } else { 1.0 };
@@ -893,6 +957,24 @@ pub fn stop() {
     let mut st = state();
     st.lamps.clear();
     st.lying.clear();
+}
+
+/// The other player this one points at from near. Not for use during a player's own turn, when the
+/// others cannot be read.
+pub fn pointed_at(host: &dyn ServerHost, player: PlayerRef) -> Option<PlayerRef> {
+    let (level, me) = (player.level(host)?, player.entity());
+    let eye = me.eye_position(host)?;
+    let [yaw, pitch] = me.rotation(host)?.map(f64::from);
+    let look = ballistics::look(yaw, pitch);
+    let mut all = host.players().server_players().into_iter();
+    all.find(|p| {
+        let e = p.entity();
+        p.uuid() != player.uuid()
+            && p.level(host) == Some(level)
+            && e.position(host).is_some_and(|at| {
+                ballistics::points_at(eye, look, at, e.pose(host) == Some("swimming"))
+            })
+    })
 }
 
 #[cfg(test)]

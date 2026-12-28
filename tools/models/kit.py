@@ -147,7 +147,14 @@ def fuel_tank():
     return bottle(-1.8) + bottle(1.8) + moved(upright_round("steel", [(-3.0, 0.5), (-2.7, 0.9), (4.4, 0.9), (4.8, 0.4)]), (0, 0, -1.7)) + box("webbing", -3.6, 1.2, -1.8, 3.6, 1.9, 1.8) + box("webbing", -3.6, -2.2, -1.8, 3.6, -1.5, 1.8) + sweep("black", [(0, 4.7, -1.7), (1.4, 5.4, -1.0), (1.8, 4.0, 0)], 0.25)
 
 
+def night_battery():
+    """A wooden box with the battery, and the cable that runs up to the lamp."""
+    out = box("wood_dark", -3.2, -4.2, -1.6, 3.2, 3.4, 1.6) + box("black", -3.4, 2.6, -1.8, 3.4, 3.8, 1.8) + box("webbing", -2.4, -4.4, -1.8, -1.6, 4.0, 1.8) + box("webbing", 1.6, -4.4, -1.8, 2.4, 4.0, 1.8)
+    return out + box("brass", -0.6, 3.8, -0.6, 0.6, 4.5, 0.6) + sweep("black", [(0, 4.3, 0), (1.6, 5.6, 0), (3.6, 4.6, 0), (4.2, 1.6, 0)], 0.28)
+
+
 ITEMS = {
+    "night_battery": night_battery(),
     "fuel_tank": fuel_tank(),
     "backpack": backpack(),
     "field_radio": radio(),
@@ -175,7 +182,7 @@ ITEMS = {
 TURNS = (
     {k: (0, 0, -45) for k in ("trench_club", "trench_knife", "officers_sword", "digging_spade", "morphine")}
     | {k: (180, 0, 0) for k in (*MEDALS, "dog_tag")}
-    | {k: (160, 20, 0) for k in ("backpack", "fuel_tank", "medkit", "ammo_pouch", "field_radio")}
+    | {k: (160, 20, 0) for k in ("backpack", "fuel_tank", "night_battery", "medkit", "ammo_pouch", "field_radio")}
     | {"binoculars": (40, 150, 0), "officers_whistle": (20, 60, 0)}
 )
 
@@ -209,6 +216,8 @@ def canopy():
 
 
 WORN = {
+    "night_battery": b("wood_dark", -3.4, 0.4, 3.0, 3.4, 8.6, 6.4) + b("black", -3.7, -0.4, 2.9, 3.7, 0.8, 6.7) + pair("webbing", 1.6, -0.6, 3.0, 2.4, 8.8, 6.6) + b("brass", -0.6, -1.0, 4.4, 0.6, -0.4, 5.6) + b("black", 0.4, -1.4, 4.7, 4.6, -0.8, 5.3) + b("black", 4.0, -1.0, 4.7, 4.6, 5.0, 5.3)
+    + pair("leather", 2.6, -1.3, -3.5, 3.9, 7.4, -3.1) + pair("leather", 2.6, -1.5, -3.5, 3.9, -1.0, 3.2),
     "fuel_tank": [f for s in (-1, 1) for f in b("olive_steel", min(s * 0.3, s * 4.2), -1.0, 3.2, max(s * 0.3, s * 4.2), 9.4, 7.0) + b("olive_steel", min(s * 0.9, s * 3.6), -1.7, 3.8, max(s * 0.9, s * 3.6), -1.0, 6.4) + b("olive_steel", min(s * 0.9, s * 3.6), 9.4, 3.8, max(s * 0.9, s * 3.6), 10.1, 6.4)]
     + b("steel", -1.1, -0.4, 6.8, 1.1, 8.0, 9.0) + b("webbing", -4.4, 1.4, 3.0, 4.4, 2.4, 7.2) + b("webbing", -4.4, 6.2, 3.0, 4.4, 7.2, 7.2) + b("brass", -0.4, -1.2, 7.4, 0.4, -0.4, 8.4) + b("black", 3.4, 8.2, 2.0, 4.8, 9.4, 6.0)
     + pair("leather", 2.6, -1.3, -3.5, 3.9, 8.4, -3.1) + pair("leather", 2.6, -1.5, -3.5, 3.9, -1.0, 3.2),

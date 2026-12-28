@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "trenchline:item/steyr_m1912_icon"
+  }
+}

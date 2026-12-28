@@ -37,6 +37,7 @@
     "trenchline:field_telephone",
     "trenchline:radio_set",
     "trenchline:firestep",
-    "trenchline:shooting_target"
+    "trenchline:shooting_target",
+    "trenchline:helmet_on_a_stick"
   ]
 }

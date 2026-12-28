@@ -1,0 +1,53 @@
+{
+  "id": "zk_383",
+  "name": "ZK-383",
+  "country": "exotic",
+  "category": "submachine_gun",
+  "magazine": 30,
+  "damage": 5.0,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 1.8,
+  "action": "self_loading",
+  "mechanism": [
+    "open_bolt"
+  ],
+  "bolt_ticks": 2,
+  "draw_ticks": 10,
+  "whole_reload": true,
+  "automatic": true,
+  "spread": {
+    "hip": 3.0,
+    "aim": 0.8,
+    "moving": 1.4,
+    "airborne": 3.5,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 0.8,
+    "yaw": 0.3,
+    "aim_multiplier": 0.72,
+    "recovery": 0.45
+  },
+  "aim_seconds": 0.24,
+  "aim_zoom": 1.2,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 30,
+    "clip_ticks": 32,
+    "round_ticks": 0,
+    "close_ticks": 8
+  },
+  "sounds": {
+    "fire": "smg",
+    "pitch": 0.94,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 13,
+    "planks": 4,
+    "copper_ingot": 2,
+    "redstone": 2
+  },
+  "rest": 0.45,
+  "from": "Czechoslovakia, 1938. A submachine gun with a bipod"
+}

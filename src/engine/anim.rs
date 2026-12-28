@@ -67,6 +67,13 @@ pub fn tipped(p: [f64; 3], gun: &GunSpec, degrees: f64) -> [f64; 3] {
     [p[0], hy + y * cos - z * sin, hz + y * sin + z * cos]
 }
 
+/// A point of a lever that has gone `out`, from 0 to 1, of the way down.
+pub fn swung(p: [f64; 3], [hy, hz, full]: [f64; 3], out: f64) -> [f64; 3] {
+    let (sin, cos) = (full * out).to_radians().sin_cos();
+    let (y, z) = (p[1] - hy, p[2] - hz);
+    [p[0], hy + y * cos - z * sin, hz + y * sin + z * cos]
+}
+
 /// The knee of a toggle whose bolt is `back`: the radians its front and its rear arm turn, and how far
 /// the knee is from its place.
 pub fn knee([_, front, knee, rear]: [f64; 4], back: f64) -> ([f64; 2], [f64; 2]) {
@@ -191,11 +198,14 @@ fn bolt_hand(doing: Doing, gun: &GunSpec, dry: bool, m: &mut Moving) {
     m.bolt_back = back * g.travel;
     m.bolt_lift = lift * g.lift;
     let (sin, cos) = m.bolt_lift.to_radians().sin_cos();
-    let knob = [
-        g.knob[0] * cos - g.knob[1] * sin,
-        g.knob[0] * sin + g.knob[1] * cos,
-        g.knob[2] + m.bolt_back,
-    ];
+    let knob = match g.lever {
+        Some(lever) => swung(g.knob, lever, back),
+        None => [
+            g.knob[0] * cos - g.knob[1] * sin,
+            g.knob[0] * sin + g.knob[1] * cos,
+            g.knob[2] + m.bolt_back,
+        ],
+    };
     m.right_hand = lerp(g.grip, knob, on_knob);
     if let Doing::Loading { clip, t } = doing {
         // Down to the charger bridge, a pause, then pressed into the magazine.
@@ -438,6 +448,14 @@ mod tests {
             assert_eq!(back(gun, false), loaded, "{} loaded", gun.id);
             assert_eq!(back(gun, true), empty, "{} empty", gun.id);
         }
+    }
+
+    #[test]
+    fn a_lever_swings_down_and_forward() {
+        let hand = [0.0, -2.0, 8.0];
+        let [_, y, z] = swung(hand, [-1.5, 4.0, 60.0], 1.0);
+        assert!(y < -4.0 && z < hand[2], "{y} {z}");
+        assert_eq!(swung(hand, [-1.5, 4.0, 60.0], 0.0), hand);
     }
 
     #[test]

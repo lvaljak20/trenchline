@@ -205,6 +205,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/lee_enfield/flash_hider"
               }
+            },
+            {
+              "when": "maxim_silencer",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lee_enfield/maxim_silencer"
+              }
             }
           ],
           "fallback": {
@@ -221,6 +228,13 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/lee_enfield/bayonet"
+              }
+            },
+            {
+              "when": "wire_cutter",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lee_enfield/wire_cutter"
               }
             }
           ],
@@ -286,6 +300,13 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/lee_enfield/cheek_rest"
+              }
+            },
+            {
+              "when": "periscope_stock",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lee_enfield/periscope_stock"
               }
             }
           ],

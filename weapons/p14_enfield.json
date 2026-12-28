@@ -1,0 +1,45 @@
+{
+  "id": "p14_enfield",
+  "name": "Pattern 1914 Enfield",
+  "country": "britain",
+  "category": "bolt_action_rifle",
+  "magazine": 5,
+  "damage": 14.0,
+  "ammo": "rifle_round",
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "bolt_ticks": 23,
+  "draw_ticks": 11,
+  "spread": {
+    "hip": 3.1,
+    "aim": 0.03,
+    "moving": 2.0,
+    "airborne": 4.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 3.5,
+    "yaw": 0.8,
+    "aim_multiplier": 0.75,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.26,
+  "aim_zoom": 1.45,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 5,
+    "clip_ticks": 28,
+    "round_ticks": 12,
+    "close_ticks": 10
+  },
+  "sounds": {
+    "fire": "rifle",
+    "pitch": 0.96,
+    "action": "bolt"
+  },
+  "recipe": {
+    "iron_ingot": 10,
+    "planks": 5,
+    "copper_ingot": 2
+  }
+}

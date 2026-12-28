@@ -1,0 +1,46 @@
+{
+  "id": "enfield_no2",
+  "name": "Enfield No. 2",
+  "country": "britain",
+  "category": "pistol",
+  "magazine": 6,
+  "damage": 7.2,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 2.0,
+  "action": "revolver",
+  "bolt_ticks": 7,
+  "draw_ticks": 7,
+  "spread": {
+    "hip": 2.2,
+    "aim": 0.5,
+    "moving": 1.2,
+    "airborne": 3.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 3.4,
+    "yaw": 0.9,
+    "aim_multiplier": 0.8,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.15,
+  "aim_zoom": 1.15,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 6,
+    "clip_ticks": 24,
+    "round_ticks": 0,
+    "close_ticks": 8
+  },
+  "sounds": {
+    "fire": "pistol",
+    "pitch": 0.95,
+    "action": "revolver"
+  },
+  "recipe": {
+    "iron_ingot": 4,
+    "planks": 2,
+    "copper_ingot": 1
+  },
+  "whole_reload": true
+}

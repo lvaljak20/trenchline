@@ -1,0 +1,206 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "gui",
+          "ground",
+          "fixed",
+          "on_shelf"
+        ],
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_walnut_stain_icon"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_birch_wood_icon"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_bright_steel_icon"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_field_grey_icon"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_forest_paint_icon"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_desert_paint_icon"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_snow_paint_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/danuvia_43m_icon"
+          }
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_walnut_stain"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_birch_wood"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_bright_steel"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_field_grey"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_forest_paint"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_desert_paint"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/danuvia_43m_snow_paint"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/danuvia_43m"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 0,
+          "cases": [
+            {
+              "when": "reflector_sight",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/danuvia_43m/reflector_sight"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 1,
+          "cases": [
+            {
+              "when": "suppressor",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/danuvia_43m/suppressor"
+              }
+            },
+            {
+              "when": "flash_hider",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/danuvia_43m/flash_hider"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 4,
+          "cases": [
+            {
+              "when": "foregrip",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/danuvia_43m/foregrip"
+              }
+            },
+            {
+              "when": "barrel_lamp",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/danuvia_43m/barrel_lamp"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "trenchline:item/bar_m1918_desert_paint_icon"
+  }
+}

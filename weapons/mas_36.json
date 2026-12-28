@@ -1,0 +1,45 @@
+{
+  "id": "mas_36",
+  "name": "MAS-36",
+  "country": "france",
+  "category": "bolt_action_rifle",
+  "magazine": 5,
+  "damage": 13.2,
+  "ammo": "rifle_round",
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "bolt_ticks": 18,
+  "draw_ticks": 11,
+  "spread": {
+    "hip": 3.0,
+    "aim": 0.06,
+    "moving": 2.0,
+    "airborne": 4.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 3.5,
+    "yaw": 0.8,
+    "aim_multiplier": 0.75,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.21,
+  "aim_zoom": 1.35,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 5,
+    "clip_ticks": 26,
+    "round_ticks": 12,
+    "close_ticks": 9
+  },
+  "sounds": {
+    "fire": "rifle",
+    "pitch": 1.1,
+    "action": "bolt"
+  },
+  "recipe": {
+    "iron_ingot": 9,
+    "planks": 4,
+    "copper_ingot": 2
+  }
+}

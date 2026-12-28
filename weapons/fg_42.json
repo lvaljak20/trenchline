@@ -1,0 +1,51 @@
+{
+  "id": "fg_42",
+  "name": "FG 42",
+  "country": "germany",
+  "category": "assault_rifle",
+  "magazine": 20,
+  "damage": 7.4,
+  "ammo": "rifle_round",
+  "headshot_multiplier": 1.8,
+  "action": "self_loading",
+  "bolt_ticks": 2,
+  "draw_ticks": 12,
+  "whole_reload": true,
+  "automatic": true,
+  "spread": {
+    "hip": 3.6,
+    "aim": 0.32,
+    "moving": 2.0,
+    "airborne": 4.2,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 2.1,
+    "yaw": 0.7,
+    "aim_multiplier": 0.7,
+    "recovery": 0.45
+  },
+  "aim_seconds": 0.25,
+  "aim_zoom": 1.3,
+  "reload": {
+    "open_ticks": 9,
+    "clip_rounds": 20,
+    "clip_ticks": 34,
+    "round_ticks": 0,
+    "close_ticks": 9
+  },
+  "sounds": {
+    "fire": "mg",
+    "pitch": 1.16,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 16,
+    "planks": 3,
+    "copper_ingot": 5,
+    "redstone": 4
+  },
+  "mechanism": [
+    "holds_open"
+  ]
+}

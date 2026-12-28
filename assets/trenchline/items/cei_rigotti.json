@@ -1,0 +1,244 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "gui",
+          "ground",
+          "fixed",
+          "on_shelf"
+        ],
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_walnut_stain_icon"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_birch_wood_icon"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_bright_steel_icon"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_field_grey_icon"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_forest_paint_icon"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_desert_paint_icon"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_snow_paint_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/cei_rigotti_icon"
+          }
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 6,
+          "cases": [
+            {
+              "when": "walnut_stain",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_walnut_stain"
+              }
+            },
+            {
+              "when": "birch_wood",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_birch_wood"
+              }
+            },
+            {
+              "when": "bright_steel",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_bright_steel"
+              }
+            },
+            {
+              "when": "field_grey",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_field_grey"
+              }
+            },
+            {
+              "when": "forest_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_forest_paint"
+              }
+            },
+            {
+              "when": "desert_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_desert_paint"
+              }
+            },
+            {
+              "when": "snow_paint",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/cei_rigotti_snow_paint"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "trenchline:item/cei_rigotti"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 0,
+          "cases": [
+            {
+              "when": "reflector_sight",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/cei_rigotti/reflector_sight"
+              }
+            },
+            {
+              "when": "trench_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/cei_rigotti/trench_scope"
+              }
+            },
+            {
+              "when": "rifle_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/cei_rigotti/rifle_scope"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 1,
+          "cases": [
+            {
+              "when": "suppressor",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/cei_rigotti/suppressor"
+              }
+            },
+            {
+              "when": "flash_hider",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/cei_rigotti/flash_hider"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 4,
+          "cases": [
+            {
+              "when": "foregrip",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/cei_rigotti/foregrip"
+              }
+            },
+            {
+              "when": "bipod",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/cei_rigotti/bipod"
+              }
+            },
+            {
+              "when": "barrel_lamp",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/cei_rigotti/barrel_lamp"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 5,
+          "cases": [
+            {
+              "when": "butt_boot",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/cei_rigotti/butt_boot"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        }
+      ]
+    }
+  }
+}

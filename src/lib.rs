@@ -9,6 +9,7 @@ mod base;
 mod bench;
 mod client;
 mod config;
+mod downed;
 mod engine;
 mod field;
 mod grenades;
@@ -29,20 +30,21 @@ mod thrown;
 mod traps;
 mod tunes;
 mod weapons;
+mod weather;
 
 use mod_api::{
     self, AttackEntityEvent, BakeModelLoaderEvent, CalculatePlayerTurnEvent, CameraPoseEvent,
     ClientHost, ClientTickPostEvent, ComputeFovEvent, ConfigLoadingEvent, ConfigReloadingEvent,
     EntityInteractEvent, Flow, GuiLayerPreEvent, GuiRenderPostEvent, Hand, Hooks, HostSide,
     InteractionAttempt, InteractionKey, InteractionKeyMappingTriggeredEvent, InteractionResult,
-    ItemTooltipEvent, LevelTickPostEvent, LivingDropsEvent, LivingVisibilityEvent,
-    MovementInputEvent, PlayerLoggedOutEvent, PlayerRespawnedEvent, PlayerTickPreEvent,
-    RegisterConfigsEvent, RegisterEntityLayersEvent, RegisterModelLoadersEvent, Registrar,
-    RegistrationContext, RenderFramePreEvent, RenderHandEvent, RenderLevelStage,
-    RenderLevelStageEvent, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent,
-    ScreenMouseButtonReleasedPreEvent, ScreenMouseScrolledPreEvent, ScreenRenderPostEvent,
-    ScreenWidgetClickEvent, ScreenWidgetsEvent, ServerHost, ServerStoppingEvent, ServerTickEvent,
-    ServerTickPhase, SetPlayerPoseEvent,
+    ItemTooltipEvent, LevelTickPostEvent, LivingDeathEvent, LivingDropsEvent,
+    LivingVisibilityEvent, MovementInputEvent, NightVisionScaleEvent, PlayerLoggedOutEvent,
+    PlayerRespawnedEvent, PlayerTickPreEvent, RegisterConfigsEvent, RegisterEntityLayersEvent,
+    RegisterModelLoadersEvent, Registrar, RegistrationContext, RenderFramePreEvent,
+    RenderHandEvent, RenderLevelStage, RenderLevelStageEvent, ScreenKeyPressedPreEvent,
+    ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
+    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ScreenWidgetClickEvent, ScreenWidgetsEvent,
+    ServerHost, ServerStoppingEvent, ServerTickEvent, ServerTickPhase, SetPlayerPoseEvent,
 };
 
 pub const ID: &str = "trenchline";
@@ -70,6 +72,8 @@ impl Hooks for Mod {
         bench::register(r);
         client::register(r);
         net::register(r);
+        weather::register(r);
+        downed::register(r);
     }
 
     fn server_tick(&self, host: &mut dyn ServerHost, event: &mut ServerTickEvent<'_>) {
@@ -83,6 +87,9 @@ impl Hooks for Mod {
             skis::tick(host);
             traps::tick(host);
             kit::tick(host);
+            server::light_night(host);
+            weather::tick(host);
+            downed::tick(host);
             base::tick(host);
             radio::tick(host);
         }
@@ -109,6 +116,15 @@ impl Hooks for Mod {
         base::stop();
         radio::stop();
         kit::stop();
+        downed::stop();
+    }
+
+    fn living_death(&self, host: &mut dyn ServerHost, event: &mut LivingDeathEvent<'_>) -> Flow {
+        if downed::falls(host, event) {
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
+        Flow::Continue
     }
 
     fn living_drops(&self, host: &mut dyn ServerHost, event: &mut LivingDropsEvent<'_>) -> Flow {
@@ -124,7 +140,15 @@ impl Hooks for Mod {
         if client::mounted::look(host, event) {
             return;
         }
+        client::peek(host, event);
+        client::shots::shake(host, event);
         client::kit::raise(host, event);
+    }
+
+    fn night_vision_scale(&self, _: &dyn ClientHost, event: &mut NightVisionScaleEvent) {
+        if let Some(scale) = client::night() {
+            event.scale = scale;
+        }
     }
 
     fn screen_widgets(&self, _: &dyn ClientHost, event: &mut ScreenWidgetsEvent<'_>) {
@@ -170,13 +194,6 @@ impl Hooks for Mod {
         host: HostSide,
         event: &mut EntityInteractEvent<'_>,
     ) -> Option<InteractionResult> {
-        if event.kind == "minecraft:player" {
-            let HostSide::Server(host) = host else {
-                return None;
-            };
-            let giver = host.players().acting_player()?;
-            return kit::award(host, giver, event);
-        }
         if event.kind == "minecraft:mannequin" {
             let first = event.hand == mod_api::Hand::Main;
             // Only the server knows whether it is one of ours.

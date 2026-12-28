@@ -59,6 +59,22 @@ pub fn look(yaw: f64, pitch: f64) -> V3 {
     [-sy * cp, -sp, cy * cp]
 }
 
+/// Whether someone who looks along `look` points at a player who stands or lies at `at`, no
+/// farther than an arm and a half away.
+pub fn points_at(eye: V3, look: V3, at: V3, lying: bool) -> bool {
+    const REACH: f64 = 3.5;
+    let (heights, wide): (&[f64], f64) = match lying {
+        true => (&[0.3], 0.9),
+        false => (&[0.4, 0.9, 1.4], 0.5),
+    };
+    heights.iter().any(|h| {
+        let to = [at[0] - eye[0], at[1] + h - eye[1], at[2] - eye[2]];
+        let along: f64 = (0..3).map(|i| to[i] * look[i]).sum();
+        let off: f64 = (0..3).map(|i| (to[i] - look[i] * along).powi(2)).sum();
+        (0.0..=REACH).contains(&along) && off <= wide * wide
+    })
+}
+
 /// A direction within `degrees` of the look, even over the disc. `u` and `v` are from 0 to 1.
 pub fn scatter(yaw: f64, pitch: f64, degrees: f64, u: f64, v: f64) -> V3 {
     let forward = look(yaw, pitch);
@@ -78,6 +94,14 @@ pub fn scatter(yaw: f64, pitch: f64, degrees: f64, u: f64, v: f64) -> V3 {
 
 pub fn along(from: V3, dir: V3, distance: f64) -> V3 {
     std::array::from_fn(|i| from[i] + dir[i] * distance)
+}
+
+/// `peek` to the right of `from` and up, for one who looks to `yaw`.
+pub fn aside(from: V3, yaw: f64, peek: [f64; 2]) -> V3 {
+    let right = look(yaw + 90.0, 0.0);
+    let mut to = along(from, right, peek[0]);
+    to[1] += peek[1];
+    to
 }
 
 /// How far on from `at`, on the face of `block`, a line leaves the block again.
@@ -151,6 +175,17 @@ mod tests {
 
     fn near(a: V3, b: V3) {
         assert!((0..3).all(|i| (a[i] - b[i]).abs() < 1e-9), "{a:?} {b:?}");
+    }
+
+    #[test]
+    fn one_points_only_at_who_is_near_and_ahead() {
+        let eye = [0.0, 1.62, 0.0];
+        let down = look(0.0, 38.0);
+        assert!(points_at(eye, down, [0.0, 0.0, 1.8], true));
+        assert!(!points_at(eye, down, [0.0, 0.0, -1.8], true));
+        assert!(!points_at(eye, down, [2.5, 0.0, 1.8], true));
+        assert!(points_at(eye, look(0.0, 0.0), [0.0, 0.0, 2.0], false));
+        assert!(!points_at(eye, look(0.0, 0.0), [0.0, 0.0, 6.0], false));
     }
 
     #[test]
@@ -266,5 +301,12 @@ mod tests {
         let mut rng = Rng::new(1);
         let mean = (0..10_000).map(|_| rng.unit()).sum::<f64>() / 10_000.0;
         assert!((mean - 0.5).abs() < 0.02, "{mean}");
+    }
+
+    #[test]
+    fn a_peek_is_to_the_right_and_up() {
+        // Yaw 0 looks south, so right is west.
+        let at = aside([0.0; 3], 0.0, [0.7, 0.5]);
+        assert!((at[0] + 0.7).abs() < 1e-9 && at[2].abs() < 1e-9 && at[1] == 0.5);
     }
 }

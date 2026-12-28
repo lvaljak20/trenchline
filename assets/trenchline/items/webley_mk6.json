@@ -155,6 +155,23 @@
         {
           "type": "minecraft:select",
           "property": "minecraft:custom_model_data",
+          "index": 2,
+          "cases": [
+            {
+              "when": "pritchard_bayonet",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/webley_mk6/pritchard_bayonet"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:empty"
+          }
+        },
+        {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
           "index": 5,
           "cases": [
             {

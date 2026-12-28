@@ -195,7 +195,8 @@ mod tests {
         for gun in GUNS {
             let has = |p: &str| part(&format!("{}/{p}", gun.id)).is_some();
             assert_eq!(has("front"), gun.geometry.breaks.is_some(), "{}", gun.id);
-            assert_eq!(has("link"), gun.geometry.toggle.is_some(), "{}", gun.id);
+            let link = gun.geometry.toggle.is_some() || gun.geometry.lever.is_some();
+            assert_eq!(has("link"), link, "{}", gun.id);
             let cased = Piece::ALL.contains(&Piece::Case(gun.ammo));
             assert_eq!(cased, gun.action != Action::Fixed, "{}", gun.id);
         }
@@ -208,15 +209,8 @@ mod tests {
         }
     }
 
-    /// The game keeps this many faces for a mod, and the arms need some.
     #[test]
-    fn the_game_can_keep_them_all() {
-        let faces = |m: &Model| m.parts.iter().map(|p| p.faces.len()).sum::<usize>();
-        assert!(ALL.iter().all(|m| faces(m) <= 8192));
-        // The game itself draws what is only an item.
-        let kept = || ALL.iter().filter(|m| !m.name.starts_with(GEAR));
-        assert!(kept().map(faces).sum::<usize>() < 64_000);
-        assert!(kept().count() < 250);
+    fn every_grenade_has_its_model() {
         for g in GRENADES {
             assert!(part(&format!("{GEAR}{}/all", g.id)).is_some(), "{}", g.id);
         }

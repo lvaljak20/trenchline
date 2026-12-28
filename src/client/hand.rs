@@ -8,7 +8,7 @@ use mod_api::{
     ModelVertex, PartOverride, PartPose, RenderHandEvent,
 };
 
-use super::keep::Shapes;
+use super::keep::held;
 use crate::engine::anim::{self, UNIT};
 use crate::engine::fit::Slot;
 use crate::engine::spec::{Feed, Overlay};
@@ -30,6 +30,7 @@ const ARM_SCALE: [f32; 3] = [0.30, 0.75, 0.30];
 /// The arms' models, wide then slim, each right then left.
 type Arms = [[KeptModel; 2]; 2];
 
+#[derive(Clone, Copy)]
 pub struct Shape {
     model: KeptModel,
     /// The place in the model of each part that moves, if it has it.
@@ -42,7 +43,6 @@ pub struct Shape {
     belt: Option<u32>,
 }
 
-pub static KEPT: Shapes<Shape> = Shapes::new();
 static ARMS: OnceLock<Option<Arms>> = OnceLock::new();
 
 fn id(path: &str) -> Option<Identifier> {
@@ -137,8 +137,8 @@ fn draw(
     view: &super::View,
 ) -> bool {
     let gun = &view.spec;
-    let Some(shape) = KEPT.get(gun.id) else {
-        return false;
+    let Some(shape) = held(gun.id) else {
+        return true; // it comes with the next tick
     };
     if view.through_scope {
         return true; // the scope's picture hides the gun
@@ -176,6 +176,10 @@ fn draw(
         bolt = about([y, z], front);
         bolt.z += moving.bolt_back as f32;
         link = about([y, end], rear);
+    }
+    if let Some([y, z, full]) = gun.geometry.lever {
+        let out = moving.bolt_back / gun.geometry.travel;
+        link = about([y, z], (full * out).to_radians());
     }
     // What is on the barrel tips down with it.
     let tip = |p: PartPose| {
@@ -226,7 +230,7 @@ fn draw(
     let sprite = painted.as_deref().unwrap_or(GUN_SPRITE);
     let drawn = draw.kept_model(shape.model, &parts, sprite, 0xFFFFFF);
     for part in &view.parts {
-        let Some(shape) = KEPT.get(&format!("fitted_{}", part.id)) else {
+        let Some(shape) = held(&format!("fitted_{}", part.id)) else {
             continue;
         };
         let mut mount = part.mount(gun);
@@ -252,7 +256,7 @@ fn draw(
         draw.pop();
     }
     for (piece, at, [x, y]) in &view.litter {
-        if let Some(shape) = KEPT.get(&piece.model()) {
+        if let Some(shape) = held(&piece.model()) {
             draw.push();
             draw.translate(at.map(|v| (v / 16.0) as f32));
             draw.rotate_about([0.0, 1.0, 0.0], *y as f32, [0.0; 3]);

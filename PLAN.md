@@ -11,7 +11,7 @@ A WW1 and WW2 weapons mod for Horizon (Minecraft 26.4.1). Simple, chunky guns in
 | Format | WebAssembly mod | Sandboxed, and players need no compiler. The same source can be built as a native mod if performance requires it. |
 | Code and art | All original | MrCrayfish's repo has no clear licence for the mod itself. Flan's README forbids releasing its source without permission. We borrow ideas, not files. |
 | Licence | MIT | Accepted by the Horizon mod registry, which also requires public source. |
-| Vehicles | Out of scope | Tanks and planes are a project of their own. |
+| Vehicles | A separate mod, later | Tanks and planes are a project of their own. They will be an addon that works together with Trenchline. |
 
 ## Gameplay
 
@@ -25,7 +25,7 @@ A WW1 and WW2 weapons mod for Horizon (Minecraft 26.4.1). Simple, chunky guns in
 
 ## Weapons
 
-71 guns from 17 factions across both wars, 32 of them first. The full list, with attachments, grenades, gas, flares and uniforms, is in [docs/ARSENAL.md](docs/ARSENAL.md).
+94 guns of both wars. Eight countries have a tab, and rare guns of other countries share one. The full list, with attachments, grenades, gas, flares and uniforms, is in [docs/ARSENAL.md](docs/ARSENAL.md).
 
 ### Categories
 
@@ -39,7 +39,8 @@ A gun's category sets its range. Damage is full up to the effective range, then 
 | Assault Rifle | 48 blocks | 128 blocks | 50% | StG 44 |
 | Semi-Automatic Rifle | 64 blocks | 160 blocks | 60% | M1 Garand, SVT-40 |
 | Machine Gun | 80 blocks | 192 blocks | 60% | Lewis, Bren, MG 42 |
-| Bolt-Action Rifle | 96 blocks | 224 blocks | 70% | Lee-Enfield, Gewehr 98, Mosin-Nagant |
+| Bolt-Action and Lever-Action Rifle | 96 blocks | 224 blocks | 70% | Lee-Enfield, Gewehr 98, Winchester M1895 |
+| Anti-Tank Rifle | 120 blocks | 256 blocks | 80% | Boys, PTRD-41, Lahti L-39 |
 
 ## Attachments and equipment
 
@@ -68,19 +69,17 @@ Each one ends with something playable.
 15. **Radio (built, tested by script in the game, not yet by a player).** Backpack radio, field telephone, calls for artillery, smoke and supplies, and a music set.
 16. **Better guns (built, tested by script in the game, not yet by a player).** Inspecting, new attachments, special rounds, finishes, near misses, hit marker, prone and overheating.
 17. **Heavy weapons (built, tested by script in the game, not yet by a player).** Vickers, MG 08 and Maxim on their mounts, the Flak 38, the Bazooka, PIAT and Panzerfaust, and a flamethrower with a tank on the back. Artillery now shows where its shells land, and is aimed by map, coordinates, radar or marked targets.
-18. **The rest of the Full list,** faction by faction, then submission to the Horizon registry.
+18. **The rest of the guns (built, tested by script in the game, not yet by a player).** 58 more, among them 20 rare guns, four anti-tank rifles and two silent guns, and seven odd but real attachments.
+19. **Extras (built, partly tested).** Suppression, helmet on a stick, mud, wind, and saving a wounded friend. Saving needs a test with two players.
+20. **Vehicles,** as a separate mod that works together with Trenchline. Not started.
+21. **Submission to the Horizon registry.**
 
-### Ideas for later (agreed 27 December 2026, not started)
-
-In the order we would build them. Enemy soldiers come first, because everything else gets better with someone to fight.
+### Ideas, not decided
 
 1. **Enemy soldiers.** Patrols from the seven countries in our uniforms, with cover, rifles and grenades. An officer leads them; without the officer they fall apart.
 2. **Trenches in the world.** Old battlefields with dugouts, craters, wire and loot, some still held.
 3. **Capture the flag post.** Raise your country's flag to claim an area and hold it against waves or players. Builds on the flags.
-4. **Suppression.** Heavy fire shakes your view. The crack of near misses is built.
-5. **Mud and weather.** Rain dirties a gun until it is cleaned, and wind pushes gas.
-6. **Helmet on a stick** to fool a sniper.
-7. **Christmas truce.** On 25 December enemy soldiers throw snowballs.
+4. **Christmas truce.** On 25 December enemy soldiers throw snowballs. Needs the enemy soldiers.
 
 ## Repository layout
 

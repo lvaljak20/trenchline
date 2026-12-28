@@ -205,6 +205,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/lebel/flash_hider"
               }
+            },
+            {
+              "when": "maxim_silencer",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lebel/maxim_silencer"
+              }
             }
           ],
           "fallback": {
@@ -269,6 +276,13 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/lebel/cheek_rest"
+              }
+            },
+            {
+              "when": "periscope_stock",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/lebel/periscope_stock"
               }
             }
           ],

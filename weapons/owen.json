@@ -1,0 +1,52 @@
+{
+  "id": "owen",
+  "name": "Owen Gun",
+  "country": "exotic",
+  "category": "submachine_gun",
+  "magazine": 33,
+  "damage": 5.1,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 1.8,
+  "action": "self_loading",
+  "mechanism": [
+    "open_bolt"
+  ],
+  "bolt_ticks": 2,
+  "draw_ticks": 10,
+  "whole_reload": true,
+  "automatic": true,
+  "spread": {
+    "hip": 3.0,
+    "aim": 0.8,
+    "moving": 1.4,
+    "airborne": 3.5,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 0.8,
+    "yaw": 0.3,
+    "aim_multiplier": 0.72,
+    "recovery": 0.45
+  },
+  "aim_seconds": 0.2,
+  "aim_zoom": 1.2,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 33,
+    "clip_ticks": 30,
+    "round_ticks": 0,
+    "close_ticks": 8
+  },
+  "sounds": {
+    "fire": "smg",
+    "pitch": 0.98,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 10,
+    "planks": 2,
+    "copper_ingot": 2,
+    "redstone": 1
+  },
+  "from": "Australia, 1942. Fires through mud and sand"
+}

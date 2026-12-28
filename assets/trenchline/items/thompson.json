@@ -170,6 +170,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/thompson/flash_hider"
               }
+            },
+            {
+              "when": "cutts_compensator",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/thompson/cutts_compensator"
+              }
             }
           ],
           "fallback": {

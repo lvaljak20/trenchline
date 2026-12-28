@@ -205,6 +205,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/gewehr_98/flash_hider"
               }
+            },
+            {
+              "when": "maxim_silencer",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/gewehr_98/maxim_silencer"
+              }
             }
           ],
           "fallback": {
@@ -221,6 +228,13 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/gewehr_98/bayonet"
+              }
+            },
+            {
+              "when": "wire_cutter",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/gewehr_98/wire_cutter"
               }
             }
           ],
@@ -286,6 +300,13 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/gewehr_98/cheek_rest"
+              }
+            },
+            {
+              "when": "periscope_stock",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/gewehr_98/periscope_stock"
               }
             }
           ],

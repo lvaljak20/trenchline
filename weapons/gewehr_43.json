@@ -1,0 +1,50 @@
+{
+  "id": "gewehr_43",
+  "name": "Gewehr 43",
+  "country": "germany",
+  "category": "semi_auto_rifle",
+  "magazine": 10,
+  "damage": 10.4,
+  "ammo": "rifle_round",
+  "headshot_multiplier": 2.0,
+  "action": "self_loading",
+  "mechanism": [
+    "holds_open"
+  ],
+  "bolt_ticks": 6,
+  "draw_ticks": 11,
+  "whole_reload": true,
+  "spread": {
+    "hip": 3.0,
+    "aim": 0.14,
+    "moving": 2.0,
+    "airborne": 4.2,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 2.9,
+    "yaw": 0.8,
+    "aim_multiplier": 0.75,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.25,
+  "aim_zoom": 1.35,
+  "reload": {
+    "open_ticks": 9,
+    "clip_rounds": 10,
+    "clip_ticks": 32,
+    "round_ticks": 0,
+    "close_ticks": 9
+  },
+  "sounds": {
+    "fire": "rifle",
+    "pitch": 1.0,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 13,
+    "planks": 4,
+    "copper_ingot": 3,
+    "redstone": 3
+  }
+}

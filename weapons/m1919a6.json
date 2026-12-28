@@ -1,0 +1,50 @@
+{
+  "id": "m1919a6",
+  "name": "Browning M1919A6",
+  "country": "united_states",
+  "category": "machine_gun",
+  "magazine": 75,
+  "damage": 6.4,
+  "ammo": "rifle_round",
+  "headshot_multiplier": 1.6,
+  "action": "self_loading",
+  "mechanism": [],
+  "bolt_ticks": 2,
+  "draw_ticks": 21,
+  "whole_reload": true,
+  "automatic": true,
+  "spread": {
+    "hip": 5.0,
+    "aim": 0.35,
+    "moving": 2.8,
+    "airborne": 5.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 1.2,
+    "yaw": 0.4,
+    "aim_multiplier": 0.55,
+    "recovery": 0.45
+  },
+  "aim_seconds": 0.44,
+  "aim_zoom": 1.3,
+  "reload": {
+    "open_ticks": 16,
+    "clip_rounds": 75,
+    "clip_ticks": 64,
+    "round_ticks": 0,
+    "close_ticks": 16
+  },
+  "sounds": {
+    "fire": "mg",
+    "pitch": 0.98,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 22,
+    "planks": 2,
+    "copper_ingot": 8,
+    "redstone": 4
+  },
+  "heat_shots": 70
+}

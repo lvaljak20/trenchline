@@ -205,6 +205,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/arisaka_38/flash_hider"
               }
+            },
+            {
+              "when": "maxim_silencer",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/arisaka_38/maxim_silencer"
+              }
             }
           ],
           "fallback": {
@@ -269,6 +276,13 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/arisaka_38/cheek_rest"
+              }
+            },
+            {
+              "when": "periscope_stock",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/arisaka_38/periscope_stock"
               }
             }
           ],

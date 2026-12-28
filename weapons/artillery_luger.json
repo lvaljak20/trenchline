@@ -1,0 +1,51 @@
+{
+  "id": "artillery_luger",
+  "name": "Artillery Luger",
+  "country": "germany",
+  "category": "pistol",
+  "magazine": 8,
+  "damage": 6.4,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 2.0,
+  "action": "self_loading",
+  "mechanism": [
+    "holds_open"
+  ],
+  "bolt_ticks": 4,
+  "draw_ticks": 8,
+  "whole_reload": true,
+  "spread": {
+    "hip": 2.6,
+    "aim": 0.28,
+    "moving": 1.4,
+    "airborne": 3.2,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 2.9,
+    "yaw": 0.8,
+    "aim_multiplier": 0.8,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.19,
+  "aim_zoom": 1.15,
+  "reload": {
+    "open_ticks": 7,
+    "clip_rounds": 8,
+    "clip_ticks": 22,
+    "round_ticks": 0,
+    "close_ticks": 8
+  },
+  "sounds": {
+    "fire": "pistol",
+    "pitch": 1.04,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 7,
+    "planks": 3,
+    "copper_ingot": 2
+  },
+  "effective_range": 26.0,
+  "range": 90.0
+}

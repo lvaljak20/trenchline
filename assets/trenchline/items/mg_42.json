@@ -160,6 +160,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/mg_42/rifle_scope"
               }
+            },
+            {
+              "when": "vampir_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/mg_42/vampir_scope"
+              }
             }
           ],
           "fallback": {

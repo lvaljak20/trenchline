@@ -1,6 +1,6 @@
 # The arsenal: everything Trenchline could have
 
-The full list of what Trenchline will have. The Core guns of both wars are built; the README says what else is. The order of work is in [PLAN.md](../PLAN.md).
+The research that the guns were chosen from. All Core and Full guns are built, and so are some of those marked as not planned; the README has the list of what is in the mod. The order of work is in [PLAN.md](../PLAN.md).
 
 ## Decisions (27 December 2026)
 
@@ -12,6 +12,9 @@ The full list of what Trenchline will have. The Core guns of both wars are built
 | Do explosions break blocks? | A **server setting**, off by default |
 | How strong is gas? | **Deadly** if you stay in it; a mask stops it |
 | Mounted machine guns, flamethrower? | **Last** (now built) |
+| Rare guns of other countries? (28 December) | **Yes**, 20 of them in one tab called Exotic, without uniforms or flags of their own |
+| Odd attachments? (28 December) | **Yes**, if they were real |
+| Vehicles? (28 December) | **Later**, as a separate mod that works together with this one |
 
 ## Guns
 
@@ -159,6 +162,37 @@ A gas grenade makes a cloud that spreads, sinks into trenches and fades. A gas m
 
 No Nazi symbols on anything.
 
+## Rare guns and odd parts (added 28 December 2026)
+
+| Gun | From | Remarkable for |
+|---|---|---|
+| Madsen | Denmark | The first light machine gun |
+| Mondragón M1908 | Mexico | An early self-loading rifle, used from German aeroplanes |
+| Huot | Canada | A machine gun made from the Ross rifle |
+| Hellriegel M1915 | Austria-Hungary | A prototype that is known only from photographs |
+| Villar Perosa M15 | Italy | Two guns in one, with an extreme rate of fire |
+| Cei-Rigotti | Italy | Could fire one shot or all of them, around 1900 |
+| Mauser M1903 | Ottoman Empire | The Turkish infantry's rifle |
+| Hanyang 88, Shanxi Type 17 | China | A long-serving copy of the Gewehr 88, and a Mauser C96 in .45 |
+| Owen | Australia | Its magazine is on top |
+| Charlton | New Zealand | An automatic made from old bolt-action rifles |
+| ZB vz. 26, ZK-383 | Czechoslovakia | The Bren's forerunner, and a submachine gun with a bipod |
+| Danuvia 43M | Hungary | A very strong pistol round |
+| Orița M1941 | Romania | |
+| Vis wz. 35, Błyskawica | Poland | The army's pistol, and a submachine gun built in secret |
+| Ljungman Ag m/42 | Sweden | |
+| Suomi KP/-31, Lahti L-39 | Finland | The Winter War's submachine gun, and a 20 mm rifle |
+
+| Part | Real? |
+|---|---|
+| Krummlauf | A bent barrel for the StG 44, with a periscope |
+| Vampir (ZG 1229) | An infrared scope with a battery on the back |
+| Periscope rifle | Built in the trenches from 1915 |
+| Pritchard bayonet | A blade for the Webley revolver |
+| Wire cutter | Issued for the Lee-Enfield |
+| Cutts compensator | On many Thompsons |
+| Maxim silencer | On sale from 1909 |
+
 ## What Horizon allows
 
 | Feature | Possible? | How |
@@ -170,7 +204,7 @@ No Nazi symbols on anything.
 | Grenades, explosions, gas damage | Yes | The game offers thrown items, explosions and effects to our format |
 | Helmets and uniforms | Yes | Layers drawn on the player |
 | Flares that light the ground | Needs a test | I found no moving lights in the guide. Temporary light blocks should work |
-| Night scope | Needs a test | Probably the night vision effect with a green overlay |
+| Night scope | Yes (built) | The night vision effect, shown only through the scope, with a green tint |
 
 ## Work per gun
 
@@ -184,6 +218,8 @@ Each gun needs its own model, numbers and animation, and a sound. Where no free 
 - Reflector sights: [Wikipedia](https://en.wikipedia.org/wiki/Reflector_sight), [Hi-Lux history](https://hi-luxoptics.com/blogs/history/early-reflex-sights)
 - Scopes: [SMLE sniping rifles](https://rifleman.org.uk/No.1_Mk.III_SMLE_Sniping_Rifle.html), [Galilean sights](https://www.americanrifleman.org/content/wwi-galilean-sights-an-evolution-in-sniping), [Warner & Swasey](https://www.forgottenweapons.com/m1903-sniper-rifle-with-warner-swasey-m1913-musket-sight-at-ria/), [PU](https://en.wikipedia.org/wiki/PU_scope), [night scopes](https://en.wikipedia.org/wiki/Night-vision_device)
 - [Periscope rifles](https://en.wikipedia.org/wiki/Periscope_rifle), [Luger snail drum](https://www.forgottenweapons.com/slow-motion-luger-snail-drum/), [trench Mauser](https://www.forgottenweapons.com/wwi-trench-mauser-at-james-d-julia/)
+- Rare guns: [Cei-Rigotti](https://modernfirearms.net/en/military-rifles/self-loading-rifles/italy-self-loading-rifles/cei-rigotti-2/), [Hellriegel](https://en.wikipedia.org/wiki/Standsch%C3%BCtze_Hellriegel_M1915), [Huot](https://en.wikipedia.org/wiki/Huot_Automatic_Rifle), [ZK-383](https://en.wikipedia.org/wiki/ZK-383), [Danuvia 43M](https://en.wikipedia.org/wiki/Danuvia_43M_submachine_gun), [Orița](https://www.forgottenweapons.com/romanian-orita-smg/), [Owen](https://www.militarytimes.com/tacticool/2020/01/30/tbt-the-owen-submachine-gun-inventiveness-from-oz/), [China](https://en.wikipedia.org/wiki/List_of_World_War_II_weapons_of_China), [Ljungman](https://en.wikipedia.org/wiki/Automatgev%C3%A4r_m/42)
+- Odd parts: [Krummlauf](https://en.wikipedia.org/wiki/Krummlauf), [periscope rifles](https://www.americanrifleman.org/content/sniping-from-below-periscope-rifles-in-world-war-i/), [Pritchard bayonet](https://forgottenweapons.com/pritchard-bayonet-for-the-webley-revolver-video), [Vampir](https://en.wikipedia.org/wiki/Zielger%C3%A4t_1229), [wire cutter](https://collections.museumsvictoria.com.au/items/715905), [Cutts compensator](https://www.sandboxx.us/news/the-cutts-compensator-and-the-thompson-smg-adoption-a-tale-of-marine-corps-corruption/)
 - [Gas](https://en.wikipedia.org/wiki/Chemical_weapons_in_World_War_I), [flares](https://spartacus-educational.com/FWWlight.htm)
 
-Not confirmed in these sources, so to check before building: most of the Finnish entries, the 8x Unertl, the ZF 41's zoom, the helmet models, and details in the notes such as magazine sizes.
+Not confirmed in these sources: the Charlton, some dates in the rare guns' notes, most of the Finnish entries, the 8x Unertl, the ZF 41's zoom, the helmet models, and details in the notes such as magazine sizes.

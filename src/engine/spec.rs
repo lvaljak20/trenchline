@@ -38,6 +38,10 @@ pub struct GunSpec {
     /// The line through the sights, in model units above the bore.
     pub sight_line: f64,
     pub overlay: Overlay,
+    /// From a country without a tab of its own: its tooltip says which.
+    pub rare: bool,
+    /// Made against armour: every bullet goes through it, and through several things behind.
+    pub heavy: bool,
     /// Suppressed: heard only near by, and no flash.
     pub quiet: bool,
     /// Its clip leaves it with a ping after the last shot.
@@ -62,6 +66,14 @@ pub struct GunSpec {
     pub load: Load,
     /// Lights what it points at.
     pub lamp: bool,
+    /// The barrel shoots this many degrees to the right of where the gun points.
+    pub bend: f64,
+    /// Aimed, eye and barrel are this far to the right and up, in blocks.
+    pub peek: [f64; 2],
+    /// Its scope sees in the dark, with a battery on the back.
+    pub night: bool,
+    /// A stab cuts wire.
+    pub cuts: bool,
     pub geometry: Geometry,
 }
 
@@ -187,6 +199,9 @@ pub struct Geometry {
     /// A bolt that folds up at its knee: the height of its three joints, then the depth of each from
     /// the front.
     pub toggle: Option<[f64; 4]>,
+    /// A lever under the grip that works the bolt: the height and depth of its joint, and how many
+    /// degrees it swings down.
+    pub lever: Option<[f64; 3]>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

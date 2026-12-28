@@ -1,0 +1,51 @@
+{
+  "id": "lahti_l39",
+  "name": "Lahti L-39",
+  "country": "exotic",
+  "category": "anti_tank_rifle",
+  "magazine": 10,
+  "damage": 24.0,
+  "ammo": "anti_tank_round",
+  "headshot_multiplier": 2.0,
+  "action": "self_loading",
+  "bolt_ticks": 14,
+  "draw_ticks": 34,
+  "spread": {
+    "hip": 9.0,
+    "aim": 1.6,
+    "moving": 4.0,
+    "airborne": 8.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 9.5,
+    "yaw": 2.5,
+    "aim_multiplier": 0.9,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.65,
+  "aim_zoom": 1.45,
+  "reload": {
+    "open_ticks": 20,
+    "clip_rounds": 10,
+    "clip_ticks": 60,
+    "round_ticks": 0,
+    "close_ticks": 20
+  },
+  "sounds": {
+    "fire": "cannon",
+    "pitch": 1.5,
+    "action": "bolt"
+  },
+  "recipe": {
+    "iron_ingot": 30,
+    "planks": 4,
+    "copper_ingot": 8,
+    "redstone": 6
+  },
+  "whole_reload": true,
+  "mechanism": [
+    "holds_open"
+  ],
+  "from": "Finland, 1939. The \"Elephant Gun\", 20 mm"
+}

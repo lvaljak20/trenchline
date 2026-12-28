@@ -1,0 +1,50 @@
+{
+  "id": "shanxi_17",
+  "name": "Shanxi Type 17",
+  "country": "exotic",
+  "category": "pistol",
+  "magazine": 10,
+  "damage": 7.6,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 2.0,
+  "action": "self_loading",
+  "mechanism": [
+    "holds_open"
+  ],
+  "bolt_ticks": 5,
+  "draw_ticks": 6,
+  "whole_reload": true,
+  "spread": {
+    "hip": 2.2,
+    "aim": 0.5,
+    "moving": 1.2,
+    "airborne": 3.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 3.6,
+    "yaw": 0.9,
+    "aim_multiplier": 0.8,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.14,
+  "aim_zoom": 1.15,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 10,
+    "clip_ticks": 26,
+    "round_ticks": 0,
+    "close_ticks": 8
+  },
+  "sounds": {
+    "fire": "pistol",
+    "pitch": 0.9,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 8,
+    "planks": 2,
+    "copper_ingot": 2
+  },
+  "from": "China, 1929. A broomhandle in .45"
+}

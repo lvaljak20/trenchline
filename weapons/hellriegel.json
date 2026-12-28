@@ -1,0 +1,53 @@
+{
+  "id": "hellriegel",
+  "name": "Standsch\u00fctze Hellriegel",
+  "country": "exotic",
+  "category": "submachine_gun",
+  "magazine": 160,
+  "damage": 4.2,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 1.8,
+  "action": "self_loading",
+  "mechanism": [
+    "open_bolt"
+  ],
+  "bolt_ticks": 2,
+  "draw_ticks": 18,
+  "whole_reload": true,
+  "automatic": true,
+  "spread": {
+    "hip": 4.0,
+    "aim": 0.7,
+    "moving": 2.2,
+    "airborne": 4.6,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 0.8,
+    "yaw": 0.3,
+    "aim_multiplier": 0.6,
+    "recovery": 0.45
+  },
+  "aim_seconds": 0.36,
+  "aim_zoom": 1.2,
+  "reload": {
+    "open_ticks": 16,
+    "clip_rounds": 160,
+    "clip_ticks": 76,
+    "round_ticks": 0,
+    "close_ticks": 16
+  },
+  "sounds": {
+    "fire": "smg",
+    "pitch": 0.9,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 20,
+    "planks": 5,
+    "copper_ingot": 8,
+    "redstone": 4
+  },
+  "heat_shots": 130,
+  "from": "Austria-Hungary, 1915. Known from four photographs"
+}

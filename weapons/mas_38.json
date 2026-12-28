@@ -1,0 +1,51 @@
+{
+  "id": "mas_38",
+  "name": "MAS-38",
+  "country": "france",
+  "category": "submachine_gun",
+  "magazine": 32,
+  "damage": 4.3,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 1.8,
+  "action": "self_loading",
+  "mechanism": [
+    "open_bolt"
+  ],
+  "bolt_ticks": 2,
+  "draw_ticks": 10,
+  "whole_reload": true,
+  "automatic": true,
+  "spread": {
+    "hip": 3.0,
+    "aim": 0.8,
+    "moving": 1.4,
+    "airborne": 3.5,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 0.8,
+    "yaw": 0.35,
+    "aim_multiplier": 0.72,
+    "recovery": 0.45
+  },
+  "aim_seconds": 0.2,
+  "aim_zoom": 1.2,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 32,
+    "clip_ticks": 34,
+    "round_ticks": 0,
+    "close_ticks": 8
+  },
+  "sounds": {
+    "fire": "smg",
+    "pitch": 1.2,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 10,
+    "planks": 3,
+    "copper_ingot": 2,
+    "redstone": 2
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "id": "hi_power",
+  "name": "Browning Hi-Power",
+  "country": "britain",
+  "category": "pistol",
+  "magazine": 13,
+  "damage": 6.2,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 2.0,
+  "action": "self_loading",
+  "mechanism": [
+    "holds_open"
+  ],
+  "bolt_ticks": 4,
+  "draw_ticks": 6,
+  "whole_reload": true,
+  "spread": {
+    "hip": 2.2,
+    "aim": 0.5,
+    "moving": 1.2,
+    "airborne": 3.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 2.9,
+    "yaw": 0.8,
+    "aim_multiplier": 0.8,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.14,
+  "aim_zoom": 1.15,
+  "reload": {
+    "open_ticks": 7,
+    "clip_rounds": 13,
+    "clip_ticks": 24,
+    "round_ticks": 0,
+    "close_ticks": 8
+  },
+  "sounds": {
+    "fire": "pistol",
+    "pitch": 1.02,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 6,
+    "planks": 2,
+    "copper_ingot": 2
+  }
+}

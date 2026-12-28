@@ -1,0 +1,50 @@
+{
+  "id": "pps_43",
+  "name": "PPS-43",
+  "country": "russia",
+  "category": "submachine_gun",
+  "magazine": 35,
+  "damage": 4.4,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 1.8,
+  "action": "self_loading",
+  "mechanism": [
+    "open_bolt"
+  ],
+  "bolt_ticks": 2,
+  "draw_ticks": 8,
+  "whole_reload": true,
+  "automatic": true,
+  "spread": {
+    "hip": 3.0,
+    "aim": 0.8,
+    "moving": 1.4,
+    "airborne": 3.5,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 0.85,
+    "yaw": 0.35,
+    "aim_multiplier": 0.72,
+    "recovery": 0.45
+  },
+  "aim_seconds": 0.2,
+  "aim_zoom": 1.2,
+  "reload": {
+    "open_ticks": 7,
+    "clip_rounds": 35,
+    "clip_ticks": 30,
+    "round_ticks": 0,
+    "close_ticks": 7
+  },
+  "sounds": {
+    "fire": "smg",
+    "pitch": 1.08,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 10,
+    "copper_ingot": 1,
+    "redstone": 1
+  }
+}

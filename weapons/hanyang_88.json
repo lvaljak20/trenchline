@@ -1,0 +1,50 @@
+{
+  "id": "hanyang_88",
+  "name": "Hanyang 88",
+  "country": "exotic",
+  "category": "bolt_action_rifle",
+  "magazine": 5,
+  "damage": 12.8,
+  "ammo": "rifle_round",
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "bolt_ticks": 22,
+  "draw_ticks": 11,
+  "spread": {
+    "hip": 3.0,
+    "aim": 0.06,
+    "moving": 2.0,
+    "airborne": 4.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 3.5,
+    "yaw": 0.8,
+    "aim_multiplier": 0.75,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.24,
+  "aim_zoom": 1.35,
+  "reload": {
+    "open_ticks": 7,
+    "clip_rounds": 5,
+    "clip_ticks": 24,
+    "round_ticks": 0,
+    "close_ticks": 9
+  },
+  "sounds": {
+    "fire": "rifle",
+    "pitch": 0.96,
+    "action": "bolt"
+  },
+  "recipe": {
+    "iron_ingot": 9,
+    "planks": 5,
+    "copper_ingot": 1
+  },
+  "mechanism": [
+    "drops_clip"
+  ],
+  "whole_reload": true,
+  "from": "China, 1895. In service for fifty years"
+}

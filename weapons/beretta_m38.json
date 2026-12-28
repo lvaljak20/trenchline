@@ -1,0 +1,51 @@
+{
+  "id": "beretta_m38",
+  "name": "Beretta Model 38",
+  "country": "italy",
+  "category": "submachine_gun",
+  "magazine": 30,
+  "damage": 5.2,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 1.8,
+  "action": "self_loading",
+  "mechanism": [
+    "open_bolt"
+  ],
+  "bolt_ticks": 2,
+  "draw_ticks": 10,
+  "whole_reload": true,
+  "automatic": true,
+  "spread": {
+    "hip": 2.8,
+    "aim": 0.55,
+    "moving": 1.4,
+    "airborne": 3.4,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 0.9,
+    "yaw": 0.35,
+    "aim_multiplier": 0.72,
+    "recovery": 0.45
+  },
+  "aim_seconds": 0.2,
+  "aim_zoom": 1.2,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 30,
+    "clip_ticks": 32,
+    "round_ticks": 0,
+    "close_ticks": 8
+  },
+  "sounds": {
+    "fire": "smg",
+    "pitch": 1.04,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 11,
+    "planks": 4,
+    "copper_ingot": 2,
+    "redstone": 2
+  }
+}

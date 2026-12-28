@@ -399,7 +399,34 @@ def worked_out(faces, around, density, corner, lit):
 # ---------------------------------------------------------------- pictures
 
 
+@functools.lru_cache(None)
+def looks(of):
+    """What tells one whole texture from another. Those are kept, so the place of each is its own."""
+    whole = next(t for t in (texture(), *map(finished, FINISHES)) if id(t) == of)
+    return hashlib.sha256(whole.tobytes()).hexdigest()
+
+
 def picture(meshes, turn, size, scale=None, middle=None, margin=1.0, textures=None):
+    """As `drawn`, or as it was drawn before from the very same meshes by this same file."""
+    key = hashlib.sha256(Path(__file__).read_bytes())
+    key.update(repr((size, scale, None if middle is None else [float(v) for v in middle], margin, len(meshes))).encode())
+    key.update("".join(looks(id(t)) for t in textures or [texture()]).encode())
+    for a in (turn, *(a for m in meshes for a in m)):
+        a = np.ascontiguousarray(a)
+        key.update(repr((a.shape, a.dtype.str)).encode() + a.tobytes())
+    path = CACHE / f"{key.hexdigest()}.png.npz"
+    if path.exists():
+        with np.load(path) as old:
+            return old["img"]
+    img = drawn(meshes, turn, size, scale, middle, margin, textures)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    part = path.with_suffix(f".{os.getpid()}.npz")
+    np.savez_compressed(part, img=img)
+    os.replace(part, path)
+    return img
+
+
+def drawn(meshes, turn, size, scale=None, middle=None, margin=1.0, textures=None):
     """Draws baked meshes flat, seen along -z after `turn`. Returns RGBA, or one after the other for
     each of `textures`."""
     tex = np.concatenate([np.array(t) for t in textures], -1) if textures else np.array(texture())

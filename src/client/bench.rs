@@ -23,7 +23,7 @@ type Rect = [f32; 4];
 const LEAST: [f32; 2] = [312.0, 212.0];
 const MOST_WIDE: f32 = 404.0;
 const ROW: f32 = 18.0;
-const TAB_ROW: f32 = 15.0;
+const TAB_ROW: f32 = 14.0;
 const TABS_WIDTH: f32 = 94.0;
 const TOP: f32 = 24.0;
 /// The boxes for what is fitted to a gun.
@@ -580,6 +580,10 @@ fn changes(a: &Attachment, magazine: u32) -> Vec<(&'static str, String, bool)> {
     for (key, is) in [
         ("hides_flash", a.hides_flash),
         ("lamp", a.lamp),
+        ("bend", a.bend != 0.0),
+        ("peek", a.peek[1] > 0.0),
+        ("night", a.night),
+        ("cuts", a.cuts),
         ("looks", a.slot == Slot::Finish),
     ] {
         if is {
@@ -786,6 +790,10 @@ mod tests {
             "rest",
             "hides_flash",
             "lamp",
+            "bend",
+            "peek",
+            "night",
+            "cuts",
             "looks",
             "damage",
         ] {

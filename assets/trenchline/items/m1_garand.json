@@ -198,6 +198,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/m1_garand/flash_hider"
               }
+            },
+            {
+              "when": "maxim_silencer",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/m1_garand/maxim_silencer"
+              }
             }
           ],
           "fallback": {
@@ -262,6 +269,13 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/m1_garand/cheek_rest"
+              }
+            },
+            {
+              "when": "periscope_stock",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/m1_garand/periscope_stock"
               }
             }
           ],

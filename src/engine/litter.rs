@@ -20,10 +20,11 @@ pub enum Piece {
 
 impl Piece {
     #[cfg(test)]
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Case("rifle_round"),
         Self::Case("pistol_round"),
         Self::Case("shotgun_shell"),
+        Self::Case("anti_tank_round"),
         Self::Clip,
         Self::Strip,
     ];

@@ -1,0 +1,45 @@
+{
+  "id": "kar_98a",
+  "name": "Karabiner 98a",
+  "country": "germany",
+  "category": "bolt_action_rifle",
+  "magazine": 5,
+  "damage": 12.6,
+  "ammo": "rifle_round",
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "bolt_ticks": 20,
+  "draw_ticks": 9,
+  "spread": {
+    "hip": 2.7,
+    "aim": 0.09,
+    "moving": 1.7,
+    "airborne": 3.8,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 3.9,
+    "yaw": 0.9,
+    "aim_multiplier": 0.75,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.2,
+  "aim_zoom": 1.35,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 5,
+    "clip_ticks": 28,
+    "round_ticks": 12,
+    "close_ticks": 10
+  },
+  "sounds": {
+    "fire": "rifle",
+    "pitch": 1.06,
+    "action": "bolt"
+  },
+  "recipe": {
+    "iron_ingot": 8,
+    "planks": 5,
+    "copper_ingot": 2
+  }
+}

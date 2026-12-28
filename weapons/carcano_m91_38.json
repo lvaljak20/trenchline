@@ -1,0 +1,49 @@
+{
+  "id": "carcano_m91_38",
+  "name": "Carcano M91/38",
+  "country": "italy",
+  "category": "bolt_action_rifle",
+  "magazine": 6,
+  "damage": 12.8,
+  "ammo": "rifle_round",
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "bolt_ticks": 19,
+  "draw_ticks": 9,
+  "spread": {
+    "hip": 2.7,
+    "aim": 0.09,
+    "moving": 1.7,
+    "airborne": 3.8,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 3.5,
+    "yaw": 0.8,
+    "aim_multiplier": 0.75,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.2,
+  "aim_zoom": 1.35,
+  "reload": {
+    "open_ticks": 7,
+    "clip_rounds": 6,
+    "clip_ticks": 24,
+    "round_ticks": 0,
+    "close_ticks": 9
+  },
+  "sounds": {
+    "fire": "rifle",
+    "pitch": 1.08,
+    "action": "bolt"
+  },
+  "recipe": {
+    "iron_ingot": 8,
+    "planks": 5,
+    "copper_ingot": 1
+  },
+  "mechanism": [
+    "drops_clip"
+  ],
+  "whole_reload": true
+}

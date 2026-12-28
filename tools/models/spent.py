@@ -13,6 +13,7 @@ def case(r, long, neck=None):
 PIECES = {
     "rifle_round": case(0.19, 1.8, 0.13),
     "pistol_round": case(0.17, 0.75),
+    "anti_tank_round": case(0.30, 3.2, 0.20),
     "shotgun_shell": lathe("red", [(-0.95, 0.30), (0.55, 0.30)], sides=8) + lathe("brass", [(0.5, 0.31), (0.88, 0.31), (0.9, 0.35), (0.95, 0.35)], sides=8),
     # Two walls and a back, as the rounds left it
     "clip": block("steel", (-0.36, -0.75, 0.30), (0.36, 0.75, 0.40))

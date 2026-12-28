@@ -6,7 +6,7 @@ What a lathe would make is round and smooth here, unlike the guns: a sight is cl
 from .parts import *
 
 # The height of each sight's middle above its foot, for the line of sight.
-HEIGHTS = {"reflector_sight": 1.50, "trench_scope": 1.30, "sniper_scope": 1.30, "rifle_scope": 1.30, "long_scope": 1.42}
+HEIGHTS = {"reflector_sight": 1.50, "trench_scope": 1.30, "sniper_scope": 1.30, "rifle_scope": 1.30, "long_scope": 1.42, "vampir_scope": 1.50}
 ROUND = 20
 BLACK, STEEL, BRASS = "smooth_black", "smooth_steel", "smooth_brass"
 
@@ -245,7 +245,84 @@ def shoulder_stock():
     return out + knob(BRASS, 0.17, 0.30, 0.44, 0.05, 0.2, 14)
 
 
+def krummlauf():
+    """The bent barrel of 1944: a clamp, the bend, and the box with its prisms on top."""
+    out = pipe(STEEL, [(-0.5, 0.48), (-0.4, 0.56), (0.7, 0.56), (0.8, 0.48)], 0.30, 0.0) + knob(BRASS, 0.14, 0.52, 0.76, 0.0, 0.3, 12)
+    way = [(0.0, 0.0, -0.3), (0.0, 0.0, -1.4), (0.12, 0.0, -2.2), (0.42, 0.0, -3.1), (0.92, 0.0, -4.1), (1.50, 0.0, -5.1), (2.08, 0.0, -6.1)]
+    a = np.radians(30)
+    cut = lambda p, t, r: [(p[0] + r * np.cos(k) * np.cos(t), p[1] + r * np.sin(k), p[2] + r * np.cos(k) * np.sin(t)) for k in np.linspace(0, 2 * np.pi, 16, endpoint=False)]
+    turn = [0.0, 0.0, a * 0.35, a * 0.75, a, a, a]
+    out += rings(BLACK, [cut(p, t, 0.34) for p, t in zip(way, turn)][::-1])
+    for i in (4, 5):
+        out += rings(STEEL, [cut([way[i][k] + d * (way[i + 1][k] - way[i][k]) for k in range(3)], a, 0.42) for d in (0.55, 0.35)])
+    end = [way[-1][0] + 0.004 * np.sin(a), 0.0, way[-1][2] - 0.004 * np.cos(a)]
+    out += rings("bore", [cut(end, a, 0.18), cut(way[-1], a, 0.18)])
+    # The periscope: two small boxes joined by a tube, the front one turned with the barrel
+    out += block(BLACK, (-0.42, 0.55, -1.3), (0.42, 1.75, -0.3)) + block("lens", (-0.28, 0.85, -0.32), (0.28, 1.5, -0.27)) + block(STEEL, (-0.12, 0.3, -1.0), (0.12, 0.6, -0.6))
+    front = moved(turned(block(BLACK, (-0.42, 0.55, -0.5), (0.42, 1.75, 0.5)) + block("lens", (-0.28, 0.85, -0.54), (0.28, 1.5, -0.48)), "y", -30), (0.25, 0.0, -2.0))
+    return out + front
+
+
+def cutts():
+    """Slots across the top, through which the gas blows upwards."""
+    out = pipe(STEEL, [(-2.3, 0.44), (-2.24, 0.52), (-0.2, 0.52), (-0.1, 0.46), (0.5, 0.46)], 0.22, 0.0)
+    return out + [f for z in (-2.0, -1.55, -1.10, -0.65) for f in block("bore", (-0.36, 0.30, z), (0.36, 0.53, z + 0.22))] + knob(BRASS, 0.1, 0.44, 0.56, 0.0, 0.2, 12)
+
+
+def maxim_silencer():
+    """Hiram Percy Maxim's: its can hangs below the bore, so that the sights stay clear."""
+    y = -0.22
+    out = turning(BLACK, [(-4.90, 0.56), (-4.82, 0.66), (-0.40, 0.66), (-0.32, 0.56)], y=y) + pipe(STEEL, [(-0.4, 0.40), (0.4, 0.40), (0.5, 0.36)], 0.24, 0.0)
+    out += [f for z in (-4.4, -0.9) for f in turning(BRASS, [(z, 0.66), (z + 0.03, 0.69), (z + 0.17, 0.69), (z + 0.2, 0.66)], y=y, cap=(False, False))]
+    return out + turning("bore", [(-4.91, 0.17), (-4.899, 0.17)])
+
+
+def pritchard():
+    """A cruciform French blade in a gunmetal hilt that clips under the barrel."""
+    blade = lambda z, r: [(r * np.cos(k) * (1.0 if i % 2 == 0 else 0.42), -0.05 + r * np.sin(k) * (1.0 if i % 2 == 0 else 0.42), z) for i, k in enumerate(np.linspace(0, 2 * np.pi, 8, endpoint=False))]
+    out = rings(STEEL, [blade(-5.6, 0.02), blade(-4.9, 0.11), blade(-0.6, 0.20)])
+    out += rings(BRASS, [oval(z, -0.05, w, h, power=3.4) for z, w, h in ((-0.75, 0.26, 0.34), (-0.6, 0.34, 0.46), (1.2, 0.34, 0.46), (3.0, 0.26, 0.34), (3.2, 0.18, 0.26))])
+    out += block(BRASS, (-0.14, -0.95, -0.55), (0.14, 0.45, -0.25)) + knob(STEEL, 0.13, 0.32, 0.46, -0.05, 1.6, 12)
+    return moved(out, (0, 0.34, 0))
+
+
+def wire_cutter():
+    """Two horns that lead the wire into the jaws under the muzzle."""
+    out = block(BLACK, (-0.30, -0.24, -0.9), (0.30, 0.10, 1.4)) + knob(BRASS, 0.17, 0.30, 0.44, -0.07, 0.5, 14) + knob(BRASS, 0.17, -0.30, -0.44, -0.07, 0.5, 14)
+    for s in (-1, 1):
+        out += sweep(STEEL, [(s * 0.24, -0.07, -0.5), (s * 0.20, -0.07, -1.5), (s * 0.42, -0.07, -2.4), (s * 1.00, -0.07, -3.3), (s * 1.12, -0.07, -3.8)], [0.17, 0.15, 0.13, 0.11, 0.07])
+    return out + rings(BLACK, [oval(z, 0.35, 0.52, 0.52, power=2.2) for z in (0.7, 1.2)])
+
+
+def vampir():
+    """The tube that sees infrared, and the lamp above it that shines it."""
+    y = HEIGHTS["vampir_scope"]
+    out = scope(6.6, 0.42, 0.66, y)
+    up = y + 2.15
+    out += turning(BLACK, [(-1.30, 1.22), (-1.24, 1.32), (-0.90, 1.32), (-0.55, 1.05), (0.25, 0.70), (0.80, 0.62), (0.90, 0.50)], y=up, sides=28)
+    out += turning("lens", [(-1.36, 0.70), (-1.33, 1.05), (-1.29, 1.18)], y=up, sides=28) + turning(STEEL, [(-1.34, 1.24), (-1.32, 1.30), (-1.22, 1.36), (-1.12, 1.36), (-1.10, 1.30)], y=up, cap=(False, False), sides=28)
+    out += block(STEEL, (-0.22, y + 0.35, -0.75), (0.22, up - 0.8, 0.15)) + sweep(BLACK, [(0.0, up, 0.85), (0.0, up - 0.3, 1.7), (0.5, y + 0.6, 2.1), (0.75, y - 0.6, 2.2)], 0.12)
+    return out
+
+
+def periscope_stock():
+    """A wooden frame behind the rifle: its lower glass is for the eye, its upper looks along the sights."""
+    out = block("smooth_wood", (-0.95, -6.6, -2.4), (0.95, 6.8, -0.5)) + block(BLACK, (-1.05, 6.7, -2.5), (1.05, 7.0, -0.4)) + block(BLACK, (-1.05, -6.9, -2.5), (1.05, -6.5, -0.4))
+    out += block("lens", (-0.65, 4.9, -2.45), (0.65, 6.3, -2.39)) + block("lens", (-0.65, -6.0, -0.52), (0.65, -4.6, -0.45))
+    out += [f for y in (-3.4, 0.2, 3.6) for f in block(STEEL, (-1.02, y, -2.47), (1.02, y + 0.4, -0.43))]
+    # The second butt, lower down, for the shoulder in the trench
+    out += rings("smooth_wood", [oval(z, y, w, h, power=3.0) for z, y, w, h in ((-0.6, -4.0, 0.40, 0.55), (1.6, -4.4, 0.42, 0.9), (3.6, -4.8, 0.46, 1.5))]) + rings(STEEL, [oval(z, -4.8, 0.45, 1.5, power=3.0) for z in (3.58, 3.8)])
+    return out + sweep(STEEL, [(0, -2.9, -2.4), (0, -2.6, -5.0), (0, -1.0, -8.0)], 0.12)
+
+
 MODELS = {
+    "krummlauf": krummlauf(),
+    "cutts_compensator": cutts(),
+    "maxim_silencer": maxim_silencer(),
+    "pritchard_bayonet": pritchard(),
+    "wire_cutter": wire_cutter(),
+    "vampir_scope": vampir(),
+    "periscope_stock": periscope_stock(),
     "grenade_cup": grenade_cup(),
     "reflector_sight": reflex(),
     "trench_scope": scope(5.0, 0.27, 0.43, 1.30),

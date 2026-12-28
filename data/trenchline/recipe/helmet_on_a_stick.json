@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "III",
+    " K ",
+    " K "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "K": "minecraft:stick"
+  },
+  "result": {
+    "id": "trenchline:helmet_on_a_stick",
+    "count": 1
+  }
+}

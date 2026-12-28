@@ -36,6 +36,8 @@ const FLARE_LASTS: i64 = 600;
 const FLARE_SINKS: f64 = 0.05;
 /// How far from a flare players are shown its light, in blocks.
 const LIGHT_SEEN: f64 = 128.0;
+/// Ticks between two looks at the wind.
+const BLOWS: i64 = 10;
 /// The most clouds at once. The oldest goes when there are more.
 const MOST_CLOUDS: usize = 24;
 /// Ticks until phosgene is felt.
@@ -65,6 +67,8 @@ struct Cloud {
     cells: Vec<Cell>,
     born: i64,
     thrower: u128,
+    /// How far the wind has taken it, short of a whole block.
+    carried: [f64; 2],
 }
 
 struct Dose {
@@ -588,6 +592,7 @@ fn settle(level: LevelRef, kind: Kind, cells: Vec<Cell>, thrower: u128) {
         cells,
         born,
         thrower,
+        carried: [0.0; 2],
     });
 }
 
@@ -605,6 +610,11 @@ fn tick_clouds(host: &mut dyn ServerHost) {
         let mut st = state();
         (st.now, std::mem::take(&mut st.clouds))
     };
+    if now % BLOWS == 0 {
+        for c in clouds.iter_mut().filter(|c| c.kind != Kind::Fire) {
+            blow(host, c);
+        }
+    }
     clouds.retain(|c| now - c.born < c.kind.lasts());
     // Each mask's filter wears once a second, however many clouds there are.
     let mut worn = HashSet::new();
@@ -614,16 +624,40 @@ fn tick_clouds(host: &mut dyn ServerHost) {
         if filled.is_empty() {
             continue;
         }
-        if age % 2 == 0 {
+        if now % 2 == 0 {
             show_cloud(host, c, filled);
         }
-        if age % 20 == 10 {
+        if now % 20 == 10 {
             touch(host, c, filled, now, &mut worn);
         }
     }
     let mut st = state();
     clouds.append(&mut st.clouds);
     st.clouds = clouds;
+}
+
+/// The wind carries a cloud on, and rain washes gas out of the air twice as fast.
+fn blow(host: &mut dyn ServerHost, c: &mut Cloud) {
+    if c.kind.is_gas() && crate::weather::wet(host, c.level) > 0 {
+        c.born -= BLOWS;
+    }
+    let wind = crate::weather::wind(host, c.level);
+    let step: [i32; 2] = std::array::from_fn(|i| {
+        c.carried[i] += wind[i] * BLOWS as f64 / 20.0;
+        let whole = c.carried[i].trunc();
+        c.carried[i] -= whole;
+        whole as i32
+    });
+    if step == [0, 0] {
+        return;
+    }
+    let level = c.level;
+    let open = |a: Cell, b: Cell| {
+        let (a, b) = (middle(a), middle(b));
+        let clip = level.clip(host, a, b, ClipBlock::Collider, ClipFluid::Any);
+        clip.is_some_and(|c| c.miss)
+    };
+    c.cells = crate::engine::wind::pushed(&c.cells, step, open);
 }
 
 fn show_cloud(host: &mut dyn ServerHost, c: &Cloud, filled: &[Cell]) {

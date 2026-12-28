@@ -1,0 +1,47 @@
+{
+  "id": "boys",
+  "name": "Boys Anti-Tank Rifle",
+  "country": "britain",
+  "category": "anti_tank_rifle",
+  "magazine": 5,
+  "damage": 26.0,
+  "ammo": "anti_tank_round",
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "bolt_ticks": 30,
+  "draw_ticks": 24,
+  "spread": {
+    "hip": 9.0,
+    "aim": 1.6,
+    "moving": 4.0,
+    "airborne": 8.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 9.5,
+    "yaw": 2.5,
+    "aim_multiplier": 0.9,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.5,
+  "aim_zoom": 1.45,
+  "reload": {
+    "open_ticks": 12,
+    "clip_rounds": 5,
+    "clip_ticks": 38,
+    "round_ticks": 0,
+    "close_ticks": 12
+  },
+  "sounds": {
+    "fire": "rifle",
+    "pitch": 0.62,
+    "action": "bolt"
+  },
+  "recipe": {
+    "iron_ingot": 22,
+    "planks": 3,
+    "copper_ingot": 5,
+    "redstone": 2
+  },
+  "whole_reload": true
+}

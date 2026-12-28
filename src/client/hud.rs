@@ -24,6 +24,9 @@ const EMPTY: u32 = 0xFFFF_5A4A;
 /// The part of the ammo line that is used up.
 const USED: u32 = 0x48FF_FFFF;
 
+/// What is seen in the dark is green.
+const INFRARED: u32 = 0x5030_E060;
+
 /// Tangent of half the usual field of view, for the crosshair.
 const HALF_VIEW: f64 = 0.7;
 const MARK_SECONDS: f64 = 0.35;
@@ -123,12 +126,21 @@ pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
         return;
     }
     super::kit::draw(host, draw);
+    if super::prone::wounded() {
+        let beat = 0.75 + 0.25 * (host.millis() as f64 / 280.0).sin();
+        edges(draw, 0x7A_0808, beat);
+    } else {
+        edges(draw, 0x0A_0806, super::shots::pressed());
+    }
     if super::guns::manned() {
         return super::guns::hud(host, draw);
     }
     let Some(seen) = seen() else { return };
     let size = draw.size();
     if seen.scope {
+        if super::night().is_some() {
+            draw.fill([0.0, 0.0, size[0], size[1]], INFRARED);
+        }
         draw_scope(draw, size);
     }
     let middle = size.map(|v| (v / 2.0).floor());
@@ -140,6 +152,21 @@ pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     if let Some((age, hit)) = seen.hit.as_ref().filter(|(age, _)| *age < MARK_SECONDS) {
         mark(draw, size, *age, hit);
     }
+}
+
+/// The screen's edges darken, more towards the corners.
+fn edges(draw: &mut dyn DrawContext, rgb: u32, much: f64) {
+    if much < 0.02 {
+        return;
+    }
+    let [w, h] = draw.size();
+    let tint = ((much.min(1.0) * 255.0) as u32) << 24 | rgb;
+    draw.sprite(
+        "trenchline:edges",
+        [0.0, 0.0, 256.0, 256.0],
+        [0.0, 0.0, w, h],
+        Some(tint),
+    );
 }
 
 /// A belt in a gun that stands on the ground.

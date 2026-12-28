@@ -2,11 +2,13 @@
 
 A WW1 and WW2 weapons mod for [Horizon](https://playhorizon.dev), the Rust rewrite of Minecraft: Java Edition 26.4.1.
 
-**Status:** playable and still growing. 36 guns, attachments, grenades, gas, mines, artillery, mounted guns, rocket launchers, uniforms and trench blocks work. The [latest release](https://github.com/lvaljak20/trenchline/releases/latest) can be older than what is described here.
+**Status:** playable and still growing. 94 guns, attachments, grenades, gas, mines, artillery, mounted guns, rocket launchers, uniforms and trench blocks work. The [latest release](https://github.com/lvaljak20/trenchline/releases/latest) can be older than what is described here.
 
 ![The guns of the First World War](docs/guns.png)
 
 ![The guns of the Second World War](docs/guns_ww2.png)
+
+![The rare guns](docs/guns_rare.png)
 
 ## How to install
 
@@ -26,19 +28,23 @@ To play together, everyone needs the same version of Trenchline, and so does the
 
 ## What works now
 
-Thirty-two guns of both world wars, all made from vanilla materials:
+Ninety-four guns of both world wars, all made from vanilla materials:
 
 | Country | First World War | Second World War |
 |---|---|---|
-| Britain | Lee-Enfield, Webley Mk VI, Lewis | Lee-Enfield No. 4, Sten Mk II, Bren, PIAT |
-| Germany | Gewehr 98, Luger P08, MP 18 | Karabiner 98k, Walther P38, MP 40, StG 44, MG 42, Panzerfaust |
-| Russia / USSR | Mosin-Nagant M1891, Nagant M1895 | Mosin-Nagant M91/30, Tokarev TT-33, PPSh-41, SVT-40, DP-27 |
-| United States | M1903 Springfield, M1911, M1897 trench gun | M1 Garand, M1 Carbine, M1A1 Thompson, M1A1 Bazooka, M2 Flamethrower |
-| France | Lebel M1886 | |
-| Italy | Carcano M1891 | |
-| Austria-Hungary | Mannlicher M1895 | |
-| Japan | | Arisaka Type 38, Nambu Type 14 |
+| Britain | Lee-Enfield, P14 Enfield, Webley Mk VI, Lewis | Lee-Enfield No. 4, Enfield No. 2, Hi-Power, Sten Mk II, Bren, PIAT, Boys, Welrod, De Lisle |
+| Germany | Gewehr 98, Karabiner 98a, Luger P08, Artillery Luger, Mauser C96, MP 18, MG 08/15, Tankgewehr M1918 | Karabiner 98k, Gewehr 43, Walther P38, MP 40, StG 44, FG 42, MG 42, Panzerfaust |
+| Russia / USSR | Mosin-Nagant M1891, Winchester M1895, Nagant M1895, Fedorov Avtomat | Mosin-Nagant M91/30, Tokarev TT-33, PPSh-41, PPS-43, SVT-40, DP-27, PTRD-41 |
+| United States | M1903 Springfield, M1917 Enfield, M1911, M1897 trench gun, M1918 BAR | M1 Garand, M1 Carbine, M1912 shotgun, M1A1 Thompson, M3 Grease Gun, M1919A6, M1A1 Bazooka, M2 Flamethrower |
+| France | Lebel M1886, Berthier M1907/15, Modèle 1892, RSC M1917, Chauchat | MAS-36, MAS-38, FM 24/29 |
+| Italy | Carcano M1891, Beretta M1915, Beretta M1918 | Carcano M91/38, Beretta M1934, Beretta Model 38 |
+| Austria-Hungary | Mannlicher M1895, Steyr M1912 | |
+| Japan | Arisaka Type 38 | Arisaka Type 99, Nambu Type 14, Type 100, Type 96 |
 
+**Rare guns** have a tab of their own. They come from countries that have nothing else here, or were hardly ever made, and each says where it is from: Madsen (Denmark), Mondragón (Mexico), Huot (Canada), Hellriegel (Austria-Hungary), Villar Perosa and Cei-Rigotti (Italy), Ottoman Mauser, Hanyang 88 and the .45 Shanxi Type 17 (China), Owen (Australia), Charlton (New Zealand), ZB vz. 26 and ZK-383 (Czechoslovakia), Danuvia 43M (Hungary), Orița (Romania), Vis and Błyskawica (Poland), Ljungman (Sweden), Suomi and the 20 mm Lahti L-39 (Finland).
+
+- **Anti-tank rifles:** their bullets go through armour and through several enemies in a row. They kick very hard, so crouch or lie down to fire them.
+- **Silent guns:** the Welrod and the De Lisle have their silencer built in.
 - **Mechanisms like the real ones:** empty cases fly out of the side they really did. The Garand throws out its clip with a ping, the Carcano and Mannlicher drop theirs, pistols and Mausers stay open after the last round, submachine guns wait with the bolt back, the Luger's toggle folds up and the Webley breaks open.
 - **Weapon Station:** makes guns, ammunition and attachments, with a tab for each country.
 - **Attachment Bench:** hold a gun and use the bench. Not every part fits every gun, and most have a downside.
@@ -48,10 +54,19 @@ Thirty-two guns of both world wars, all made from vanilla materials:
   - **Under the barrel:** foregrip, lamp, and a bipod that steadies you when you crouch or lie still.
   - **Stock:** padded butt, cheek rest, and a shoulder stock for pistols.
   - **Finishes:** two woods, bright steel, field grey, and forest, desert and snow camouflage. They change only the looks.
+  - **Oddities, all of them real:**
+    - The Krummlauf bends the StG 44's barrel by 30 degrees, and its periscope lets you aim round a corner.
+    - The Periscope Stock lets you shoot over the trench with your head down.
+    - The Vampir scope sees in the dark while you wear its battery (H).
+    - The Wire Cutter under the muzzle cuts barbed wire and cobwebs with the bayonet key.
+    - There are also the Pritchard bayonet for the Webley, the Cutts Compensator for the Thompson and the Maxim Silencer.
 - **Special rounds** for rifle and pistol ammunition. Tracers show their path, piercing rounds go through a body or a thin wooden wall, and incendiary ones set the target on fire. Piercing and incendiary rounds do a little less damage than ordinary ones.
 - **Lying down:** steadier and harder to hit, but you only crawl.
 - **Machine guns overheat** if you hold the trigger too long. Short bursts keep them cool.
-- **Near misses:** a bullet that passes close to you cracks.
+- **Near misses:** a bullet that passes close to you cracks. Under heavy fire your view shakes and darkens.
+- **Helmet on a stick:** set it on the edge of the trench. When someone shoots at it, those beside it learn from where and how far.
+- **Weather:** rain turns bare earth to mud that slows you, so lay duckboards. It also washes gas away sooner. The wind carries gas and smoke, and your binoculars show where it blows.
+- **Wounded friends:** in multiplayer, a player who would die lies wounded for 30 seconds while another player is within 64 blocks. Use morphine or a medkit on them to get them up again.
 
 ![Guns with attachments and finishes](docs/attachments.png)
 
@@ -91,7 +106,10 @@ Thirty-two guns of both world wars, all made from vanilla materials:
 
 ![A skier with two poles going downhill](docs/skis.png)
 
-Grenades do not break blocks. To change that, set `explosions_break_blocks = true` in `config/trenchline-server.toml`.
+Two settings are in `config/trenchline-server.toml`:
+
+- `explosions_break_blocks`: whether grenades and shells break blocks. Off by default.
+- `wounded_can_be_saved`: whether players fall wounded before they die. On by default.
 
 | Control | Action |
 |---|---|
@@ -112,7 +130,7 @@ Grenades do not break blocks. To change that, set `explosions_break_blocks = tru
 
 ## Planned
 
-The rest of the guns, then enemy soldiers and battlefields. See [PLAN.md](PLAN.md) and the full list in [docs/ARSENAL.md](docs/ARSENAL.md).
+Vehicles, as a separate mod that works together with Trenchline. Enemy soldiers and battlefields are ideas that are not decided yet. See [PLAN.md](PLAN.md) and the full list in [docs/ARSENAL.md](docs/ARSENAL.md).
 
 ## Compatibility
 

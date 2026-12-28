@@ -1,0 +1,50 @@
+{
+  "id": "de_lisle",
+  "name": "De Lisle Carbine",
+  "country": "britain",
+  "category": "bolt_action_rifle",
+  "magazine": 7,
+  "damage": 11.0,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "bolt_ticks": 17,
+  "draw_ticks": 10,
+  "spread": {
+    "hip": 3.0,
+    "aim": 0.06,
+    "moving": 2.0,
+    "airborne": 4.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 1.9,
+    "yaw": 0.5,
+    "aim_multiplier": 0.75,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.24,
+  "aim_zoom": 1.35,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 7,
+    "clip_ticks": 26,
+    "round_ticks": 0,
+    "close_ticks": 10
+  },
+  "sounds": {
+    "fire": "pistol",
+    "pitch": 0.9,
+    "action": "bolt"
+  },
+  "recipe": {
+    "iron_ingot": 11,
+    "planks": 5,
+    "copper_ingot": 2,
+    "redstone": 2
+  },
+  "whole_reload": true,
+  "quiet": true,
+  "effective_range": 45.0,
+  "range": 110.0
+}

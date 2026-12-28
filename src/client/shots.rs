@@ -2,7 +2,9 @@
 
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
-use mod_api::{ClientHost, RenderLevelStageEvent, SoundPlay, WorldDepth, WorldLine};
+use mod_api::{
+    CameraPoseEvent, ClientHost, RenderLevelStageEvent, SoundPlay, WorldDepth, WorldLine,
+};
 
 use crate::engine::ballistics::{V3, along, passes};
 use crate::net::Streak;
@@ -31,6 +33,38 @@ struct Trace {
 struct State {
     heard: Vec<Streak>,
     traces: Vec<Trace>,
+    /// How much near misses press on this player, 0 to 1.
+    pressed: f64,
+    clock: u64,
+}
+
+/// A bullet this near presses, and each a little more.
+const PRESSES: f64 = 3.0;
+const EACH: f64 = 0.5;
+/// Seconds until one is calm again.
+const CALMS: f64 = 3.5;
+/// The most that the view shakes, in degrees.
+const SHAKE: f64 = 0.55;
+
+pub fn pressed() -> f64 {
+    state().pressed
+}
+
+pub fn frame(clock: u64) {
+    let mut st = state();
+    let seconds = clock.saturating_sub(st.clock).min(100) as f64 / 1000.0;
+    st.clock = clock;
+    st.pressed = (st.pressed - seconds / CALMS).max(0.0);
+}
+
+/// Under fire, the view does not stay still.
+pub fn shake(host: &dyn ClientHost, event: &mut CameraPoseEvent<'_>) {
+    let much = pressed().powi(2) * SHAKE;
+    if much > 0.0 {
+        let t = host.millis() as f64 / 1000.0;
+        event.yaw += (much * ((t * 23.0).sin() + (t * 41.0).sin()) / 2.0) as f32;
+        event.pitch += (much * ((t * 29.0).cos() + (t * 37.0).sin()) / 2.0) as f32;
+    }
 }
 
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
@@ -95,6 +129,10 @@ pub fn tick(host: &mut dyn ClientHost) {
         passes([s.x, s.y, s.z], dir, s.far.into(), ear)
     });
     let near = near.fold(f64::INFINITY, f64::min);
+    if near < PRESSES {
+        let mut st = state();
+        st.pressed = (st.pressed + EACH * (1.0 - 0.5 * near / PRESSES)).min(1.0);
+    }
     if near < NEAR {
         let loud = (1.0 - near / NEAR) as f32;
         let pitch = 0.9 + 0.25 * (host.millis() % 97) as f32 / 97.0;

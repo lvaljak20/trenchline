@@ -274,6 +274,8 @@ RIFLE = {
     "pan": None,
     "breaks": None,
     "toggle": None,
+    # A lever under the grip: the height and depth of its joint, and the degrees it swings down.
+    "lever": None,
 }
 PISTOL = RIFLE | {
     "sight_line": 0.95,

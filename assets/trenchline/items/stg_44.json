@@ -160,6 +160,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/stg_44/rifle_scope"
               }
+            },
+            {
+              "when": "vampir_scope",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/stg_44/vampir_scope"
+              }
             }
           ],
           "fallback": {
@@ -183,6 +190,13 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/stg_44/flash_hider"
+              }
+            },
+            {
+              "when": "krummlauf",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/stg_44/krummlauf"
               }
             }
           ],

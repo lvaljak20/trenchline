@@ -24,6 +24,19 @@
       "green_dye": 1
     }
   },
+  "night_battery": {
+    "name": "Vampir Battery",
+    "note": "Powers the infrared scope, so that it sees in the dark. Wear it in place of a backpack: press H.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "backpack",
+    "recipe": {
+      "iron_ingot": 6,
+      "copper_ingot": 4,
+      "redstone": 6,
+      "leather": 2
+    }
+  },
   "field_radio": {
     "name": "Field Radio",
     "note": "Speaks to your side, and calls in shells, smoke and supplies where you look. Use it in your hand, or wear it in place of a backpack and press H.",
@@ -194,7 +207,7 @@
   },
   "morphine": {
     "name": "Morphine",
-    "note": "Takes the pain for half a minute, then you feel it a little.",
+    "note": "Takes the pain for half a minute, then you feel it a little. Use it on a wounded friend to get them up.",
     "tab": "equipment",
     "stack": 8,
     "count": 2,

@@ -22,12 +22,13 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use mod_api::item::item_stack::ItemStack;
 use mod_api::{
-    ClientHost, Hand, KeyRegistration, LivingRef, PlayerRef, Registrar, SoundPlay, Text,
+    CameraPoseEvent, CameraType, ClientHost, ClipBlock, ClipFluid, Hand, KeyRegistration,
+    LivingRef, PlayerRef, Registrar, SoundPlay, Text,
 };
 
 use crate::engine::action::STAB_TICKS;
 use crate::engine::anim::{self, Doing, Sway};
-use crate::engine::ballistics::{Rng, Stance, spread, steady};
+use crate::engine::ballistics::{self, Rng, Stance, spread, steady};
 use crate::engine::fit::Attachment;
 use crate::engine::heat::Heat;
 use crate::engine::litter::{self, Flying, Litter};
@@ -38,6 +39,7 @@ use crate::engine::thrown::Effect;
 use crate::items::{self, Gun};
 use crate::net::{self, Draw, Fire, Hit, Reload, ReloadPhase, Shoot, Stab, Swap};
 use crate::rockets::TANK;
+use crate::server::BATTERY;
 use crate::server::event;
 
 const TICK: f64 = 0.05;
@@ -213,6 +215,9 @@ struct InHand {
 }
 
 fn gun_in_hand(host: &dyn ClientHost) -> Option<InHand> {
+    if prone::wounded() {
+        return None;
+    }
     let player = host.local_player()?;
     let stack = LivingRef::new(player.entity()).hand_item(host, Hand::Main)?;
     let (gun, mut spec) = items::fitted(&stack)?;
@@ -405,6 +410,7 @@ pub fn frame(host: &mut dyn ClientHost) {
     let clock = host.millis();
     ski::steer(host, clock);
     kit::frame(clock);
+    shots::frame(clock);
     let paused = host.is_paused();
     let mut sounds: Vec<(String, f32)> = Vec::new();
     let mut shoot = None;
@@ -634,6 +640,39 @@ fn through_scope(st: &State) -> bool {
     st.aim > IN_SCOPE && st.held.as_ref().is_some_and(scope)
 }
 
+/// An infrared scope in hand with its battery on the back: how much of the dark it lifts.
+pub fn night() -> Option<f32> {
+    let powered = kit::wears(BATTERY);
+    let st = state();
+    let night = powered && st.held.as_ref().is_some_and(|h| h.spec.night);
+    night.then(|| if through_scope(&st) { 1.0 } else { 0.0 })
+}
+
+/// Aimed round a corner or over a wall, the eye goes with the barrel.
+pub fn peek(host: &dyn ClientHost, event: &mut CameraPoseEvent<'_>) {
+    let (peek, bend, on) = {
+        let st = state();
+        let Some(h) = st.held.as_ref() else { return };
+        (h.spec.peek, h.spec.bend, ease(st.aim))
+    };
+    if on == 0.0 || (peek == [0.0; 2] && bend == 0.0) {
+        return;
+    }
+    if host.camera_type() != CameraType::FirstPerson {
+        return;
+    }
+    let from = *event.position;
+    let to = |k: f64| ballistics::aside(from, f64::from(event.yaw), peek.map(|v| v * k));
+    let Some(level) = host.local_player().and_then(|p| p.level(host)) else {
+        return;
+    };
+    let clip = level.clip(host, from, to(1.2), ClipBlock::Collider, ClipFluid::None);
+    if clip.is_none_or(|c| c.miss) {
+        *event.position = to(on);
+    }
+    event.yaw += (bend * on) as f32;
+}
+
 struct View {
     sway: Sway,
     doing: Doing,
@@ -720,6 +759,9 @@ pub fn tooltip(stack: &ItemStack, lines: &mut Vec<(Text, u32)>) {
     let mut ours = Vec::new();
     if let Some((_, gun)) = items::fitted(stack) {
         ours.push(line(gun.category, "gold", &[]));
+        if gun.rare {
+            ours.push(line(gun.id, "dark_aqua", &[]));
+        }
         ours.push(match (gun.fires, gun.pellets) {
             (Fires::Rocket(r), _) => line("blast", "gray", &[r.damage, r.radius]),
             (_, 1) => line("damage", "gray", &[gun.damage]),
@@ -739,6 +781,12 @@ pub fn tooltip(stack: &ItemStack, lines: &mut Vec<(Text, u32)>) {
         }
         if gun.stab > 0.0 {
             ours.push(line("stab", "gray", &[gun.stab]));
+        }
+        if gun.quiet {
+            ours.push(line("quiet", "gray", &[]));
+        }
+        if gun.heavy {
+            ours.push(line("heavy", "yellow", &[]));
         }
         if gun.load != Load::Ball {
             ours.push(line(&format!("load{}", gun.load.suffix()), "yellow", &[]));
@@ -770,6 +818,7 @@ mod tests {
     fn every_tooltip_line_has_words() {
         let lang = include_str!("../../assets/trenchline/lang/en_us.json");
         let keys = GUNS.iter().map(|g| g.category);
+        let keys = keys.chain(GUNS.iter().filter(|g| g.rare).map(|g| g.id));
         let keys = keys.chain(ATTACHMENTS.iter().map(|a| a.id));
         let keys = keys.chain(crate::grenades::NOTED.iter().copied());
         for key in keys.chain([
@@ -780,6 +829,8 @@ mod tests {
             "magazine",
             "rate",
             "stab",
+            "quiet",
+            "heavy",
             "load_tracer",
             "load_piercing",
             "load_incendiary",

@@ -1,0 +1,51 @@
+{
+  "id": "blyskawica",
+  "name": "B\u0142yskawica",
+  "country": "exotic",
+  "category": "submachine_gun",
+  "magazine": 32,
+  "damage": 4.9,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 1.8,
+  "action": "self_loading",
+  "mechanism": [
+    "open_bolt"
+  ],
+  "bolt_ticks": 2,
+  "draw_ticks": 10,
+  "whole_reload": true,
+  "automatic": true,
+  "spread": {
+    "hip": 3.0,
+    "aim": 0.8,
+    "moving": 1.4,
+    "airborne": 3.5,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 1.05,
+    "yaw": 0.45,
+    "aim_multiplier": 0.72,
+    "recovery": 0.45
+  },
+  "aim_seconds": 0.2,
+  "aim_zoom": 1.2,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 32,
+    "clip_ticks": 31,
+    "round_ticks": 0,
+    "close_ticks": 8
+  },
+  "sounds": {
+    "fire": "smg",
+    "pitch": 1.0,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 10,
+    "copper_ingot": 1,
+    "redstone": 2
+  },
+  "from": "Poland, 1943. Built in secret by the Home Army"
+}

@@ -402,6 +402,8 @@ COUNTRIES = {
     "germany": "Germany",
     "austria_hungary": "Austria-Hungary",
     "japan": "Japan",
+    # Rare guns of countries that have nothing else here. Each says where it is "from".
+    "exotic": "Exotic",
 }
 # "Any planks" and "any wool". A recipe names these; the rest are vanilla items.
 WOODS = "oak spruce birch jungle acacia dark_oak mangrove cherry pale_oak bamboo crimson warped".split()
@@ -440,7 +442,7 @@ def rust_attachments(guns, attachments):
     ]
     f = lambda v: repr(float(v))
     some = lambda v: f"Some({v})" if v is not None else "None"
-    known = set("name slot categories guns_only guns_except note recipe zoom overlay stab quiet magazine lobs hip_spread hides_flash rest lamp held".split())
+    known = set("name slot categories guns_only guns_except note recipe zoom overlay stab quiet magazine lobs hip_spread hides_flash rest lamp held bend peek night cuts".split())
     known |= {"aim_spread", "aim_seconds", "range", "recoil", "reload"}
     for name, a in attachments.items():
         assert set(a) <= known, set(a) - known
@@ -466,6 +468,10 @@ def rust_attachments(guns, attachments):
         hides_flash: {str(a.get('hides_flash', False)).lower()},
         rest: {f(a.get('rest', 1))},
         lamp: {str(a.get('lamp', False)).lower()},
+        bend: {f(a.get('bend', 0))},
+        peek: {[float(v) for v in a.get('peek', (0, 0))]},
+        night: {str(a.get('night', False)).lower()},
+        cuts: {str(a.get('cuts', False)).lower()},
         held: {str(a.get('held', False)).lower()},
     }},""")
     return "\n".join(out + ["];", ""])
@@ -577,6 +583,7 @@ def rust_geometry(g):
         pan: {some(g['pan'], f)},
         breaks: {some(g['breaks'], p)},
         toggle: {some(g['toggle'], p)},
+        lever: {some(g['lever'], p)},
     }}"""
 
 
@@ -645,7 +652,9 @@ def rust_weapons(guns, geometry):
     aim_zoom: {f(g['aim_zoom'])},
     sight_line: {f(geometry[g['id']]['sight_line'])},
     overlay: Overlay::None,
-    quiet: false,
+    rare: {str("from" in g).lower()},
+    heavy: {str(g["category"] == "anti_tank_rifle").lower()},
+    quiet: {str(g.get("quiet", False)).lower()},
     pings: {str("last" in g["sounds"]).lower()},
     {mechanism(g)}
     stab: 0.0,
@@ -654,6 +663,10 @@ def rust_weapons(guns, geometry):
     heat: {f(1 / g['heat_shots'] if 'heat_shots' in g else 0)},
     load: Load::Ball,
     lamp: false,
+    bend: 0.0,
+    peek: [0.0, 0.0],
+    night: false,
+    cuts: false,
     geometry: {rust_geometry(geometry[g['id']])},
 }};
 """)
@@ -682,6 +695,7 @@ BRASS, LEAD = ((190, 146, 62), (232, 196, 112)), ((168, 92, 60), (206, 128, 90))
 AMMO_ICONS = {
     "rifle_round": lambda: cartridges(21, 2, 16, 1, BRASS + LEAD),
     "pistol_round": lambda: cartridges(17, 2, 13, 0, BRASS + LEAD),
+    "anti_tank_round": lambda: cartridges(23, 3, 15, 1, BRASS + ((52, 54, 60), (104, 108, 118))),
     "shotgun_shell": lambda: cartridges(19, 3, 10, 0, BRASS + ((158, 40, 34), (206, 74, 62))),
 }
 
@@ -751,6 +765,11 @@ RADIO = {
 }
 
 MESSAGES = {
+    "fooled": "Shot at from the %s, %s m away",
+    "you_are_down": "You are wounded. A friend with morphine or a medkit can save you: %s s",
+    "friend_is_down": "%s is wounded, %s m away. Bring morphine or a medkit: %s s",
+    "you_are_saved": "%s got you up again",
+    "you_saved": "You saved %s",
     "target_hit": "%s  ·  %s m  ·  %s damage",
     "ring_gold": "Bullseye!", "ring_red": "Red", "ring_blue": "Blue", "ring_black": "Black", "ring_white": "White", "ring_none": "Edge",
     "rack_guns": "Only guns go here.",
@@ -848,7 +867,7 @@ def outfit(models, grenades, gear, lang):
             layered(name, f"gear_{name}", shapes.PISTOL_SHOWN)
         else:
             show(name, kit.TURNS.get(name, (25, 20, -15)) if name in kit.ITEMS else (25, 20, -35 if name in ("stick_grenade", "bundled_charge") else -15))
-            layered(name, f"gear_{name}", shapes.SKIS_SHOWN if name == "skis" else shapes.PACK_SHOWN if name in ("backpack", "fuel_tank", "parachute", "medkit") else shapes.PISTOL_SHOWN if name == "binoculars" else shapes.GRENADE_SHOWN)
+            layered(name, f"gear_{name}", shapes.SKIS_SHOWN if name == "skis" else shapes.PACK_SHOWN if name in ("backpack", "fuel_tank", "night_battery", "parachute", "medkit") else shapes.PISTOL_SHOWN if name == "binoculars" else shapes.GRENADE_SHOWN)
         write_json(DATA / f"horizon/item/{name}.json", {"template": g.get("template", "minecraft:stick"), "max_stack_size": g.get("stack", 16)} | ({"components": g["components"]} if "components" in g else {}))
     from_front = (152, 18, 0)
     show("gas_mask", from_front)
@@ -993,6 +1012,18 @@ def two_rings():
     return Image.fromarray(np.dstack([np.zeros((256, 512, 3)), black * 255]).astype(np.uint8))
 
 
+def dark_edges():
+    """White, clear in the middle and thicker towards the corners. The game gives it its colour."""
+    n = 256
+    y, x = (np.mgrid[0:n, 0:n] - (n - 1) / 2) / (n / 2)
+    t = np.clip((np.hypot(x, y) - 0.60) / 0.75, 0, 1)
+    alpha = t * t * (3 - 2 * t) * 0.92
+    # A little noise, so that no bands show
+    alpha += (np.random.default_rng(5).random((n, n)) - 0.5) / 255
+    white = np.full((n, n, 3), 255.0)
+    return Image.fromarray(np.dstack([white, np.clip(alpha, 0, 1) * 255]).astype(np.uint8))
+
+
 def scope_ring():
     """What a scope shows round the picture: black, with a soft edge, a pointed post and wires."""
     n = 512
@@ -1034,6 +1065,7 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
     gui.mkdir(parents=True, exist_ok=True)
     scope_ring().save(gui / "scope.png")
     two_rings().save(gui / "binoculars.png")
+    dark_edges().save(gui / "edges.png")
 
     lang = {
         f"itemGroup.{MOD}.{MOD}": "Trenchline",
@@ -1064,11 +1096,13 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         **{f"stat.{MOD}.{k}": v for k, v in {
             "zoom": "Zoom", "magazine": "Magazine", "stab": "Stab damage", "aim_seconds": "Aim time", "aim_spread": "Aimed spread",
             "recoil": "Recoil", "range": "Range", "reload": "Reload time", "quiet": "Quiet, no flash", "lobs": "Fires rifle grenades", "damage": "Damage",
-            "hip_spread": "Hip spread", "rest": "Spread at rest", "hides_flash": "No flash", "lamp": "Lights the way", "looks": "Only for looks",
+            "hip_spread": "Hip spread", "rest": "Spread at rest", "hides_flash": "No flash", "lamp": "Lights the way", "bend": "Shoots 30° to the right", "peek": "Aims over cover", "night": "Sees in the dark with its battery", "cuts": "Cuts barbed wire", "looks": "Only for looks",
         }.items()},
         f"slot.{MOD}.under": "Under the barrel",
         f"slot.{MOD}.finish": "Finish",
         f"hud.{MOD}.too_hot": "Too hot",
+        f"hud.{MOD}.wind": "Wind to the",
+        **{f"hud.{MOD}.to_{k}": v for k, v in dict(n="north", ne="north-east", e="east", se="south-east", s="south", sw="south-west", w="west", nw="north-west").items()},
         f"hud.{MOD}.tracer": "Tracer",
         f"hud.{MOD}.piercing": "Armour-piercing",
         f"hud.{MOD}.incendiary": "Incendiary",
@@ -1089,6 +1123,8 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         f"message.{MOD}.no_tank": "Wear a Fuel Tank first: press H for your gear.",
         f"tooltip.{MOD}.rate": "Rate of fire: %s a minute",
         f"tooltip.{MOD}.stab": "Bayonet: %s",
+        f"tooltip.{MOD}.quiet": "Silenced",
+        f"tooltip.{MOD}.heavy": "Goes through armour. Kicks hard unless you crouch or lie down",
         f"key.{MOD}.reload": "Reload",
         f"key.{MOD}.stab": "Bayonet",
         f"key.{MOD}.lob": "Rifle Grenade",
@@ -1136,6 +1172,8 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         gid = g["id"]
         lang[f"item.{MOD}.{gid}"] = g["name"]
         lang[f"tooltip.{MOD}.{g['category']}"] = g["category_name"]
+        if "from" in g:
+            lang[f"tooltip.{MOD}.{gid}"] = g["from"]
         write_json(
             DATA / f"horizon/item/{gid}.json",
             {

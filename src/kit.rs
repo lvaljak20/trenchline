@@ -8,17 +8,17 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use mod_api::item::item_stack::{Component, ItemStack};
 use mod_api::{
     ActiveEffect, AttachmentCodec, AttachmentError, AttachmentStore, AttachmentType, ClipBlock,
-    ClipFluid, ComponentId, Compound, EffectKey, EntityInteractEvent, FluidKey, GameRuleValue,
-    Hand, Holder, Host, HostSide, HostTransaction, ITEM_ITEMS, InteractionResult, ItemDrop,
-    ItemKey, ItemPart, ItemPlace, ItemResource, LevelRef, LivingDropsEvent, LivingRef,
-    MenuButtonClickEvent, MenuContainer, MenuPart, MenuRef, MenuReplace, MenuSlotPlace,
-    MenuSlotRulesEvent, PlaceProvider, PlayerRef, Registrar, ResourceHandler, Screen, ScreenExtras,
-    ServerHost, SoundSource, Tag, Text, Transaction, UseItemEvent,
+    ClipFluid, ComponentId, Compound, EffectKey, FluidKey, GameRuleValue, Hand, Holder, Host,
+    HostSide, HostTransaction, ITEM_ITEMS, InteractionResult, ItemDrop, ItemKey, ItemPart,
+    ItemPlace, ItemResource, LevelRef, LivingDropsEvent, LivingRef, MenuButtonClickEvent,
+    MenuContainer, MenuPart, MenuRef, MenuReplace, MenuSlotPlace, MenuSlotRulesEvent,
+    PlaceProvider, PlayerRef, Registrar, ResourceHandler, Screen, ScreenExtras, ServerHost,
+    SoundSource, Tag, Text, Transaction, UseItemEvent,
 };
 
-use crate::ID;
 use crate::engine::spec::GunSpec;
 use crate::net::GearClick;
+use crate::{ID, server};
 
 /// What each slot of the gear window takes, in order. The names are those of its pictures.
 pub const SLOTS: [&str; 8] = [
@@ -38,7 +38,10 @@ pub const OPEN_PACK: i32 = 1;
 
 /// The items that go into each kind of slot.
 pub const FITS: [(&str, &[&str]); 6] = [
-    ("backpack", &["backpack", "field_radio", "fuel_tank"]),
+    (
+        "backpack",
+        &["backpack", "field_radio", "fuel_tank", "night_battery"],
+    ),
     ("pouch", &["ammo_pouch"]),
     ("optic", &["binoculars", "trench_periscope"]),
     ("chute", &["parachute"]),
@@ -149,6 +152,8 @@ fn decode_open(data: &Compound) -> Result<bool, AttachmentError> {
 struct State {
     /// Clicks on the columns beside inventories, since the last tick.
     asks: Vec<(u128, GearClick)>,
+    /// Who holds out a medal.
+    awards: Vec<u128>,
     /// Parachutes to open (true) or let go of.
     pulls: Vec<(u128, bool)>,
     now: u64,
@@ -846,6 +851,20 @@ impl ItemPart for Whistle {
     }
 }
 
+struct Medal;
+
+#[mod_api::horizon_part]
+impl ItemPart for Medal {
+    // The game does not tell mods when one player clicks another, so this looks who is in front.
+    fn use_item(&self, host: HostSide, event: &mut UseItemEvent<'_>) -> Option<InteractionResult> {
+        if let HostSide::Server(_) = host {
+            let from = event.player;
+            state(|st| st.awards.push(from));
+        }
+        Some(InteractionResult::Success)
+    }
+}
+
 struct EmptyCanteen;
 
 #[mod_api::horizon_part]
@@ -886,18 +905,12 @@ fn wet(host: &dyn Host, level: LevelRef, at: [i32; 3]) -> bool {
 }
 
 /// A medal in the hand, used on another player, is awarded to them.
-pub fn award(
-    host: &mut dyn ServerHost,
-    giver: PlayerRef,
-    event: &EntityInteractEvent<'_>,
-) -> Option<InteractionResult> {
+fn award(host: &mut dyn ServerHost, giver: PlayerRef) -> Option<()> {
     let hand = LivingRef::new(giver.entity()).hand_item(host, Hand::Main)?;
     if fits(&hand) != Some("medal") {
         return None;
     }
-    let to = host.entity(event.entity as u32)?;
-    let mut all = host.players().server_players().into_iter();
-    let to = all.find(|p| p.entity() == to)?;
+    let to = server::pointed_at(host, giver)?;
     let names = [giver, to].map(|p| Text::literal(p.name(host).unwrap_or_default()));
     let [from, whom] = names;
     let worn = roll(host, to)?;
@@ -908,14 +921,14 @@ pub fn award(
     else {
         let line = Text::translate("message.trenchline.medals_full", vec![whom]);
         let _ = giver.action_bar(host, line);
-        return Some(InteractionResult::Fail);
+        return None;
     };
     let mut one = hand.clone();
     one.set_count(1).ok()?;
     let medal = format!("item.{ID}.{}", name(&one)?);
     let worn = with(host, &worn, free, Some(one));
     if !set_roll(host, to, Some(&worn)) {
-        return Some(InteractionResult::Fail);
+        return None;
     }
     if giver.is_creative(host) != Some(true) {
         let _ = LivingRef::new(giver.entity()).set_hand_item(host, Hand::Main, hand.shrink(1));
@@ -929,7 +942,7 @@ pub fn award(
         let sound = "minecraft:entity.player.levelup";
         level.play_sound(host, sound, at, SoundSource::Players, 1.0, 1.1);
     }
-    Some(InteractionResult::Success)
+    Some(())
 }
 
 // ---------------------------------------------------------------- the parachute
@@ -1005,6 +1018,12 @@ pub fn tick(host: &mut dyn ServerHost) {
         let mut all = host.players().server_players().into_iter();
         if let Some(player) = all.find(|p| p.uuid() == uuid) {
             click(host, player, &ask);
+        }
+    }
+    for uuid in state(|st| std::mem::take(&mut st.awards)) {
+        let mut all = host.players().server_players().into_iter();
+        if let Some(player) = all.find(|p| p.uuid() == uuid) {
+            award(host, player);
         }
     }
     for player in host.players().server_players() {
@@ -1144,10 +1163,14 @@ pub fn register(r: &mut dyn Registrar) {
     let backpack = r.item_key(&ours("backpack"));
     let empty = r.item_key(&ours("empty_canteen"));
     let whistle = r.item_key(&ours("officers_whistle"));
-    let fits = FITS.map(|(kind, ids)| {
+    let fits: [(_, Vec<_>); 6] = FITS.map(|(kind, ids)| {
         let items = ids.iter().map(|id| (r.item_key(&ours(id)), *id));
         (kind, items.collect())
     });
+    let medals = &fits[5].1;
+    for (medal, _) in medals {
+        r.item_part(*medal, Medal);
+    }
     let _ = KEYS.set(Keys {
         roll,
         fits: fits.into(),

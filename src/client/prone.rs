@@ -12,6 +12,8 @@ use mod_api::{
 
 use crate::net::{self, Lie, Lies};
 
+use crate::engine::ballistics;
+
 const LIE_KEY: &str = "lie";
 /// How fast one crawls, as a part of a walk.
 const CRAWL: f32 = 0.3;
@@ -25,6 +27,7 @@ struct State {
     /// This client's own player.
     me: Option<EntityRef>,
     lie: HashSet<u32>,
+    hurt: HashSet<u32>,
     /// The game itself has it crawl, under a low roof.
     crawls: bool,
 }
@@ -43,6 +46,11 @@ pub fn register(r: &mut dyn Registrar) {
 
 pub fn on_lies(m: &Lies) {
     let mut st = state();
+    if m.hurt {
+        st.hurt.insert(m.who as u32);
+    } else {
+        st.hurt.remove(&(m.who as u32));
+    }
     if m.down {
         st.lie.insert(m.who as u32);
     } else {
@@ -56,6 +64,29 @@ pub fn lies() -> bool {
     st.me.is_some_and(|me| st.lie.contains(&me.id()))
 }
 
+/// Whether this client's player is wounded and waits for help.
+pub fn wounded() -> bool {
+    let st = state();
+    st.me.is_some_and(|me| st.hurt.contains(&me.id()))
+}
+
+/// Whether a wounded player is right before this one.
+pub fn before_wounded(host: &dyn ClientHost) -> bool {
+    let hurt: Vec<u32> = state().hurt.iter().copied().collect();
+    let near = || {
+        let me = host.local_player()?.entity();
+        let eye = me.eye_position(host)?;
+        let [yaw, pitch] = me.rotation(host)?.map(f64::from);
+        let look = ballistics::look(yaw, pitch);
+        let mut there = hurt.iter().filter(|id| **id != me.id());
+        Some(there.any(|id| {
+            let at = host.entity(*id).and_then(|e| e.position(host));
+            at.is_some_and(|at| ballistics::points_at(eye, look, at, true))
+        }))
+    };
+    near().unwrap_or(false)
+}
+
 /// Lies down or stands up. The server says whether one can.
 pub fn tick(host: &mut dyn ClientHost) {
     let key = super::clicked(host, LIE_KEY);
@@ -67,6 +98,7 @@ pub fn tick(host: &mut dyn ClientHost) {
         st.crawls = crawls;
         if me.is_none() {
             st.lie.clear();
+            st.hurt.clear();
         }
         st.me = me;
     }

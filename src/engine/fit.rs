@@ -66,6 +66,11 @@ pub struct Attachment {
     /// See `SpreadSpec::rest`.
     pub rest: f64,
     pub lamp: bool,
+    /// See `GunSpec` for these four.
+    pub bend: f64,
+    pub peek: [f64; 2],
+    pub night: bool,
+    pub cuts: bool,
     /// The left hand holds it.
     pub held: bool,
 }
@@ -126,6 +131,10 @@ pub fn fitted<'a>(gun: &GunSpec, parts: impl IntoIterator<Item = &'a Attachment>
         spec.hides_flash |= a.hides_flash;
         spec.spread.rest = spec.spread.rest.min(a.rest);
         spec.lamp |= a.lamp;
+        spec.bend += a.bend;
+        spec.peek = std::array::from_fn(|i| spec.peek[i] + a.peek[i]);
+        spec.night |= a.night;
+        spec.cuts |= a.cuts;
         if a.held {
             let [y, z] = gun.geometry.under;
             spec.geometry.fore = [-0.1, y - HELD_BELOW, z];

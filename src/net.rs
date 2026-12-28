@@ -258,6 +258,8 @@ pub struct Lies {
     /// The player's number in this level.
     pub who: i32,
     pub down: bool,
+    /// Wounded, and unable to do anything but crawl.
+    pub hurt: bool,
 }
 
 /// A bullet's way, for those it passes and those who see its trace.
@@ -325,7 +327,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("11");
+    let mut v = payloads.registrar("12");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });

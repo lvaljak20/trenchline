@@ -7,9 +7,13 @@
       "submachine_gun",
       "shotgun",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "machine_gun",
       "assault_rifle",
       "semi_auto_rifle"
+    ],
+    "guns_except": [
+      "welrod"
     ],
     "zoom": 1.25,
     "overlay": "reflector",
@@ -28,9 +32,11 @@
     "slot": "sight",
     "categories": [
       "bolt_action_rifle",
+      "lever_action_rifle",
       "machine_gun",
       "assault_rifle",
-      "semi_auto_rifle"
+      "semi_auto_rifle",
+      "anti_tank_rifle"
     ],
     "zoom": 2.0,
     "overlay": "scope",
@@ -48,6 +54,7 @@
     "slot": "sight",
     "categories": [
       "bolt_action_rifle",
+      "lever_action_rifle",
       "semi_auto_rifle"
     ],
     "zoom": 5.0,
@@ -69,11 +76,18 @@
       "pistol",
       "submachine_gun",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "assault_rifle",
       "semi_auto_rifle"
     ],
     "guns_except": [
-      "webley_mk6"
+      "webley_mk6",
+      "enfield_no2",
+      "modele_1892",
+      "welrod",
+      "de_lisle",
+      "villar_perosa",
+      "hellriegel"
     ],
     "quiet": true,
     "range": 0.8,
@@ -90,11 +104,15 @@
     "slot": "muzzle",
     "categories": [
       "bolt_action_rifle",
+      "lever_action_rifle",
       "semi_auto_rifle"
     ],
     "guns_except": [
       "m1_carbine",
-      "svt_40"
+      "svt_40",
+      "de_lisle",
+      "ljungman",
+      "gewehr_43"
     ],
     "lobs": true,
     "aim_seconds": 1.1,
@@ -109,6 +127,7 @@
     "slot": "barrel",
     "categories": [
       "bolt_action_rifle",
+      "lever_action_rifle",
       "shotgun",
       "semi_auto_rifle"
     ],
@@ -147,9 +166,11 @@
     "slot": "sight",
     "categories": [
       "bolt_action_rifle",
+      "lever_action_rifle",
       "semi_auto_rifle",
       "assault_rifle",
-      "machine_gun"
+      "machine_gun",
+      "anti_tank_rifle"
     ],
     "zoom": 4.0,
     "overlay": "scope",
@@ -187,8 +208,14 @@
     "categories": [
       "submachine_gun",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "assault_rifle",
       "semi_auto_rifle"
+    ],
+    "guns_except": [
+      "de_lisle",
+      "villar_perosa",
+      "hellriegel"
     ],
     "hides_flash": true,
     "recoil": 0.88,
@@ -224,7 +251,8 @@
       "pistol"
     ],
     "guns_only": [
-      "luger_p08"
+      "luger_p08",
+      "artillery_luger"
     ],
     "magazine": 32,
     "reload": 1.4,
@@ -248,7 +276,14 @@
       "sten",
       "stg_44",
       "mp18",
-      "m1_carbine"
+      "m1_carbine",
+      "beretta_m1918",
+      "beretta_m38",
+      "type_100",
+      "orita",
+      "danuvia_43m",
+      "fg_42",
+      "cei_rigotti"
     ],
     "held": true,
     "hip_spread": 0.75,
@@ -264,8 +299,12 @@
     "slot": "under",
     "categories": [
       "bolt_action_rifle",
+      "lever_action_rifle",
       "semi_auto_rifle",
       "assault_rifle"
+    ],
+    "guns_except": [
+      "fg_42"
     ],
     "rest": 0.4,
     "aim_seconds": 1.12,
@@ -283,6 +322,7 @@
       "shotgun",
       "assault_rifle",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "semi_auto_rifle"
     ],
     "lamp": true,
@@ -301,14 +341,23 @@
       "submachine_gun",
       "shotgun",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "machine_gun",
       "assault_rifle",
-      "semi_auto_rifle"
+      "semi_auto_rifle",
+      "anti_tank_rifle"
     ],
     "guns_except": [
       "mp40",
+      "m3_grease_gun",
       "sten",
-      "mg_42"
+      "mg_42",
+      "m1919a6",
+      "pps_43",
+      "owen",
+      "blyskawica",
+      "danuvia_43m",
+      "villar_perosa"
     ],
     "recoil": 0.8,
     "note": "Laced leather over a felt pad",
@@ -323,6 +372,7 @@
     "slot": "stock",
     "categories": [
       "bolt_action_rifle",
+      "lever_action_rifle",
       "semi_auto_rifle"
     ],
     "aim_spread": 0.7,
@@ -339,6 +389,9 @@
     "slot": "stock",
     "categories": [
       "pistol"
+    ],
+    "guns_except": [
+      "welrod"
     ],
     "recoil": 0.65,
     "aim_spread": 0.6,
@@ -358,14 +411,21 @@
       "submachine_gun",
       "shotgun",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "machine_gun",
       "assault_rifle",
-      "semi_auto_rifle"
+      "semi_auto_rifle",
+      "anti_tank_rifle"
     ],
     "guns_except": [
       "mp40",
+      "m3_grease_gun",
       "sten",
-      "tokarev_tt33"
+      "tokarev_tt33",
+      "pps_43",
+      "beretta_m1934",
+      "vis_35",
+      "welrod"
     ],
     "note": "Dark, oiled wood",
     "recipe": {
@@ -382,14 +442,21 @@
       "submachine_gun",
       "shotgun",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "machine_gun",
       "assault_rifle",
-      "semi_auto_rifle"
+      "semi_auto_rifle",
+      "anti_tank_rifle"
     ],
     "guns_except": [
       "mp40",
+      "m3_grease_gun",
       "sten",
-      "tokarev_tt33"
+      "tokarev_tt33",
+      "pps_43",
+      "beretta_m1934",
+      "vis_35",
+      "welrod"
     ],
     "note": "Light wood, freshly varnished",
     "recipe": {
@@ -406,9 +473,11 @@
       "submachine_gun",
       "shotgun",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "machine_gun",
       "assault_rifle",
-      "semi_auto_rifle"
+      "semi_auto_rifle",
+      "anti_tank_rifle"
     ],
     "note": "Polished and nickelled, for parades",
     "recipe": {
@@ -425,9 +494,11 @@
       "submachine_gun",
       "shotgun",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "machine_gun",
       "assault_rifle",
-      "semi_auto_rifle"
+      "semi_auto_rifle",
+      "anti_tank_rifle"
     ],
     "note": "Dull grey-green steel that does not shine",
     "recipe": {
@@ -444,9 +515,11 @@
       "submachine_gun",
       "shotgun",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "machine_gun",
       "assault_rifle",
-      "semi_auto_rifle"
+      "semi_auto_rifle",
+      "anti_tank_rifle"
     ],
     "note": "Green and brown blots",
     "recipe": {
@@ -463,9 +536,11 @@
       "submachine_gun",
       "shotgun",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "machine_gun",
       "assault_rifle",
-      "semi_auto_rifle"
+      "semi_auto_rifle",
+      "anti_tank_rifle"
     ],
     "note": "Sand and dust",
     "recipe": {
@@ -482,15 +557,173 @@
       "submachine_gun",
       "shotgun",
       "bolt_action_rifle",
+      "lever_action_rifle",
       "machine_gun",
       "assault_rifle",
-      "semi_auto_rifle"
+      "semi_auto_rifle",
+      "anti_tank_rifle"
     ],
     "note": "Whitewash with grey streaks",
     "recipe": {
       "white_dye": 2,
       "iron_nugget": 2,
       "paper": 1
+    }
+  },
+  "krummlauf": {
+    "name": "Krummlauf",
+    "slot": "muzzle",
+    "categories": [
+      "assault_rifle"
+    ],
+    "guns_only": [
+      "stg_44"
+    ],
+    "zoom": 1.2,
+    "overlay": "scope",
+    "bend": 30.0,
+    "peek": [
+      0.7,
+      0.0
+    ],
+    "hides_flash": true,
+    "range": 0.35,
+    "aim_spread": 2.2,
+    "aim_seconds": 1.3,
+    "note": "A barrel bent by 30 degrees, for shots round a corner. Aim to see through its periscope",
+    "recipe": {
+      "iron_ingot": 5,
+      "copper_ingot": 1,
+      "glass_pane": 2
+    }
+  },
+  "cutts_compensator": {
+    "name": "Cutts Compensator",
+    "slot": "muzzle",
+    "categories": [
+      "submachine_gun"
+    ],
+    "guns_only": [
+      "thompson"
+    ],
+    "recoil": 0.68,
+    "hip_spread": 0.9,
+    "note": "Slots that blow upwards and hold the muzzle down",
+    "recipe": {
+      "iron_ingot": 2,
+      "copper_ingot": 1
+    }
+  },
+  "maxim_silencer": {
+    "name": "Maxim Silencer",
+    "slot": "muzzle",
+    "categories": [
+      "bolt_action_rifle",
+      "lever_action_rifle",
+      "semi_auto_rifle"
+    ],
+    "guns_except": [
+      "de_lisle"
+    ],
+    "quiet": true,
+    "range": 0.95,
+    "recoil": 0.8,
+    "aim_seconds": 1.18,
+    "note": "The first one sold, in 1909. Heavy, but the bullet stays strong",
+    "recipe": {
+      "iron_ingot": 5,
+      "copper_ingot": 2,
+      "leather": 1
+    }
+  },
+  "pritchard_bayonet": {
+    "name": "Pritchard Bayonet",
+    "slot": "barrel",
+    "categories": [
+      "pistol"
+    ],
+    "guns_only": [
+      "webley_mk6"
+    ],
+    "stab": 7.0,
+    "aim_seconds": 1.08,
+    "note": "A French blade on a revolver, from 1916. Stab with the bayonet key",
+    "recipe": {
+      "iron_ingot": 2,
+      "copper_ingot": 2
+    }
+  },
+  "wire_cutter": {
+    "name": "Wire Cutter",
+    "slot": "barrel",
+    "categories": [
+      "bolt_action_rifle"
+    ],
+    "guns_only": [
+      "lee_enfield",
+      "lee_enfield_no4",
+      "gewehr_98",
+      "springfield_1903",
+      "p14_enfield",
+      "m1917_enfield"
+    ],
+    "stab": 2.0,
+    "cuts": true,
+    "note": "Jaws under the muzzle. The bayonet key cuts barbed wire and cobwebs",
+    "recipe": {
+      "iron_ingot": 3,
+      "iron_nugget": 2
+    }
+  },
+  "vampir_scope": {
+    "name": "Vampir Infrared Scope",
+    "slot": "sight",
+    "categories": [
+      "assault_rifle",
+      "machine_gun",
+      "bolt_action_rifle"
+    ],
+    "guns_only": [
+      "stg_44",
+      "mg_42",
+      "karabiner_98k"
+    ],
+    "zoom": 2.5,
+    "overlay": "scope",
+    "night": true,
+    "aim_spread": 0.6,
+    "aim_seconds": 1.6,
+    "note": "The ZG 1229 of 1944. Wear its battery and you see in the dark",
+    "recipe": {
+      "copper_ingot": 4,
+      "glass_pane": 3,
+      "redstone": 4,
+      "amethyst_shard": 2
+    }
+  },
+  "periscope_stock": {
+    "name": "Periscope Stock",
+    "slot": "stock",
+    "categories": [
+      "bolt_action_rifle",
+      "semi_auto_rifle"
+    ],
+    "guns_except": [
+      "de_lisle"
+    ],
+    "zoom": 1.3,
+    "overlay": "scope",
+    "peek": [
+      0.0,
+      0.75
+    ],
+    "recoil": 1.25,
+    "aim_seconds": 1.6,
+    "note": "From Gallipoli, 1915. Aim, and you shoot over the trench with your head down",
+    "recipe": {
+      "planks": 5,
+      "glass_pane": 2,
+      "iron_ingot": 2
     }
   }
 }

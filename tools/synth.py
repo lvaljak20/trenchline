@@ -1,5 +1,8 @@
 """Sounds made from nothing: no recording of them was needed."""
 
+import hashlib
+from pathlib import Path
+
 import numpy as np
 from scipy.signal import butter, sosfilt
 
@@ -120,5 +123,13 @@ SOUNDS = {
 
 
 def write(folder):
+    """Makes them all, unless they are there already from these same files."""
+    here = Path(__file__).parent
+    made_by = hashlib.sha256(b"".join((here / n).read_bytes() for n in ("synth.py", "tunes.py", "sounds.py"))).hexdigest()
+    stamp = here.parent / "target/baked/synth.txt"
+    if stamp.exists() and stamp.read_text() == made_by and all((folder / f"{name}.ogg").exists() for name in SOUNDS):
+        return
     for name, (peak, make) in SOUNDS.items():
         save(folder / f"{name}.ogg", make(), peak)
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(made_by)

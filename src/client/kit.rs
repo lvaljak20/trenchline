@@ -276,7 +276,17 @@ fn ranging(host: &dyn ClientHost, draw: &mut dyn DrawContext, bottom: f32) -> Op
     let key = super::hud::key_label(host, "key.attack", "LMB");
     let hint = host.translate(&format!("hud.{ID}.mark"))?;
     let middle = draw.size()[0] / 2.0;
+    let level = player.level(host)?;
+    let wind = crate::weather::wind(host, level);
+    let to = host.translate(&format!("hud.{ID}.to_{}", crate::engine::wind::point(wind)))?;
+    let word = host.translate(&format!("hud.{ID}.wind"))?;
+    let speed = crate::engine::wind::speed(wind);
     for (text, y, colour) in [
+        (
+            format!("{word} {to}  {speed:.1} m/s"),
+            bottom - 46.0,
+            0xFFA8_C8D8,
+        ),
         (line, bottom - 34.0, 0xFFFF_C24A),
         (format!("{key}  {hint}"), bottom - 22.0, 0xFFA8_A090),
     ] {

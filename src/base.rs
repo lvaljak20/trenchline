@@ -19,6 +19,7 @@ use mod_api::{
 };
 
 use crate::engine::ballistics::V3;
+use crate::engine::wind;
 use crate::tunes::TUNES;
 use crate::{ID, client, items, spotting, thrown};
 
@@ -141,8 +142,12 @@ struct Keys {
     set: BlockKey,
     crate_block: BlockKey,
     target: BlockKey,
+    decoy: BlockKey,
     stand: ItemKey,
 }
+
+/// How near a helmet on a stick one sees who shot at it.
+const DECOY_NEAR: f64 = 12.0;
 
 static KEYS: OnceLock<Keys> = OnceLock::new();
 
@@ -988,15 +993,40 @@ fn ring(far: f64) -> &'static str {
     hit.map_or("none", |(_, name)| name)
 }
 
+/// Someone shot at a helmet on a stick. Those beside it learn from where.
+fn fooled(host: &mut dyn ServerHost, level: LevelRef, pos: Pos, eye: V3) {
+    let at = pos.map(|v| f64::from(v) + 0.5);
+    let [x, z] = [eye[0] - at[0], eye[2] - at[2]];
+    let way = Text::translate(format!("hud.{ID}.to_{}", wind::point([x, z])), Vec::new());
+    let line = vec![way, Text::literal(format!("{:.0}", x.hypot(z)))];
+    let line = message("fooled", line);
+    for player in level.online_players(host).unwrap_or_default() {
+        let near = player.entity().position(host).is_some_and(|p| {
+            let far = (0..3).map(|i| (p[i] - at[i]).powi(2)).sum::<f64>();
+            far <= DECOY_NEAR * DECOY_NEAR
+        });
+        if near {
+            tell(host, player, line.clone());
+        }
+    }
+    sound(host, level, "minecraft:block.anvil.land", pos, 0.6);
+    // Every third shot knocks it down.
+    if level.game_time(host).unwrap_or(0) % 3 == 0 {
+        let _ = level.destroy_block(host, pos, true, None, false);
+    }
+}
+
 /// A bullet met a block. A target says how good the shot was.
 pub fn shot(host: &mut dyn ServerHost, player: PlayerRef, pos: Pos, at: V3, eye: V3, damage: f64) {
     let Some(level) = player.level(host) else {
         return;
     };
-    if KEYS
-        .get()
-        .is_none_or(|k| level.block(host, pos) != Some(k.target))
-    {
+    let Some(keys) = KEYS.get() else { return };
+    let met = level.block(host, pos);
+    if met == Some(keys.decoy) {
+        return fooled(host, level, pos, eye);
+    }
+    if met != Some(keys.target) {
         return;
     }
     let from: V3 = std::array::from_fn(|i| at[i] - f64::from(pos[i]));
@@ -1253,6 +1283,7 @@ pub fn register(r: &mut dyn Registrar) {
         set,
         crate_block: r.block_key(&ours("ammo_crate")),
         target: r.block_key(&ours("shooting_target")),
+        decoy: r.block_key(&ours("helmet_on_a_stick")),
         stand: r.item_key(&ours("uniform_stand")),
     });
 }

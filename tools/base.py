@@ -37,6 +37,7 @@ BLOCKS = {
     "concertina_wire": ("Concertina Wire", WEB, 1.5, 2, "minecraft:iron_bars"),
     "low_wire": ("Low Wire", WEB, 1.2, 2, "minecraft:iron_bars"),
     "shooting_target": ("Shooting Target", TURNED, 1.0, 6, WOOD),
+    "helmet_on_a_stick": ("Helmet on a Stick", TURNED, 0.4, 2, WOOD),
 } | {n: (title, TURNED, 0.3, 1, "minecraft:white_wool") for n, (title, _) in NETS.items()}
 
 SHAPES = {
@@ -55,6 +56,7 @@ SHAPES = {
     "tank_trap": [[0.1, 0, 0.1, 0.9, 0.9, 0.9]],
     "dragons_tooth": [[0.06, 0, 0.06, 0.94, 0.5, 0.94], [0.22, 0.5, 0.22, 0.78, 1, 0.78]],
     "shooting_target": [[0.06, 0, 0.42, 0.94, 1, 0.66]],
+    "helmet_on_a_stick": [[0.2, 0.3, 0.18, 0.8, 0.85, 0.82]],
 } | {n: [[0, 0.85, 0, 1, 1, 1]] for n in NETS}
 WALKED_INTO = tuple(NETS)
 
@@ -70,6 +72,7 @@ NOTES = {
     "field_telephone": "Speaks to everyone on your side with a radio or near a telephone. It rings when they call.",
     "radio_set": "Plays old music. Use it for the next tune, and sneak and use it to turn it off.",
     "gas_bell": "Ring it when gas comes. It is heard far away.",
+    "helmet_on_a_stick": "Set it on the edge of the trench. Whoever shoots at it gives away where they are.",
     "shooting_target": "Shoot it to read the ring, the distance and the damage.",
     "ammo_crate": "Put ammunition in it. Whoever stands near with a gun is given rounds for it.",
     "firestep": "A step to look and shoot over the trench's edge from.",
@@ -102,6 +105,7 @@ RECIPES = {
     "concertina_wire": (["NIN", "I I", "NIN"], 4),
     "low_wire": (["K K", "NIN"], 4),
     "shooting_target": (["www", "wGw", "K K"], 1),
+    "helmet_on_a_stick": (["III", " K ", " K "], 1),
     "camo_net": (["TdT", "dTd", "TdT"], 6),
     "camo_net_desert": (["TDT", "DTD", "TDT"], 6),
     "camo_net_snow": (["TWT", "WTW", "TWT"], 6),
@@ -247,6 +251,7 @@ def models(box, thing, tex):
     m["low_wire"] = thing([*low, *(box(x, 0, z, x + 1, 8, z + 1) for x, z in ((1.5, 1.5), (13.5, 1.5), (7.5, 7.5), (1.5, 13.5), (13.5, 13.5)))], wire, ambientocclusion=False)
     board = box(1, 2, 7.2, 15, 16, 9, "straw")
     board["faces"]["north"] = {"texture": "#face", "uv": [0, 0, 16, 16]}
+    m["helmet_on_a_stick"] = thing([box(7.3, 0, 7.3, 8.7, 8.5, 8.7, "wood"), box(4.6, 7.6, 4.2, 11.4, 12.4, 11.8), box(5.4, 12.4, 5.2, 10.6, 13.4, 10.8), box(3.6, 6.8, 3.0, 12.4, 7.8, 13.0), box(5.6, 5.2, 7.6, 6.2, 7.0, 8.4, "wood"), box(9.8, 5.2, 7.6, 10.4, 7.0, 8.4, "wood")], iron)
     m["shooting_target"] = thing([board, box(2, 0, 9, 3.4, 16, 10.4), box(12.6, 0, 9, 14, 16, 10.4)], wood | tex(face="target_face", straw="sandbag"))
     for n in NETS:
         sheet = lambda y, uv: box(0, y, 0, 16, y, 16, "net", None, "up down") | {"faces": {f: {"texture": "#net", "uv": uv} for f in ("up", "down")}}

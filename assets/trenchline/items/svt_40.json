@@ -191,6 +191,13 @@
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/svt_40/flash_hider"
               }
+            },
+            {
+              "when": "maxim_silencer",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/svt_40/maxim_silencer"
+              }
             }
           ],
           "fallback": {
@@ -255,6 +262,13 @@
               "model": {
                 "type": "minecraft:model",
                 "model": "trenchline:item/fitted/svt_40/cheek_rest"
+              }
+            },
+            {
+              "when": "periscope_stock",
+              "model": {
+                "type": "minecraft:model",
+                "model": "trenchline:item/fitted/svt_40/periscope_stock"
               }
             }
           ],

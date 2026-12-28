@@ -1,0 +1,45 @@
+{
+  "id": "m1917_enfield",
+  "name": "M1917 Enfield",
+  "country": "united_states",
+  "category": "bolt_action_rifle",
+  "magazine": 6,
+  "damage": 13.8,
+  "ammo": "rifle_round",
+  "headshot_multiplier": 2.0,
+  "action": "turn_bolt",
+  "bolt_ticks": 22,
+  "draw_ticks": 11,
+  "spread": {
+    "hip": 3.1,
+    "aim": 0.05,
+    "moving": 2.0,
+    "airborne": 4.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 3.5,
+    "yaw": 0.8,
+    "aim_multiplier": 0.75,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.26,
+  "aim_zoom": 1.35,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 5,
+    "clip_ticks": 28,
+    "round_ticks": 12,
+    "close_ticks": 10
+  },
+  "sounds": {
+    "fire": "rifle",
+    "pitch": 0.94,
+    "action": "bolt"
+  },
+  "recipe": {
+    "iron_ingot": 10,
+    "planks": 6,
+    "copper_ingot": 1
+  }
+}

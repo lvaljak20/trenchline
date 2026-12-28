@@ -264,9 +264,9 @@ mod tests {
             for start in [0, gun.magazine - 1] {
                 let mut h = Hands::default();
                 h.hold(Some((0, gun)), -100);
-                let (rounds, left, _) = run_gun(gun, &mut h, start, 100);
+                let (rounds, left, _) = run_gun(gun, &mut h, start, 200);
                 assert_eq!(rounds, gun.magazine, "{}", gun.id);
-                assert_eq!(left, 100 - (gun.magazine - start), "{}", gun.id);
+                assert_eq!(left, 200 - (gun.magazine - start), "{}", gun.id);
             }
         }
     }

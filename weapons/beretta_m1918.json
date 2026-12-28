@@ -1,0 +1,49 @@
+{
+  "id": "beretta_m1918",
+  "name": "Beretta M1918",
+  "country": "italy",
+  "category": "submachine_gun",
+  "magazine": 25,
+  "damage": 4.6,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 1.8,
+  "action": "self_loading",
+  "mechanism": [],
+  "bolt_ticks": 2,
+  "draw_ticks": 10,
+  "whole_reload": true,
+  "automatic": true,
+  "spread": {
+    "hip": 2.9,
+    "aim": 0.7,
+    "moving": 1.4,
+    "airborne": 3.4,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 0.95,
+    "yaw": 0.4,
+    "aim_multiplier": 0.72,
+    "recovery": 0.45
+  },
+  "aim_seconds": 0.2,
+  "aim_zoom": 1.2,
+  "reload": {
+    "open_ticks": 8,
+    "clip_rounds": 25,
+    "clip_ticks": 32,
+    "round_ticks": 0,
+    "close_ticks": 8
+  },
+  "sounds": {
+    "fire": "smg",
+    "pitch": 1.18,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 9,
+    "planks": 5,
+    "copper_ingot": 2,
+    "redstone": 1
+  }
+}

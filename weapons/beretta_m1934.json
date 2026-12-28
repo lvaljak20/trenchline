@@ -1,0 +1,49 @@
+{
+  "id": "beretta_m1934",
+  "name": "Beretta M1934",
+  "country": "italy",
+  "category": "pistol",
+  "magazine": 7,
+  "damage": 5.9,
+  "ammo": "pistol_round",
+  "headshot_multiplier": 2.0,
+  "action": "self_loading",
+  "mechanism": [
+    "holds_open"
+  ],
+  "bolt_ticks": 4,
+  "draw_ticks": 5,
+  "whole_reload": true,
+  "spread": {
+    "hip": 2.2,
+    "aim": 0.5,
+    "moving": 1.2,
+    "airborne": 3.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 2.9,
+    "yaw": 0.8,
+    "aim_multiplier": 0.8,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.14,
+  "aim_zoom": 1.15,
+  "reload": {
+    "open_ticks": 6,
+    "clip_rounds": 7,
+    "clip_ticks": 20,
+    "round_ticks": 0,
+    "close_ticks": 6
+  },
+  "sounds": {
+    "fire": "pistol",
+    "pitch": 1.18,
+    "action": "slide"
+  },
+  "recipe": {
+    "iron_ingot": 5,
+    "planks": 1,
+    "copper_ingot": 1
+  }
+}

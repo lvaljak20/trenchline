@@ -1,0 +1,48 @@
+{
+  "id": "ptrd_41",
+  "name": "PTRD-41",
+  "country": "russia",
+  "category": "anti_tank_rifle",
+  "magazine": 1,
+  "damage": 34.0,
+  "ammo": "anti_tank_round",
+  "headshot_multiplier": 2.0,
+  "action": "self_loading",
+  "bolt_ticks": 10,
+  "draw_ticks": 24,
+  "spread": {
+    "hip": 9.0,
+    "aim": 1.6,
+    "moving": 4.0,
+    "airborne": 8.0,
+    "crouch_multiplier": 0.7
+  },
+  "recoil": {
+    "pitch": 9.5,
+    "yaw": 2.5,
+    "aim_multiplier": 0.9,
+    "recovery": 0.6
+  },
+  "aim_seconds": 0.5,
+  "aim_zoom": 1.45,
+  "reload": {
+    "open_ticks": 12,
+    "clip_rounds": 0,
+    "clip_ticks": 0,
+    "round_ticks": 26,
+    "close_ticks": 14
+  },
+  "sounds": {
+    "fire": "rifle",
+    "pitch": 0.55,
+    "action": "bolt"
+  },
+  "recipe": {
+    "iron_ingot": 20,
+    "planks": 3,
+    "copper_ingot": 5
+  },
+  "mechanism": [
+    "holds_open"
+  ]
+}
