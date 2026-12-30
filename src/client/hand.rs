@@ -160,10 +160,14 @@ pub fn render(host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flo
     }
     if event.render.hand == Hand::Main {
         // Without the kept models the item's own model is drawn, which is still a rifle.
-        let (Some(Some(arms)), Some(view)) = (ARMS.get(), super::view()) else {
+        let Some(Some(arms)) = ARMS.get() else {
             return Flow::Continue;
         };
-        if !draw(host, &mut *event.draw, arms, &view) {
+        // A gun just taken in hand is known from the next tick on. Until then nothing is drawn: the
+        // game would have to make the item's own model for a single frame.
+        if let Some(view) = super::view()
+            && !draw(host, &mut *event.draw, arms, &view)
+        {
             return Flow::Continue;
         }
     }

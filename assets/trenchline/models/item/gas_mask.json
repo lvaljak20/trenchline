@@ -8,9 +8,28 @@
     0.0,
     0.0
   ],
+  "squares": [
+    8,
+    16
+  ],
   "textures": {
-    "materials": "trenchline:item/gear_materials",
-    "particle": "trenchline:item/gear_materials"
+    "0": "trenchline:item/gear_materials/0",
+    "1": "trenchline:item/gear_materials/1",
+    "2": "trenchline:item/gear_materials/2",
+    "7": "trenchline:item/gear_materials/7",
+    "9": "trenchline:item/gear_materials/9",
+    "10": "trenchline:item/gear_materials/10",
+    "11": "trenchline:item/gear_materials/11",
+    "12": "trenchline:item/gear_materials/12",
+    "20": "trenchline:item/gear_materials/20",
+    "21": "trenchline:item/gear_materials/21",
+    "22": "trenchline:item/gear_materials/22",
+    "23": "trenchline:item/gear_materials/23",
+    "28": "trenchline:item/gear_materials/28",
+    "29": "trenchline:item/gear_materials/29",
+    "30": "trenchline:item/gear_materials/30",
+    "31": "trenchline:item/gear_materials/31",
+    "particle": "trenchline:item/gear_materials/0"
   },
   "display": {
     "firstperson_righthand": {

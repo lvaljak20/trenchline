@@ -9,9 +9,28 @@
     0.0,
     0.0
   ],
+  "squares": [
+    8,
+    4
+  ],
   "textures": {
-    "materials": "trenchline:item/gun_materials_walnut_stain",
-    "particle": "trenchline:item/gun_materials_walnut_stain"
+    "0": "trenchline:item/gun_materials_walnut_stain/0",
+    "1": "trenchline:item/gun_materials_walnut_stain/1",
+    "2": "trenchline:item/gun_materials_walnut_stain/2",
+    "3": "trenchline:item/gun_materials_walnut_stain/3",
+    "4": "trenchline:item/gun_materials_walnut_stain/4",
+    "5": "trenchline:item/gun_materials_walnut_stain/5",
+    "6": "trenchline:item/gun_materials_walnut_stain/6",
+    "7": "trenchline:item/gun_materials_walnut_stain/7",
+    "8": "trenchline:item/gun_materials_walnut_stain/8",
+    "9": "trenchline:item/gun_materials_walnut_stain/9",
+    "10": "trenchline:item/gun_materials_walnut_stain/10",
+    "11": "trenchline:item/gun_materials_walnut_stain/11",
+    "12": "trenchline:item/gun_materials_walnut_stain/12",
+    "13": "trenchline:item/gun_materials_walnut_stain/13",
+    "14": "trenchline:item/gun_materials_walnut_stain/14",
+    "15": "trenchline:item/gun_materials_walnut_stain/15",
+    "particle": "trenchline:item/gun_materials_walnut_stain/0"
   },
   "display": {
     "thirdperson_righthand": {

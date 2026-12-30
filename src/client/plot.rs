@@ -17,9 +17,18 @@ use crate::net::{self, Blip, Known, Lay, Mark, MarkIt, Watch};
 use crate::{ID, artillery, spotting};
 
 const TEXTURE: &str = "trenchline:plot";
-/// The map is so many points wide, and so many of its rows are drawn each tick.
+/// The map is so many points wide, and so many of its rows are drawn at once.
 const POINTS: i32 = 160;
-const ROWS: i32 = 10;
+const ROWS: i32 = 2;
+/// The most rows drawn in a tick, and the milliseconds after which no more are begun: the game
+/// stops a mod that keeps it waiting.
+const MOST_ROWS: i32 = 10;
+const PATIENCE: u64 = 3;
+/// Grass has one colour in a square of so many blocks. The game mixes it from the land all around,
+/// which takes it long.
+const TINTED: i32 = 8;
+/// Milliseconds for which a map that was drawn is good.
+const LASTS: u64 = 30_000;
 /// How many blocks one point of the map can be.
 const STEPS: [i32; 3] = [1, 2, 4];
 
@@ -57,6 +66,9 @@ struct Map {
     done: i32,
     /// The heights of the last row, for the shade of the next.
     last: Vec<Option<i32>>,
+    /// When it was begun, by the game's clock.
+    began: u64,
+    tints: HashMap<(BlockState, [i32; 2]), Option<u32>>,
 }
 
 /// Where the map is on the screen, and what of the land it shows.
@@ -108,6 +120,8 @@ struct State {
     /// When that came, by the game's clock.
     came: u64,
     map: Option<Map>,
+    /// The map was opened since the last tick.
+    anew: bool,
     view: View,
     spots: Vec<([f32; 4], Act)>,
     picked: Option<Act>,
@@ -252,10 +266,7 @@ pub fn tick(host: &mut dyn ClientHost) {
         host.mod_screen_close(ID);
     }
     if host.mod_screen() != Some(ID) {
-        let mut st = state();
-        st.open = false;
-        st.map = None;
-        drop(st);
+        state().open = false;
         if let Some(ch) = net::channels().filter(|_| scope) {
             let _ = ch.watch.send(host, &Watch { on: false });
         }
@@ -270,9 +281,9 @@ fn opened(scope: bool) {
     let gun = guns::at_hand();
     let mut st = state();
     st.open = true;
+    st.anew = true;
     st.scope = scope;
     st.spots.clear();
-    st.map = None;
     st.field = 0;
     st.fresh = true;
     if let Some((gun, path)) = gun {
@@ -399,6 +410,7 @@ fn learn(host: &mut dyn ClientHost, columns: &[Option<SurfaceColumn>]) {
 
 /// Draws the next rows of the map.
 fn survey(host: &mut dyn ClientHost) {
+    let opened = std::mem::take(&mut state().anew);
     let Some((gun, _)) = guns::at_hand() else {
         return;
     };
@@ -407,8 +419,14 @@ fn survey(host: &mut dyn ClientHost) {
     };
     let middle = [gun.pos[0], gun.pos[2]];
     let step = STEPS[state().zoom];
+    let began = host.millis();
     let kept = state().map.take();
-    let mut map = match kept.filter(|m| m.middle == middle && m.step == step) {
+    let good = |m: &Map| {
+        // What is shown stays as it is until the map is opened again.
+        let fresh = began.saturating_sub(m.began) < LASTS || !opened;
+        m.middle == middle && m.step == step && fresh
+    };
+    let mut map = match kept.filter(good) {
         Some(map) => map,
         None => {
             let empty: Vec<u8> = [0x24, 0x22, 0x1C, 0xFF].repeat((POINTS * POINTS) as usize);
@@ -428,10 +446,13 @@ fn survey(host: &mut dyn ClientHost) {
                 step,
                 done: 0,
                 last: Vec::new(),
+                began,
+                tints: HashMap::new(),
             }
         }
     };
-    if map.done < POINTS {
+    let until = map.done + MOST_ROWS;
+    while map.done < POINTS.min(until) && host.millis().saturating_sub(began) < PATIENCE {
         let rows = ROWS.min(POINTS - map.done);
         let first = if map.last.is_empty() { -1 } else { 0 };
         let mut columns = Vec::new();
@@ -442,7 +463,7 @@ fn survey(host: &mut dyn ClientHost) {
             }
         }
         let Ok(found) = host.client_surface_columns(&columns, Heightmap::MotionBlocking) else {
-            return;
+            break;
         };
         learn(host, &found);
         let mut found = found.chunks(POINTS as usize);
@@ -461,7 +482,12 @@ fn survey(host: &mut dyn ClientHost) {
                 };
                 let paint = state().colours.get(&c.block).copied().unwrap_or_default();
                 let tint = paint.tint.and_then(|index| {
-                    host.block_tint_color(c.block, index, [at.0, c.height - 1, at.1])
+                    let square = [at.0, at.1].map(|v| v.div_euclid(TINTED));
+                    let kept = map.tints.entry((c.block, square));
+                    *kept.or_insert_with(|| {
+                        let [x, z] = square.map(|v| v * TINTED + TINTED / 2);
+                        host.block_tint_color(c.block, index, [x, c.height - 1, z])
+                    })
                 });
                 let [_, r, g, b] = tint.unwrap_or(0xFF_FFFF).to_be_bytes();
                 let light = LIGHT[usize::from(shade(c.height, map.last[n]))];

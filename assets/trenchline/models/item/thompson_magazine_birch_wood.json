@@ -8,9 +8,19 @@
     0.0,
     0.0
   ],
+  "squares": [
+    8,
+    4
+  ],
   "textures": {
-    "materials": "trenchline:item/gun_materials_birch_wood",
-    "particle": "trenchline:item/gun_materials_birch_wood"
+    "0": "trenchline:item/gun_materials_birch_wood/0",
+    "1": "trenchline:item/gun_materials_birch_wood/1",
+    "2": "trenchline:item/gun_materials_birch_wood/2",
+    "4": "trenchline:item/gun_materials_birch_wood/4",
+    "5": "trenchline:item/gun_materials_birch_wood/5",
+    "6": "trenchline:item/gun_materials_birch_wood/6",
+    "7": "trenchline:item/gun_materials_birch_wood/7",
+    "particle": "trenchline:item/gun_materials_birch_wood/0"
   },
   "display": {
     "thirdperson_righthand": {

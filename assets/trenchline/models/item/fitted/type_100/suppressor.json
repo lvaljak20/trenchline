@@ -8,9 +8,17 @@
     0.0,
     -11.8
   ],
+  "squares": [
+    8,
+    4
+  ],
   "textures": {
-    "materials": "trenchline:item/gun_materials",
-    "particle": "trenchline:item/gun_materials"
+    "12": "trenchline:item/gun_materials/12",
+    "13": "trenchline:item/gun_materials/13",
+    "14": "trenchline:item/gun_materials/14",
+    "16": "trenchline:item/gun_materials/16",
+    "17": "trenchline:item/gun_materials/17",
+    "particle": "trenchline:item/gun_materials/12"
   },
   "display": {
     "thirdperson_righthand": {

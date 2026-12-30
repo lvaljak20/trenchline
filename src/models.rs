@@ -134,16 +134,34 @@ fn part(path: &str) -> Option<&'static Part> {
     model.parts.iter().find(|p| p.name == part)
 }
 
-/// The quads of an item's model: the parts its `mesh` names, moved by its `at`.
+/// Which square a face lies in, of a sheet cut into so many across and down, and its corners' places
+/// in that square. `save_tiles` in `tools/generate.py` numbers the squares alike.
+fn square(uv: [[f32; 2]; 4], squares: [f32; 2]) -> (u32, [[f32; 2]; 4]) {
+    let at: [f32; 2] = std::array::from_fn(|i| {
+        let middle = uv.iter().map(|c| c[i]).sum::<f32>() / 4.0;
+        (middle * squares[i]).floor()
+    });
+    let within = |c: [f32; 2]| std::array::from_fn(|i| (c[i] * squares[i] - at[i]).clamp(0.0, 1.0));
+    ((at[1] * squares[0] + at[0]) as u32, uv.map(within))
+}
+
+/// The quads of an item's model: the parts its `mesh` names, moved by its `at`. Its sheet is cut into
+/// `squares`, each a texture named by its number.
 pub fn quads(config: &Tag) -> Vec<ModelLoaderQuad> {
     let Tag::Compound(config) = config else {
         return Vec::new();
     };
-    let (Some(Tag::List(names)), Some(Tag::List(at))) =
-        (config.get(&"mesh".into()), config.get(&"at".into()))
-    else {
+    let (Some(Tag::List(names)), Some(Tag::List(at)), Some(Tag::List(cut))) = (
+        config.get(&"mesh".into()),
+        config.get(&"at".into()),
+        config.get(&"squares".into()),
+    ) else {
         return Vec::new();
     };
+    let mut squares = [1.0; 2];
+    for (squares, cut) in squares.iter_mut().zip(cut.iter()) {
+        *squares = number(cut);
+    }
     let mut by = [0.0; 3];
     for (by, at) in by.iter_mut().zip(at.iter()) {
         *by = number(at);
@@ -160,13 +178,16 @@ pub fn quads(config: &Tag) -> Vec<ModelLoaderQuad> {
             let tint = if p.name.starts_with(DYE) { 0 } else { -1 };
             p.faces.iter().map(move |f| (f, tint))
         })
-        .map(|(f, tint)| ModelLoaderQuad {
-            positions: f.corners.map(place),
-            uvs: f.uv,
-            texture: "materials".into(),
-            cull: None,
-            tint_index: tint,
-            shade: false,
+        .map(|(f, tint)| {
+            let (square, uvs) = square(f.uv, squares);
+            ModelLoaderQuad {
+                positions: f.corners.map(place),
+                uvs,
+                texture: square.to_string(),
+                cull: None,
+                tint_index: tint,
+                shade: false,
+            }
         })
         .collect()
 }
@@ -247,6 +268,17 @@ mod tests {
         for g in GRENADES {
             assert!(part(&format!("{GEAR}{}/all", g.id)).is_some(), "{}", g.id);
         }
+    }
+
+    #[test]
+    fn a_face_is_found_in_its_square() {
+        // The second across and the third down, of 8 by 4. What sticks out of it is cut off.
+        let uv = [[0.125, 0.5], [0.26, 0.5], [0.26, 0.625], [0.125, 0.625]];
+        let (n, uv) = square(uv, [8.0, 4.0]);
+        assert_eq!(n, 17);
+        assert_eq!(uv, [[0.0, 0.0], [1.0, 0.0], [1.0, 0.5], [0.0, 0.5]]);
+        // A whole sheet is one square.
+        assert_eq!(square([[0.5; 2]; 4], [1.0; 2]), (0, [[0.5; 2]; 4]));
     }
 
     #[test]

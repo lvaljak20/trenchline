@@ -17,6 +17,8 @@ use crate::models::{ALL, GEAR, KIT, Model, PLACED, WORN};
 
 /// Faces to hand over in a tick, give or take a model.
 const FACES: usize = 400;
+/// The milliseconds after which no more of them are begun in a tick.
+const PATIENCE: u64 = 3;
 /// The most of these to be kept at once.
 pub const IN_HAND: usize = 44;
 /// Ticks since a model was last drawn before it may go.
@@ -97,7 +99,8 @@ impl Held {
 fn serve(host: &mut dyn ClientHost) {
     in_hand().now += 1;
     let mut faces = 0;
-    while faces < FACES {
+    let began = host.millis();
+    while faces < FACES && host.millis().saturating_sub(began) < PATIENCE {
         let Some((name, old)) = in_hand().next() else {
             return;
         };

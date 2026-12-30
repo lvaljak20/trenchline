@@ -158,14 +158,41 @@ def kind(name):
     return next((k for k in ("gear", "worn", "placed", "kit") if name.startswith(k + "_")), "gun")
 
 
+# Items have their sheets cut into squares of so many pixels. The first time the game draws a model it
+# goes through all of every texture the model names, which for a whole sheet took half a second.
+TILE = 128
+# How many squares wide and high a kind's sheet is, and which of them each part of a model uses.
+SQUARES, USED = {}, {}
+
+
+def find_tiles(sheets, models):
+    for name, parts in models.items():
+        k = kind(name)
+        SQUARES[k] = wide, high = [n // TILE for n in sheets[k].size]
+        for part, (_, uv) in parts.items():
+            x, y = np.floor(uv.mean(1) * (wide, high)).astype(int).T
+            USED[f"{name}/{part}"] = {int(n) for n in y * wide + x}
+
+
+def save_tiles(sheet, folder):
+    wide = sheet.width // TILE
+    for n in range(wide * (sheet.height // TILE)):
+        x, y = n % wide * TILE, n // wide * TILE
+        square = sheet.crop((x, y, x + TILE, y + TILE))
+        if square.getbbox():
+            square.save(folder / f"{n}.png")
+
+
 def item_model(names, display, at=(0, 0, 0)):
     """An item's model that the mod itself makes from its meshes (`mesh` in src/models.rs)."""
-    sprite = f"{MOD}:item/{kind(names[0])}_materials"
+    look = kind(names[0])
+    tiles = {str(n): f"{MOD}:item/{look}_materials/{n}" for n in sorted(set().union(*(USED.get(n, ()) for n in names)))}
     return {
         "loader": f"{MOD}:mesh",
         "mesh": names,
         "at": [round(float(v), 4) for v in at],
-        "textures": {"materials": sprite, "particle": sprite},
+        "squares": SQUARES[look],
+        "textures": tiles | {"particle": next(iter(tiles.values()))},
         "display": display,
     }
 
@@ -1139,10 +1166,12 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
     item.mkdir(parents=True, exist_ok=True)
     entity.mkdir(parents=True, exist_ok=True)
     # The item sheet is for the model in hands and on the ground, the entity one for first person.
+    # What is worn is never drawn as an item.
     for name, sheet in sheets.items():
         first, _, look = name.partition("_")
         name = f"{first}_materials_{look}" if look else f"{first}_materials"
-        sheet.save(item / f"{name}.png")
+        if first not in ("worn", "kit"):
+            save_tiles(sheet, item / name)
         if first != "gear":  # only ever items
             sheet.save(entity / f"{name}.png")
     muzzle_flash().save(entity / "muzzle_flash.png")
@@ -1288,7 +1317,7 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         fixed = [k for k in held if not (swaps and k == "magazine")]
         looks = {"": "gun_materials"} | {f"_{k}": f"gun_materials_{k}" for k in bake.FINISHES if fits(attachments[k], g)}
         for look, sheet in looks.items():
-            painted = lambda m: m | {"textures": {k: f"{MOD}:item/{sheet}" for k in m["textures"]}}
+            painted = lambda m: m | {"textures": {k: t.replace("gun_materials/", f"{sheet}/") for k, t in m["textures"].items()}}
             write_json(ASSETS / f"models/item/{gid}{look}.json", painted(item_model([f"{gid}/{k}" for k in fixed], displays[gid])))
             if swaps:
                 write_json(ASSETS / f"models/item/{gid}_magazine{look}.json", painted(item_model([f"{gid}/magazine"], displays[gid])))
@@ -1470,6 +1499,7 @@ def main():
     for k in bake.FINISHES:
         sheets[f"gun_{k}"] = bake.sheet(of_guns, whole=bake.finished(k))[0]
     write_bytes(ROOT / "src/meshes.bin", meshes_file({name: placed_in[name] for name in models}))
+    find_tiles(sheets, placed_in)
     write_rust(ROOT / "src/attachments.rs", rust_attachments(guns, attachments))
     write_rust(ROOT / "src/recipes.rs", rust_recipes(guns, attachments, ammo, grenades, gear))
     write_rust(ROOT / "src/designs.rs", designs.rust())

@@ -11,9 +11,28 @@
     0.0,
     0.0
   ],
+  "squares": [
+    8,
+    4
+  ],
   "textures": {
-    "materials": "trenchline:item/gun_materials_field_grey",
-    "particle": "trenchline:item/gun_materials_field_grey"
+    "0": "trenchline:item/gun_materials_field_grey/0",
+    "1": "trenchline:item/gun_materials_field_grey/1",
+    "2": "trenchline:item/gun_materials_field_grey/2",
+    "3": "trenchline:item/gun_materials_field_grey/3",
+    "4": "trenchline:item/gun_materials_field_grey/4",
+    "5": "trenchline:item/gun_materials_field_grey/5",
+    "6": "trenchline:item/gun_materials_field_grey/6",
+    "7": "trenchline:item/gun_materials_field_grey/7",
+    "8": "trenchline:item/gun_materials_field_grey/8",
+    "9": "trenchline:item/gun_materials_field_grey/9",
+    "10": "trenchline:item/gun_materials_field_grey/10",
+    "11": "trenchline:item/gun_materials_field_grey/11",
+    "12": "trenchline:item/gun_materials_field_grey/12",
+    "13": "trenchline:item/gun_materials_field_grey/13",
+    "14": "trenchline:item/gun_materials_field_grey/14",
+    "15": "trenchline:item/gun_materials_field_grey/15",
+    "particle": "trenchline:item/gun_materials_field_grey/0"
   },
   "display": {
     "thirdperson_righthand": {

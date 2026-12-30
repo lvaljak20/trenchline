@@ -8,9 +8,20 @@
     0.0,
     0.0
   ],
+  "squares": [
+    8,
+    16
+  ],
   "textures": {
-    "materials": "trenchline:item/gear_materials",
-    "particle": "trenchline:item/gear_materials"
+    "20": "trenchline:item/gear_materials/20",
+    "21": "trenchline:item/gear_materials/21",
+    "22": "trenchline:item/gear_materials/22",
+    "23": "trenchline:item/gear_materials/23",
+    "43": "trenchline:item/gear_materials/43",
+    "44": "trenchline:item/gear_materials/44",
+    "45": "trenchline:item/gear_materials/45",
+    "46": "trenchline:item/gear_materials/46",
+    "particle": "trenchline:item/gear_materials/20"
   },
   "display": {
     "firstperson_righthand": {

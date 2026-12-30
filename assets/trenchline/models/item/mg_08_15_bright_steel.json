@@ -11,9 +11,31 @@
     0.0,
     0.0
   ],
+  "squares": [
+    8,
+    4
+  ],
   "textures": {
-    "materials": "trenchline:item/gun_materials_bright_steel",
-    "particle": "trenchline:item/gun_materials_bright_steel"
+    "0": "trenchline:item/gun_materials_bright_steel/0",
+    "1": "trenchline:item/gun_materials_bright_steel/1",
+    "2": "trenchline:item/gun_materials_bright_steel/2",
+    "3": "trenchline:item/gun_materials_bright_steel/3",
+    "4": "trenchline:item/gun_materials_bright_steel/4",
+    "5": "trenchline:item/gun_materials_bright_steel/5",
+    "6": "trenchline:item/gun_materials_bright_steel/6",
+    "7": "trenchline:item/gun_materials_bright_steel/7",
+    "8": "trenchline:item/gun_materials_bright_steel/8",
+    "9": "trenchline:item/gun_materials_bright_steel/9",
+    "10": "trenchline:item/gun_materials_bright_steel/10",
+    "11": "trenchline:item/gun_materials_bright_steel/11",
+    "12": "trenchline:item/gun_materials_bright_steel/12",
+    "13": "trenchline:item/gun_materials_bright_steel/13",
+    "14": "trenchline:item/gun_materials_bright_steel/14",
+    "20": "trenchline:item/gun_materials_bright_steel/20",
+    "21": "trenchline:item/gun_materials_bright_steel/21",
+    "22": "trenchline:item/gun_materials_bright_steel/22",
+    "23": "trenchline:item/gun_materials_bright_steel/23",
+    "particle": "trenchline:item/gun_materials_bright_steel/0"
   },
   "display": {
     "thirdperson_righthand": {

@@ -10,9 +10,20 @@
     0.0,
     0.0
   ],
+  "squares": [
+    8,
+    2
+  ],
   "textures": {
-    "materials": "trenchline:item/placed_materials",
-    "particle": "trenchline:item/placed_materials"
+    "4": "trenchline:item/placed_materials/4",
+    "5": "trenchline:item/placed_materials/5",
+    "6": "trenchline:item/placed_materials/6",
+    "7": "trenchline:item/placed_materials/7",
+    "12": "trenchline:item/placed_materials/12",
+    "13": "trenchline:item/placed_materials/13",
+    "14": "trenchline:item/placed_materials/14",
+    "15": "trenchline:item/placed_materials/15",
+    "particle": "trenchline:item/placed_materials/4"
   },
   "display": {
     "firstperson_righthand": {

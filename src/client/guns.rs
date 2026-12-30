@@ -80,6 +80,20 @@ pub struct Manned {
     whole: i64,
 }
 
+/// All that a shell's way depends on besides the land: the gun, where it points, what it is laid on
+/// and, by eye, the gunner's eye and look.
+#[derive(Clone, PartialEq)]
+struct Laid {
+    pos: [i32; 3],
+    aim: [f64; 2],
+    on: Option<V3>,
+    steep: bool,
+    eye: Option<(V3, [f32; 2])>,
+}
+
+/// Milliseconds after which the way is worked out again even so: the land may have changed.
+const STALE: u64 = 250;
+
 /// Where a shell fired now would come down, and where the gun is to point.
 #[derive(Clone, Default)]
 pub struct Path {
@@ -120,6 +134,8 @@ struct State {
     ticks: u32,
     gun: Option<Manned>,
     path: Path,
+    /// What that way was worked out from, and when.
+    laid_from: Option<(Laid, u64)>,
     /// When the last shell comes down, by the game's clock in milliseconds.
     splash: Option<u64>,
     fired: i64,
@@ -339,28 +355,68 @@ pub fn tick(host: &mut dyn ClientHost) {
 
 // ---------------------------------------------------------------- the shell's way
 
-/// The way of a shell fired now, and what the gunner wants to hit.
+/// Where the barrel is seen to point, or where it does while nobody looks at it: it is not drawn
+/// then.
+fn seen_aim(gun: &Manned) -> [f64; 2] {
+    let st = state();
+    let seen = st.shown.get(&gun.pos).map_or(gun.saved.aim, |s| s.aim);
+    let off = rules::wrap(seen[0] - gun.saved.aim[0]).abs() + (seen[1] - gun.saved.aim[1]).abs();
+    // The last hundredth of a degree is not worth waiting for.
+    if (0.01..12.0).contains(&off) {
+        seen
+    } else {
+        gun.saved.aim
+    }
+}
+
+/// The way of a shell fired now, and what the gunner wants to hit. It takes a look at the land for
+/// each tick of the flight, so it is kept for as long as nothing moves.
 fn path(host: &dyn ClientHost, gun: &Manned) -> Option<Path> {
     let me = host.local_player()?.entity();
+    let aim = seen_aim(gun);
+    let eye = match gun.saved.laid {
+        Some(_) => None,
+        None => Some((me.eye_position(host)?, me.rotation(host)?)),
+    };
+    let from = Laid {
+        pos: gun.pos,
+        aim,
+        on: gun.saved.laid,
+        steep: gun.saved.steep,
+        eye,
+    };
+    let now = host.millis();
+    {
+        let st = state();
+        let kept = st.laid_from.as_ref();
+        if kept.is_some_and(|(was, at)| *was == from && now.saturating_sub(*at) < STALE) {
+            return Some(st.path.clone());
+        }
+    }
+    let path = look_along(host, gun, aim, eye)?;
+    let mut st = state();
+    st.laid_from = Some((from, now));
+    st.path = path.clone();
+    Some(path)
+}
+
+fn look_along(
+    host: &dyn ClientHost,
+    gun: &Manned,
+    aim: [f64; 2],
+    eye: Option<(V3, [f32; 2])>,
+) -> Option<Path> {
     let from = artillery::pivot(gun.pos, gun.piece);
     let wanted = match gun.saved.laid {
         Some(at) => Some(at),
         None => {
-            let [yaw, pitch] = me.rotation(host)?;
+            let (eye, [yaw, pitch]) = eye?;
             let look = rules::way([f64::from(yaw), -f64::from(pitch)]);
-            artillery::looked_at(host, gun.level, me.eye_position(host)?, look, Some(gun.pos))
+            artillery::looked_at(host, gun.level, eye, look, Some(gun.pos))
         }
     };
     let steep = gun.saved.steep;
     let wanted = wanted.and_then(|to| Some((to, artillery::aim_at(gun.piece, from, to, steep)?.1)));
-    let aim = {
-        let st = state();
-        let seen = st.shown.get(&gun.pos).map_or(gun.saved.aim, |s| s.aim);
-        let off =
-            rules::wrap(seen[0] - gun.saved.aim[0]).abs() + (seen[1] - gun.saved.aim[1]).abs();
-        // The barrel is not drawn while nobody looks at it.
-        if off < 12.0 { seen } else { gun.saved.aim }
-    };
     let dir = rules::way(aim);
     let muzzle = crate::engine::ballistics::along(from, dir, gun.piece.muzzle);
     let floor = wanted.map_or(from[1], |(to, _)| to[1].min(from[1])) - 24.0;
@@ -417,14 +473,14 @@ pub fn ring(lines: &mut Vec<WorldLine>, at: V3, wide: f64, colour: u32, width: f
 
 /// A glowing way through these points, seen from so far along it on.
 pub fn trail(lines: &mut Vec<WorldLine>, points: &[V3], colour: u32, clock: f64, begins: f64) {
-    let mut gone = 0.0;
+    let mut gone: f64 = 0.0;
     for pair in points.windows(2) {
         let long = (0..3)
             .map(|i| (pair[1][i] - pair[0][i]).powi(2))
             .sum::<f64>()
             .sqrt();
         // Light runs along it to where the shell goes.
-        let steps = (long / 1.5).ceil().max(1.0) as u32;
+        let steps = (long / (gone / 80.0).clamp(1.5, 4.5)).ceil().max(1.0) as u32;
         for n in 0..steps {
             let (a, b) = (
                 f64::from(n) / f64::from(steps),
@@ -521,7 +577,6 @@ pub fn draw_path(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
         }
     }
     let _ = event.draw.lines(&lines);
-    state().path = path;
 }
 
 // ---------------------------------------------------------------- the display

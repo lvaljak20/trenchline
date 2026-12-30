@@ -10,9 +10,24 @@
     0.0,
     0.0
   ],
+  "squares": [
+    8,
+    2
+  ],
   "textures": {
-    "materials": "trenchline:item/placed_materials",
-    "particle": "trenchline:item/placed_materials"
+    "0": "trenchline:item/placed_materials/0",
+    "1": "trenchline:item/placed_materials/1",
+    "2": "trenchline:item/placed_materials/2",
+    "3": "trenchline:item/placed_materials/3",
+    "4": "trenchline:item/placed_materials/4",
+    "5": "trenchline:item/placed_materials/5",
+    "6": "trenchline:item/placed_materials/6",
+    "7": "trenchline:item/placed_materials/7",
+    "8": "trenchline:item/placed_materials/8",
+    "9": "trenchline:item/placed_materials/9",
+    "10": "trenchline:item/placed_materials/10",
+    "11": "trenchline:item/placed_materials/11",
+    "particle": "trenchline:item/placed_materials/0"
   },
   "display": {
     "firstperson_righthand": {

@@ -400,7 +400,11 @@ impl BlockEntityPart for Gun {
         _: &dyn ClientHost,
         event: &mut BlockEntityRenderBoundingBoxEvent<'_>,
     ) {
-        *event.bounds = [-3.5, -1.5, -3.5, 4.5, 4.5, 4.5];
+        // The game draws nothing of a gun when this is out of sight, so all of the barrel is in it,
+        // wherever it points.
+        let far = (self.0.muzzle as f32 + 0.5).max(3.5);
+        let high = (self.0.height as f32 + far).max(4.5);
+        *event.bounds = [-far, -1.5, -far, far + 1.0, high, far + 1.0];
     }
 
     fn block_entity_view_distance(
