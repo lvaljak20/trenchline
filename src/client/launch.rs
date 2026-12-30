@@ -3,7 +3,8 @@
 use mod_api::{ClientHost, RenderLevelStageEvent, WorldDepth, WorldLine};
 
 use super::guns;
-use crate::engine::{ballistics, rocket};
+use crate::engine::ballistics::{self, V3};
+use crate::engine::rocket;
 use crate::{rockets, spotting};
 
 const GLOWS: u32 = 0xFF_B347;
@@ -40,30 +41,34 @@ pub fn draw(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
     guns::trail(&mut lines, &points, colour, clock, 6.0);
     if let Some(at) = points.last().filter(|_| ends) {
         guns::ring(&mut lines, *at, aimed.radius, 0xD0 << 24 | colour, 3.0);
-        // The ring lies flat and is hardly seen from afar: a mark that faces the eye, as large there
-        // as it is near by.
-        let far = (0..3).map(|i| (at[i] - eye[i]).powi(2)).sum::<f64>().sqrt();
-        let big = (far * 0.035).max(0.3);
-        let flat = dir[0].hypot(dir[2]).max(1e-6);
-        let side = [-dir[2] / flat, 0.0, dir[0] / flat];
-        let point = |x: f64, y: f64| -> [f64; 3] {
-            [
-                at[0] + side[0] * x * big,
-                at[1] + y * big,
-                at[2] + side[2] * x * big,
-            ]
-        };
-        let ends = [[0.0, 1.0], [1.0, 0.0], [0.0, -1.0], [-1.0, 0.0]];
-        for n in 0..4 {
-            let ([x, y], [u, v]) = (ends[n], ends[(n + 1) % 4]);
-            lines.push(WorldLine::new(
-                point(x, y),
-                point(u, v),
-                0xF0 << 24 | colour,
-                3.0,
-                WorldDepth::ThroughWalls,
-            ));
-        }
+        diamond(&mut lines, *at, eye, colour);
     }
     let _ = event.draw.lines(&lines);
+}
+
+/// A ring lies flat and is hardly seen from afar or from below: a mark that faces the eye, as large
+/// there as it is near by.
+pub fn diamond(lines: &mut Vec<WorldLine>, at: V3, eye: V3, colour: u32) {
+    let to: V3 = std::array::from_fn(|i| at[i] - eye[i]);
+    let far = to.iter().map(|v| v * v).sum::<f64>().sqrt();
+    let big = (far * 0.035).max(0.3);
+    let flat = to[0].hypot(to[2]).max(1e-6);
+    let side = [-to[2] / flat, 0.0, to[0] / flat];
+    let point = |[x, y]: [f64; 2]| -> V3 {
+        [
+            at[0] + side[0] * x * big,
+            at[1] + y * big,
+            at[2] + side[2] * x * big,
+        ]
+    };
+    let ends = [[0.0, 1.0], [1.0, 0.0], [0.0, -1.0], [-1.0, 0.0]];
+    for n in 0..4 {
+        lines.push(WorldLine::new(
+            point(ends[n]),
+            point(ends[(n + 1) % 4]),
+            0xF0 << 24 | colour,
+            3.0,
+            WorldDepth::ThroughWalls,
+        ));
+    }
 }

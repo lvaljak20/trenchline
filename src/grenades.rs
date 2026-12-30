@@ -216,6 +216,7 @@ pub static NOTED: &[&str] = &[
     "trench_club",
     "trench_knife",
     "officers_sword",
+    "grappling_hook",
     "wire_roll",
     "geophone",
     "digging_spade",

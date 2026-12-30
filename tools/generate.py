@@ -786,6 +786,9 @@ RADIO = {
 }
 
 MESSAGES = {
+    "hook_holds": "It holds. Jump climbs, sneak slides down, and using it again lets go.",
+    "hook_lies": "It found nothing to hold on to. Use it again to pull it back.",
+    "hook_no_edge": "There is no edge before you to climb down from.",
     "stretcher_empty": "Look at someone wounded, a villager or a small animal.",
     "stretcher_lifted": "Use it again to set them down, or carry them to an Operating Table.",
     "table_well": "Nothing is wrong with them.",
@@ -1023,7 +1026,7 @@ def outfit(models, grenades, gear, lang):
             layered(name, f"gear_{name}", shapes.PISTOL_SHOWN)
         else:
             show(name, kit.TURNS.get(name, (25, 20, -15)) if name in kit.ITEMS else (25, 20, -35 if name in ("stick_grenade", "bundled_charge") else -15))
-            layered(name, f"gear_{name}", shapes.SKIS_SHOWN if name == "skis" else shapes.PACK_SHOWN if name in ("backpack", "fuel_tank", "night_battery", "parachute", "medkit", "medics_bag") else shapes.PISTOL_SHOWN if name == "binoculars" else shapes.GRENADE_SHOWN)
+            layered(name, f"gear_{name}", shapes.SKIS_SHOWN if name == "skis" else shapes.HOOK_SHOWN if name == "grappling_hook" else shapes.PACK_SHOWN if name in ("backpack", "fuel_tank", "night_battery", "parachute", "medkit", "medics_bag") else shapes.PISTOL_SHOWN if name == "binoculars" else shapes.GRENADE_SHOWN)
         write_json(DATA / f"horizon/item/{name}.json", {"template": g.get("template", "minecraft:stick"), "max_stack_size": g.get("stack", 16)} | ({"components": g["components"]} if "components" in g else {}))
     from_front = (152, 18, 0)
     show("gas_mask", from_front)

@@ -19,6 +19,7 @@ mod engine;
 mod field;
 mod fire;
 mod flags;
+mod grapple;
 mod grenades;
 mod hospital;
 mod items;
@@ -93,6 +94,7 @@ impl Hooks for Mod {
         rockets::register(r);
         spotting::register(r);
         skis::register(r);
+        grapple::register(r);
         traps::register(r);
         kit::register(r);
         base::register(r);
@@ -133,6 +135,7 @@ impl Hooks for Mod {
             artillery::tick(host);
             rockets::tick(host);
             skis::tick(host);
+            grapple::tick(host);
             traps::tick(host);
             kit::tick(host);
             server::light_night(host);
@@ -151,7 +154,7 @@ impl Hooks for Mod {
         }
     }
 
-    fn player_logged_out(&self, _: &mut dyn ServerHost, event: &mut PlayerLoggedOutEvent<'_>) {
+    fn player_logged_out(&self, host: &mut dyn ServerHost, event: &mut PlayerLoggedOutEvent<'_>) {
         server::logged_out(event.player);
         thrown::logged_out(event.player);
         night::logged_out(event.player);
@@ -160,6 +163,7 @@ impl Hooks for Mod {
         spotting::logged_out(event.player);
         battery::logged_out(event.player);
         skis::logged_out(event.player);
+        grapple::logged_out(host, event.player);
         traps::logged_out(event.player);
         kit::logged_out(event.player);
         bench::left_by(event.player);
@@ -192,6 +196,7 @@ impl Hooks for Mod {
         rockets::stop();
         spotting::stop();
         skis::stop();
+        grapple::stop();
         traps::stop();
         base::stop();
         radio::stop();
@@ -272,6 +277,7 @@ impl Hooks for Mod {
     fn player_tick_pre(&self, host: HostSide, event: &mut PlayerTickPreEvent) {
         if let HostSide::Client(host) = host {
             client::ski::tick(host, event.player);
+            client::grapple::tick(host, event.player);
         }
     }
 
@@ -402,6 +408,7 @@ impl Hooks for Mod {
             client::night::draw(host, event);
             client::guns::draw_path(host, event);
             client::launch::draw(host, event);
+            client::grapple::draw(host, event);
             client::plot::draw_marks(host, event);
             client::strikes::draw(host, event);
             client::repair::draw(host, event);
@@ -728,7 +735,8 @@ impl Hooks for Mod {
             client::ski::draw_own(host, &mut *event.draw);
             client::kit::draw_own(host, &mut *event.draw);
         }
-        if client::kit::looks() || client::guns::rapid().is_some() {
+        let empty = client::grapple::is_out(event.render.hand);
+        if empty || client::kit::looks() || client::guns::rapid().is_some() {
             event.cancelled = true;
             return Flow::Cancel;
         }

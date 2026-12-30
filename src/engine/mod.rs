@@ -13,6 +13,7 @@ pub mod crater;
 pub mod design;
 pub mod fit;
 pub mod flame;
+pub mod grapple;
 pub mod heat;
 pub mod litter;
 pub mod load;

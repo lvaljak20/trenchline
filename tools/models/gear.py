@@ -350,6 +350,7 @@ def held(first, third, ground):
 
 
 GRENADE_SHOWN = held(same((0, -15, 10), (1.5, 3.4, 0.5), 0.85), same((0, 0, 0), (0, 2.5, 0.5), 0.8), same((0, 0, 0), (0, 3, 0), 0.8))
+HOOK_SHOWN = held(same((0, -15, 10), (1.8, 2.6, 0.5), 0.6), same((0, 0, 0), (0, 2.5, 0.5), 0.8), same((0, 0, 0), (0, 3, 0), 0.8))
 # Something large, carried by its top.
 PACK_SHOWN = held(same((5, 200, 0), (2.0, 2.0, 0.0), 0.5), same((0, 0, 0), (0, 1.0, 0.5), 0.6), same((0, 0, 0), (0, 3, 0), 0.6))
 SKIS_SHOWN = held(same((0, 0, 0), (0, 3.4, 0.5), 1.0), same((0, 20, 12), (1.0, 3.0, 0), 0.75), same((0, 0, 90), (0, 3, 0), 0.9))

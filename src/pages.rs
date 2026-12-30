@@ -376,6 +376,14 @@ pub static CHAPTERS: &[Chapter] = &[
                 ],
             },
             Page {
+                id: "hook",
+                items: &[
+                    "trenchline:grappling_hook",
+                    "trenchline:trip_wire",
+                    "trenchline:barbed_wire",
+                ],
+            },
+            Page {
                 id: "bunker",
                 items: &[
                     "trenchline:bunker_concrete",

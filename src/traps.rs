@@ -798,6 +798,58 @@ pub fn shaken(host: &mut dyn ServerHost, level: LevelRef, at: V3, radius: f64, b
     st.due.extend(due);
 }
 
+/// What a hook that is dragged over the ground met.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Snag {
+    Nothing,
+    WentOff,
+    /// It tore a piece of wire out.
+    Tore,
+}
+
+/// Whether this is wire that slows whoever walks into it.
+pub fn is_barbed(block: BlockKey) -> bool {
+    KEYS.get()
+        .is_some_and(|k| k.wires.iter().any(|(b, _)| *b == block))
+}
+
+/// A grappling hook is at a place: it sets off traps, and one that is pulled tears out wire.
+pub fn snag(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    at: V3,
+    player: PlayerRef,
+    pulled: bool,
+) -> Snag {
+    let cell = |y: f64| [at[0], y, at[2]].map(|v| v.floor() as i32);
+    let mut cells = vec![cell(at[1] + 0.05), cell(at[1] - 0.1)];
+    cells.dedup();
+    for pos in cells {
+        if let Some(n) = standing(host, level, pos) {
+            // A charge needs a fuse.
+            if !TRAPS[n].1.is_charge() {
+                go_off(host, level, pos, player.uuid());
+                return Snag::WentOff;
+            }
+        }
+        let Some(block) = level.block(host, pos) else {
+            continue;
+        };
+        let wire = KEYS
+            .get()
+            .and_then(|k| k.wires.iter().find(|(b, _)| *b == block));
+        let Some((_, item)) = wire.filter(|_| pulled) else {
+            continue;
+        };
+        if player.may_build(host) != Some(false) && put(host, level, pos, "minecraft:air") {
+            let [x, y, z] = middle(pos);
+            let _ = level.spawn_item(host, x, y + 0.2, z, ItemStack::of(*item), 10);
+            return Snag::Tore;
+        }
+    }
+    Snag::Nothing
+}
+
 /// A bullet ended here: it sets off a mine or charge that it hit.
 pub fn shot(host: &mut dyn ServerHost, level: LevelRef, end: V3, by: u128) {
     let pos = [end[0], end[1] + 0.05, end[2]].map(|v| v.floor() as i32);

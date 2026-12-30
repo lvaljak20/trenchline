@@ -8,6 +8,7 @@ pub mod body;
 pub mod flags;
 pub mod flame;
 pub mod glow;
+pub mod grapple;
 pub mod guns;
 pub mod hand;
 pub mod hud;
@@ -302,6 +303,7 @@ pub fn tick(host: &mut dyn ClientHost) {
     blast::tick(host);
     flame::tick(host);
     prone::tick(host);
+    grapple::look(host);
     let Some(InHand {
         player,
         slot,

@@ -226,6 +226,14 @@ CHAPTERS = [
             "Wire slows and cuts whatever walks into it. The Wire Roll lays 8 blocks at once.",
             "Wire Cutters go through it.",
         ]),
+        ("hook", "Grappling Hook", ["grappling_hook", "trip_wire", "barbed_wire"], [
+            ("use", "Throw it. A green mark shows where it will hold, an orange one that it only lands there."),
+            ("jump", "Climb the rope, and over the edge."),
+            ("sneak", "Slide down the rope."),
+            "Use it again to let go. Whoever holds it in the other hand can shoot from the rope.",
+            "To climb down, stand at an edge, hold {sneak} and use it. Then step off.",
+            "On the ground, use it again to drag it back. It sets off mines and loaded trip wires, and tears out up to 4 pieces of wire.",
+        ]),
         ("bunker", "Bunkers and tunnels", ["bunker_concrete", "bunker_slit", "tunnel_prop", "geophone", "dragons_tooth"], [
             "Only the heaviest shells break bunker concrete.",
             "A shell above a tunnel brings the earth down. Tunnel Props hold it, 2 blocks to each side.",

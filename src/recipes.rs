@@ -2286,6 +2286,23 @@ pub static RECIPES: &[Recipe] = &[
         ],
     },
     Recipe {
+        result: "grappling_hook",
+        count: 1,
+        tab: 2,
+        cost: &[
+            Cost {
+                items: &["minecraft:iron_ingot"],
+                group: None,
+                count: 4,
+            },
+            Cost {
+                items: &["minecraft:string"],
+                group: None,
+                count: 6,
+            },
+        ],
+    },
+    Recipe {
         result: "wire_roll",
         count: 1,
         tab: 2,

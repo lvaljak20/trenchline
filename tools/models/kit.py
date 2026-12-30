@@ -210,7 +210,18 @@ def manual():
     return covers + box("olive_steel", -2.5, -3.0, -0.95, -2.1, 3.0, 0.95) + box("white", -2.1, -2.75, -0.65, 2.1, 2.75, 0.65) + labels + lines + box("leather", 1.5, -3.08, -1.08, 1.95, 3.08, 1.08) + box("brass", 1.42, -0.4, -1.16, 2.03, 0.4, 1.16)
 
 
+def grappling_hook():
+    """Four prongs that curl back over a shaft, with the rope tied to the ring at its lower end."""
+    prong = sweep("steel", [(0, 3.6, 0), (0, 4.9, -1.2), (0, 5.0, -2.6), (0, 3.9, -3.7), (0, 2.3, -4.2)], 0.36)
+    barbs = box("black", -0.22, 1.5, -4.45, 0.22, 2.5, -3.95)
+    shaft = upright_round("steel", [(-3.6, 0.42), (3.4, 0.42), (4.4, 0.7)]) + upright_round("black", [(3.0, 0.72), (3.5, 0.72)])
+    ring = sweep("steel", [(0, -3.5, 0), (0.9, -4.3, 0), (0.7, -5.4, 0), (-0.7, -5.4, 0), (-0.9, -4.3, 0), (0, -3.5, 0)], 0.22)
+    rope = [f for i in range(4) for f in upright_round("canvas", [(-3.1 + i * 0.75, 0.72), (-2.5 + i * 0.75, 0.72)])]
+    return shaft + ring + rope + [f for a in range(4) for f in turned(prong + barbs, "y", 90 * a)]
+
+
 ITEMS = {
+    "grappling_hook": grappling_hook(),
     "field_manual": manual(),
     "stretcher": stretcher(),
     "medics_bag": medics_bag(),

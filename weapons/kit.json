@@ -498,6 +498,16 @@
       "leather": 1
     }
   },
+  "grappling_hook": {
+    "name": "Grappling Hook",
+    "note": "Throw it at a wall and climb its rope: hold jump to climb, sneak to slide, use to let go. On the ground, use it again to drag it over trip wires and barbed wire. Sneak at an edge to climb down.",
+    "tab": "equipment",
+    "stack": 1,
+    "recipe": {
+      "iron_ingot": 4,
+      "string": 6
+    }
+  },
   "wire_roll": {
     "name": "Wire Roll",
     "note": "Rolls out eight blocks of barbed wire ahead of you. Holds 64.",
