@@ -48,6 +48,10 @@ struct Seen {
     heat: f64,
     stopped: bool,
     special: bool,
+    /// Whether its lever stands at automatic; none without one.
+    lever: Option<bool>,
+    /// Seconds since it was turned.
+    turned: f64,
     hit: Option<(f64, Hit)>,
 }
 
@@ -71,6 +75,8 @@ fn seen() -> Option<Seen> {
         heat: st.heat.level(h.spec.id, st.now),
         stopped: st.heat.stopped(h.spec.id, st.now),
         special: h.spec.load != Load::Ball,
+        lever: h.spec.selects.then_some(h.spec.automatic),
+        turned: st.now - st.turned,
         hit: st.hit.as_ref().map(|(at, h)| (st.now - at, h.clone())),
     })
 }
@@ -104,6 +110,9 @@ fn place([w, h]: [f32; 2]) -> [f32; 2] {
     let up = if beside { MARGIN } else { 46.0 };
     [w - PANEL[0] - MARGIN, h - PANEL[1] - up]
 }
+
+/// Seconds that the lever's new place is written out.
+const TURNED: f64 = 1.2;
 
 /// With more rounds than this, the line has no gap after each.
 const MOST_CUT: u32 = 20;
@@ -221,6 +230,8 @@ pub fn belt(host: &dyn ClientHost, draw: &mut dyn DrawContext, b: Belt) -> [f32;
         heat: b.heat,
         stopped: b.stopped,
         special: false,
+        lever: None,
+        turned: f64::INFINITY,
         hit,
     };
     let size = draw.size();
@@ -263,6 +274,14 @@ fn panel(
     let carried = seen.reserve.map_or("∞".to_owned(), |n| n.to_string());
     let shade = if seen.reserve == Some(0) { EMPTY } else { NAME };
     draw.text(&carried, [x + STROKE + 5.0, base - 7.0], shade, true);
+    if let Some(automatic) = seen.lever {
+        // Three small rounds, of which one or all fly.
+        for n in 0..3 {
+            let flies = n == 0 || automatic;
+            let shade = if flies { EDGE } else { USED };
+            draw.fill([x + w - 8.0 + 3.0 * n as f32, base - 4.0, 2.0, 4.0], shade);
+        }
+    }
 
     line(draw, seen, [x, y + h - 1.0], colour);
     if seen.heat > 0.03 {
@@ -335,6 +354,8 @@ fn label(host: &dyn ClientHost, seen: &Seen) -> (String, u32) {
         (words("reloading"), EDGE)
     } else if seen.stopped {
         (words("too_hot"), EMPTY)
+    } else if let Some(automatic) = seen.lever.filter(|_| seen.turned < TURNED) {
+        (words(if automatic { "automatic" } else { "single" }), WHITE)
     } else if seen.rounds > 0 {
         let colour = if seen.special { EDGE } else { FAINT };
         (held_words(host).unwrap_or_default(), colour)

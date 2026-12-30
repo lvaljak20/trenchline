@@ -47,6 +47,15 @@
       }
     ]
   },
+  "mounted.fire_bofors": {
+    "subtitle": "subtitles.trenchline.artillery.fire",
+    "sounds": [
+      {
+        "name": "trenchline:gun/fire_cannon",
+        "pitch": 1.75
+      }
+    ]
+  },
   "artillery.load": {
     "subtitle": "subtitles.trenchline.artillery.load",
     "sounds": [
@@ -130,6 +139,30 @@
     "subtitle": "subtitles.trenchline.music",
     "sounds": [
       "trenchline:radio/marseillaise"
+    ]
+  },
+  "harmonica.oh_susanna": {
+    "subtitle": "subtitles.trenchline.harmonica",
+    "sounds": [
+      "trenchline:harmonica/oh_susanna"
+    ]
+  },
+  "harmonica.auld_lang_syne": {
+    "subtitle": "subtitles.trenchline.harmonica",
+    "sounds": [
+      "trenchline:harmonica/auld_lang_syne"
+    ]
+  },
+  "harmonica.silent_night": {
+    "subtitle": "subtitles.trenchline.harmonica",
+    "sounds": [
+      "trenchline:harmonica/silent_night"
+    ]
+  },
+  "harmonica.greensleeves": {
+    "subtitle": "subtitles.trenchline.harmonica",
+    "sounds": [
+      "trenchline:harmonica/greensleeves"
     ]
   },
   "base.siren": {

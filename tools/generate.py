@@ -27,6 +27,7 @@ import bake  # noqa: E402
 import cloth  # noqa: E402
 import sounds  # noqa: E402
 import synth  # noqa: E402
+import camp  # noqa: E402
 import tunes  # noqa: E402
 from models import artillery as placed
 from models import gear as shapes, kit, spent, uniform, ww2 as later  # noqa: E402
@@ -137,13 +138,13 @@ def bake_all(name):
 
 def aimed(name, parts):
     """A piece's meshes as they stand, with a mortar's barrel up."""
-    up = np.radians({"mortar": 60, "heavy": 45, "flak": 40, "rocket": 35}.get(PIECES[name]["class"], {"flak_36": 40, "m2a1_howitzer": 30, "type_92_gun": 20}.get(name, 5)))
+    up = np.radians({"mortar": 60, "heavy": 45, "flak": 40, "rocket": 35, "bofors": 40}.get(PIECES[name]["class"], {"flak_36": 40, "m2a1_howitzer": 30, "type_92_gun": 20}.get(name, 5)))
     tilt = lambda a: np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
     out = []
     for part, (pts, uv) in parts.items():
         if part == "flash":
             continue
-        if part in ("barrel", "cradle"):
+        if part in ("barrel", "cradle") or part.startswith("load_"):
             pts = pts @ tilt(up).T
         if part == "bipod":
             collar = tilt(up) @ [0, 0, -placed.COLLAR]
@@ -344,7 +345,7 @@ def meshes_file(models):
     """What src/models.rs reads. Numbers are little-endian; a name is its length and its bytes.
 
     models (u16), then for each: name, parts (u8), then for each: name, faces (u16), then for each
-    face four corners of x, y, z (i16, thousandths of a unit) and u, v (u16, of the texture)."""
+    face four corners of x, y, z (i16, 400 to a unit) and u, v (u16, of the texture)."""
     name = lambda n: struct.pack("B", len(n)) + n.encode()
     out = [struct.pack("<H", len(models))]
     corner = np.dtype([("at", "<i2", 3), ("uv", "<u2", 2)])
@@ -352,8 +353,8 @@ def meshes_file(models):
         out += [name(model), struct.pack("B", len(parts))]
         for part, (pts, uv) in parts.items():
             data = np.zeros(pts.shape[:2], corner)
-            assert np.abs(pts).max() < 32, model
-            data["at"], data["uv"] = np.round(pts * 1000), np.round(uv * 65535)
+            assert np.abs(pts).max() < 80, model
+            data["at"], data["uv"] = np.round(pts * 400), np.round(uv * 65535)
             out += [name(part), struct.pack("<H", len(pts)), data.tobytes()]
     return b"".join(out)
 
@@ -527,7 +528,7 @@ def rust_recipes(guns, attachments, ammo, grenades, gear):
     for name, g in grenades.items():
         add(name, g["count"], "explosives", g["recipe"])
     for name, g in gear.items():
-        if g["tab"] != "uniforms":  # the countries' old horse armour
+        if g["tab"] != "uniforms" and "recipe" in g:  # the countries' old horse armour, and what is cooked
             add(name, g.get("count", 1), g["tab"], g["recipe"])
     for g in guns:
         add(g["id"], 1, GUN_TABS[g["category"]], g["recipe"])
@@ -609,6 +610,7 @@ def rust_weapons(guns, geometry):
     fires: {fires(g)},
     action: Action::{rust_name(g['action'])},
     automatic: {str(g.get('automatic', False)).lower()},
+    selects: {str(g.get('selects', False)).lower()},
     pellets: {g.get('pellets', 1)},
     magazine: {g['magazine']},
     damage: {f(g['damage'])},
@@ -756,6 +758,20 @@ RADIO = {
 }
 
 MESSAGES = {
+    "stretcher_empty": "Look at someone wounded, a villager or a small animal.",
+    "stretcher_lifted": "Use it again to set them down, or carry them to an Operating Table.",
+    "table_well": "Nothing is wrong with them.",
+    "table_needs": "Needs a bandage, a medkit or morphine, on you or in a Medicine Cabinet near by.",
+    "table_left": "The operation was broken off.",
+    "table_works": "Operating %s",
+    "table_done": "Good as new",
+    "post_full": "The Field Post is full of letters.",
+    "post_sent": "Posted to %s. It waits at any Field Post.",
+    "post_sent_parcel": "Letter and parcel posted to %s. They wait at any Field Post.",
+    "post_waits": "There is post for you at the Field Post.",
+    "post_friends": "Post from friends: %s",
+    "post_home": "A letter from home, and a parcel",
+    "post_none": "No post for you today.",
     "bench_room": "There is no room for it: it needs the block to the right as well.",
     "bed_grows": "Saltpetre is growing: %s more to come",
     "bed_needs": "The Nitre Bed needs %s",
@@ -857,7 +873,9 @@ def gear_window(item, gear, lang):
         f"subtitles.{MOD}.whistle": "Whistle blows",
         f"subtitles.{MOD}.siren": "Siren howls",
         **{f"subtitles.{MOD}.{k}": v for k, v in (("morse", "Morse beeps"), ("ring", "Telephone rings"), ("incoming", "Shells come down"), ("music", "Radio plays"))},
-        **{f"tune.{MOD}.{k}": v[0] for k, v in tunes.TUNES.items()},
+        **{f"tune.{MOD}.{k}": v[0] for k, v in (tunes.TUNES | tunes.TUNES_ALONE).items()},
+        **{f"letter.{MOD}.{i}": words for i, (_, _, _, words) in enumerate(camp.LETTERS)},
+        f"subtitles.{MOD}.harmonica": "Harmonica plays",
         **{f"radio.{MOD}.{k}": v for k, v in RADIO.items()},
         **{f"compass.{MOD}.{k}": k.replace("north", "north-").replace("south", "south-").strip("-") for k in ("north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest")},
         f"screen.{MOD}.sew": "Make",
@@ -977,7 +995,7 @@ def outfit(models, grenades, gear, lang):
             layered(name, f"gear_{name}", shapes.PISTOL_SHOWN)
         else:
             show(name, kit.TURNS.get(name, (25, 20, -15)) if name in kit.ITEMS else (25, 20, -35 if name in ("stick_grenade", "bundled_charge") else -15))
-            layered(name, f"gear_{name}", shapes.SKIS_SHOWN if name == "skis" else shapes.PACK_SHOWN if name in ("backpack", "fuel_tank", "night_battery", "parachute", "medkit") else shapes.PISTOL_SHOWN if name == "binoculars" else shapes.GRENADE_SHOWN)
+            layered(name, f"gear_{name}", shapes.SKIS_SHOWN if name == "skis" else shapes.PACK_SHOWN if name in ("backpack", "fuel_tank", "night_battery", "parachute", "medkit", "medics_bag") else shapes.PISTOL_SHOWN if name == "binoculars" else shapes.GRENADE_SHOWN)
         write_json(DATA / f"horizon/item/{name}.json", {"template": g.get("template", "minecraft:stick"), "max_stack_size": g.get("stack", 16)} | ({"components": g["components"]} if "components" in g else {}))
     from_front = (152, 18, 0)
     show("gas_mask", from_front)
@@ -1186,6 +1204,10 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         f"tooltip.{MOD}.load_incendiary": "Loaded with incendiary rounds",
         f"key.{MOD}.load": "Next Kind of Round",
         f"key.{MOD}.look": "Look the Gun Over",
+        f"key.{MOD}.select": "Single Shots or Automatic",
+        f"key.{MOD}.door": "Open Door While Aiming",
+        f"hud.{MOD}.single": "Single shots", f"hud.{MOD}.automatic": "Automatic",
+        f"tooltip.{MOD}.selects": "Single shots or automatic",
         f"key.{MOD}.lie": "Lie Down",
         f"key.{MOD}.crouch": "Stay Crouched",
         f"hud.{MOD}.rack_take": "Take",
@@ -1327,6 +1349,7 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         **{f"artillery.fire_{k}": ([(sounds.files(f)[0], p)], f"subtitles.{MOD}.artillery.fire") for k, f, p in (("small", "fire_cannon", 1.5), ("field", "fire_cannon", 1.0), ("mortar", "fire_mortar", 1.0), ("heavy", "fire_cannon", 0.7))},
         "mounted.fire_belt": ([(f, 0.92) for f in sounds.files("fire_mg")], f"subtitles.{MOD}.mounted.fire"),
         "mounted.fire_flak": ([(f, 0.62) for f in sounds.files("fire_mg")], f"subtitles.{MOD}.mounted.fire"),
+        "mounted.fire_bofors": ([(sounds.files("fire_cannon")[0], 1.75)], f"subtitles.{MOD}.artillery.fire"),
         "artillery.load": ([(f, 0.7) for f in sounds.files("bolt_bolt_close")], f"subtitles.{MOD}.artillery.load"),
         "blast.far": ([("blast/far", 1.0)], f"subtitles.{MOD}.blast_far"),
         "blast.ring": ([("blast/ring", 1.0)], f"subtitles.{MOD}.blast_ring"),
@@ -1334,6 +1357,7 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         "radio.ring": ([("radio/ring", 1.0)], f"subtitles.{MOD}.ring"),
         "radio.incoming": ([("radio/incoming", 1.0)], f"subtitles.{MOD}.incoming"),
         **{f"radio.{k}": ([(f"radio/{k}", 1.0)], f"subtitles.{MOD}.music") for k in tunes.TUNES},
+        **{f"harmonica.{k}": ([(f"harmonica/{k}", 1.0)], f"subtitles.{MOD}.harmonica") for k in tunes.HARMONICA},
         "base.siren": ([("base/siren", 1.0)], f"subtitles.{MOD}.siren"),
         "base.bell": ([("base/bell", 1.0)], f"subtitles.{MOD}.bell"),
         "kit.whistle": ([("kit/whistle", 1.0)], f"subtitles.{MOD}.whistle"),
@@ -1456,8 +1480,11 @@ def main():
     synth.write(ASSETS / "sounds")
     rows = "".join(f'    ("{k}", {tunes.ticks(k)}),\n' for k in tunes.TUNES)
     head = "//! Written by tools/generate.py from tools/tunes.py. Do not edit.\n\n"
+    alone = "".join(f'    ("{k}", {tunes.ticks(k, tunes.alone(k))}),\n' for k in tunes.HARMONICA)
+    letters = "".join(f'    ("{by}", "{item}", {n}),\n' for by, item, n, _ in camp.LETTERS)
+    more = f"\n/// The same for a harmonica.\npub const HARMONICA: [(&str, i64); {len(tunes.HARMONICA)}] = [\n{alone}];\n\n/// The letters from home of tools/camp.py: who writes, what is in the parcel and how many.\npub const LETTERS: [(&str, &str, i32); {len(camp.LETTERS)}] = [\n{letters}];\n"
     note = "/// The tunes of a radio set, and how long each is, in ticks.\n"
-    write_text(ROOT / "src/tunes.rs", f"{head}{note}pub const TUNES: [(&str, i64); {len(tunes.TUNES)}] = [\n{rows}];\n")
+    write_text(ROOT / "src/tunes.rs", f"{head}{note}pub const TUNES: [(&str, i64); {len(tunes.TUNES)}] = [\n{rows}];\n{more}")
     if not args.no_sound:
         sounds.write(ASSETS / "sounds")
 

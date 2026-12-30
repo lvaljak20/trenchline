@@ -118,7 +118,7 @@ impl Bytes {
         };
         for i in 0..4 {
             for v in &mut face.corners[i] {
-                *v = f32::from(i16::from_le_bytes(self.take()?)) / 1000.0;
+                *v = f32::from(i16::from_le_bytes(self.take()?)) / 400.0;
             }
             for v in &mut face.uv[i] {
                 *v = f32::from(self.u16()?) / 65535.0;

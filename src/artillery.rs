@@ -35,16 +35,21 @@ const CLEAR: i64 = 6;
 pub const SIGHT: f64 = 400.0;
 const PIECE: f64 = 32.0;
 /// The most chunks that wait for one shell, and the ticks it waits for them.
-const MOST_HELD: usize = 40;
+const MOST_HELD: usize = 60;
+/// Over this there are no blocks.
+const SKY: f64 = 320.0;
 const WAITS: i64 = 100;
 /// The gun is laid no farther off than this, in blocks.
-const FARTHEST: i32 = 1000;
+const FARTHEST: i32 = 2000;
 /// Ticks between two looks at how high the ground is where a gun is laid.
 const SURVEY: i64 = 20;
 /// The most shells in the air.
 const MOST: usize = 64;
 /// Ticks from one rocket to the next, and the degrees that each strays at most.
 const NEXT_ROCKET: i64 = 8;
+/// From a launcher with many.
+const NEXT_OF_MANY: i64 = 5;
+const MANY: u32 = 10;
 const STRAYS: f64 = 1.6;
 /// A shell crate feeds a gun from so many blocks beside it, and holds so many stacks.
 const CRATE_NEAR: i32 = 2;
@@ -1137,7 +1142,12 @@ fn tick_salvos(host: &mut dyn ServerHost, now: i64) {
             shell,
         );
         if more {
-            s.next = now + NEXT_ROCKET;
+            s.next = now
+                + if piece.salvo > MANY {
+                    NEXT_OF_MANY
+                } else {
+                    NEXT_ROCKET
+                };
             still.push(s);
         }
     }
@@ -1204,7 +1214,8 @@ fn path_land(
     let way = rules::fly(from, motion, from[1] - 40.0, |_, _| None);
     let mut seen = Vec::new();
     let mut held = Vec::new();
-    for at in way.points {
+    // High up a shell meets nothing.
+    for at in way.points.into_iter().filter(|p| p[1] < SKY) {
         let chunk = chunk_of(at[0], at[2]);
         if !seen.contains(&chunk) && held.len() < MOST_HELD {
             seen.push(chunk);
@@ -1232,7 +1243,7 @@ fn blaze(host: &mut dyn ServerHost, level: LevelRef, piece: &Piece, muzzle: V3, 
         Class::Mortar => (2, 6.0),
         Class::Heavy => (7, 16.0),
         Class::Rocket => (2, 9.0),
-        Class::Belt | Class::Flak => (1, 6.0),
+        Class::Belt | Class::Flak | Class::Bofors => (1, 6.0),
     };
     if piece.class == Class::Rocket {
         // Its howl gave it its nickname.

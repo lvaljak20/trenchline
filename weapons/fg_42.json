@@ -12,6 +12,7 @@
   "draw_ticks": 12,
   "whole_reload": true,
   "automatic": true,
+  "selects": true,
   "spread": {
     "hip": 3.6,
     "aim": 0.32,

@@ -13,14 +13,17 @@ mod config;
 mod craters;
 mod cuts;
 mod designs;
+mod doors;
 mod downed;
 mod engine;
 mod field;
 mod fire;
 mod flags;
 mod grenades;
+mod hospital;
 mod items;
 mod kit;
+mod life;
 mod models;
 mod mounted;
 mod net;
@@ -30,6 +33,7 @@ mod pieces;
 mod pigeon;
 mod powder;
 mod radio;
+mod rats;
 mod recipes;
 mod repair;
 mod rockets;
@@ -39,6 +43,7 @@ mod sapper;
 mod server;
 mod skis;
 mod spotting;
+mod stove;
 mod thrown;
 mod traps;
 mod tunes;
@@ -101,6 +106,11 @@ impl Hooks for Mod {
         net::register(r);
         weather::register(r);
         downed::register(r);
+        doors::register(r);
+        hospital::register(r);
+        life::register(r);
+        rats::register(r);
+        stove::register(r);
     }
 
     fn server_tick(&self, host: &mut dyn ServerHost, event: &mut ServerTickEvent<'_>) {
@@ -124,6 +134,11 @@ impl Hooks for Mod {
             kit::tick(host);
             server::light_night(host);
             weather::tick(host);
+            doors::tick(host);
+            hospital::tick(host);
+            life::tick(host);
+            rats::tick(host);
+            stove::tick(host);
             downed::tick(host);
             base::tick(host);
             radio::tick(host);
@@ -181,6 +196,11 @@ impl Hooks for Mod {
         powder::stop();
         bench::stop();
         kit::stop();
+        doors::stop();
+        hospital::stop(host);
+        life::stop();
+        rats::stop(host);
+        stove::stop();
         downed::stop();
     }
 
@@ -282,6 +302,20 @@ impl Hooks for Mod {
             let stand = stand.filter(|e| first && base::is_stand(host, *e))?;
             let player = host.players().acting_player()?;
             return base::dress(host, player, stand);
+        }
+        if hospital::PATIENTS.contains(&event.kind) && event.hand == mod_api::Hand::Main {
+            let holds = match host {
+                HostSide::Server(host) => {
+                    let player = host.players().acting_player()?;
+                    let holds = hospital::holds_stretcher(host, player);
+                    if holds {
+                        hospital::clicked(player, host.entity(event.entity as u32)?);
+                    }
+                    holds
+                }
+                HostSide::Client(host) => hospital::holds_stretcher(host, host.local_player()?),
+            };
+            return holds.then_some(InteractionResult::Success);
         }
         if event.kind != skis::SKIS {
             return None;

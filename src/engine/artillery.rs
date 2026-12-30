@@ -14,11 +14,18 @@ pub enum Class {
     Belt,
     /// Fires small shells at what flies.
     Flak,
+    /// Fires larger ones.
+    Bofors,
     /// Fires rockets, a whole nest of them one after another.
     Rocket,
 }
 
 impl Class {
+    /// Whether its guns fire small shells at what flies.
+    pub fn is_flak(self) -> bool {
+        matches!(self, Class::Flak | Class::Bofors)
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Class::Small => "small",
@@ -27,6 +34,7 @@ impl Class {
             Class::Heavy => "heavy",
             Class::Belt => "belt",
             Class::Flak => "flak",
+            Class::Bofors => "bofors",
             Class::Rocket => "rocket",
         }
     }
@@ -404,12 +412,17 @@ mod tests {
         };
         for p in PIECES.iter().filter(|p| p.rapid.is_none()) {
             let far = most(p.id);
-            // The Eighty-Eight must reach what flies high.
-            let limit = if p.fuse { 700.0 } else { 320.0 };
+            // The Eighty-Eight must reach what flies high, and the Paris Gun is for just this.
+            let limit = match p.id {
+                "paris_gun" => 2100.0,
+                _ if p.fuse => 700.0,
+                _ => 320.0,
+            };
             assert!((80.0..limit).contains(&far), "{} {far}", p.id);
         }
         assert!(most("minenwerfer") > most("stokes_mortar"));
         assert!(most("big_bertha") > most("minenwerfer"));
+        assert!(most("paris_gun") > 2000.0);
         // A mortar aimed higher lands nearer.
         let m = piece("stokes_mortar");
         assert!(range(m, 80.0) < range(m, 60.0) && range(m, 60.0) < range(m, 45.0));

@@ -13,6 +13,7 @@
   "draw_ticks": 9,
   "whole_reload": true,
   "automatic": true,
+  "selects": true,
   "reload": { "open_ticks": 8, "clip_rounds": 32, "clip_ticks": 34, "round_ticks": 0, "close_ticks": 8 },
   "spread": { "hip": 3.2, "aim": 0.95, "moving": 1.4, "airborne": 3.5, "crouch_multiplier": 0.7 },
   "recoil": { "pitch": 0.95, "yaw": 0.55, "aim_multiplier": 0.75, "recovery": 0.45 },

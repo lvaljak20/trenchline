@@ -1,0 +1,269 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "trenchline:block/timber",
+    "particle": "trenchline:block/timber",
+    "steel": "trenchline:block/wire_steel",
+    "bait": "trenchline:block/cheese",
+    "fur": "trenchline:block/rat_fur",
+    "skin": "trenchline:block/rat_skin"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        2.6
+      ],
+      "to": [
+        11,
+        0.8,
+        13.4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#all"
+        },
+        "up": {
+          "texture": "#all"
+        },
+        "north": {
+          "texture": "#all"
+        },
+        "south": {
+          "texture": "#all"
+        },
+        "west": {
+          "texture": "#all"
+        },
+        "east": {
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        5.6,
+        0.8,
+        3.4
+      ],
+      "to": [
+        6.1,
+        1.2,
+        7.800000000000001
+      ],
+      "faces": {
+        "down": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        9.9,
+        0.8,
+        3.4
+      ],
+      "to": [
+        10.4,
+        1.2,
+        7.800000000000001
+      ],
+      "faces": {
+        "down": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        5.6,
+        0.8,
+        3.4
+      ],
+      "to": [
+        10.4,
+        1.2,
+        3.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        5.6,
+        0.8,
+        7.6
+      ],
+      "to": [
+        10.4,
+        1.7,
+        8.4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        6.8,
+        0.8,
+        4.4
+      ],
+      "to": [
+        9.2,
+        2.5,
+        8.6
+      ],
+      "faces": {
+        "down": {
+          "texture": "#fur"
+        },
+        "up": {
+          "texture": "#fur"
+        },
+        "north": {
+          "texture": "#fur"
+        },
+        "south": {
+          "texture": "#fur"
+        },
+        "west": {
+          "texture": "#fur"
+        },
+        "east": {
+          "texture": "#fur"
+        }
+      }
+    },
+    {
+      "from": [
+        7.3,
+        0.8,
+        2.4
+      ],
+      "to": [
+        8.7,
+        2,
+        4.4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#fur"
+        },
+        "up": {
+          "texture": "#fur"
+        },
+        "north": {
+          "texture": "#fur"
+        },
+        "south": {
+          "texture": "#fur"
+        },
+        "west": {
+          "texture": "#fur"
+        },
+        "east": {
+          "texture": "#fur"
+        }
+      }
+    },
+    {
+      "from": [
+        7.8,
+        0.9,
+        8.6
+      ],
+      "to": [
+        8.2,
+        1.2,
+        13.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#skin"
+        },
+        "up": {
+          "texture": "#skin"
+        },
+        "north": {
+          "texture": "#skin"
+        },
+        "south": {
+          "texture": "#skin"
+        },
+        "west": {
+          "texture": "#skin"
+        },
+        "east": {
+          "texture": "#skin"
+        }
+      }
+    }
+  ]
+}

@@ -250,13 +250,14 @@ pub fn tick(host: &mut dyn ClientHost) {
 
 /// The models that show what a player wears besides clothes.
 fn gear(host: &mut dyn ClientHost, who: Holder) -> Vec<&'static str> {
-    const SEEN: [&str; 9] = [
+    const SEEN: [&str; 10] = [
         "m2_mortar",
         "field_radio",
         "fuel_tank",
         "night_battery",
         "backpack",
         "ammo_pouch",
+        "medics_bag",
         "binoculars",
         "parachute",
         "dog_tag",

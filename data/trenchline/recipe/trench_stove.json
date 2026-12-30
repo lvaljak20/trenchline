@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "N N",
+    "IfI",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "N": "minecraft:iron_nugget",
+    "f": "#minecraft:coals"
+  },
+  "result": {
+    "id": "trenchline:trench_stove",
+    "count": 1
+  }
+}

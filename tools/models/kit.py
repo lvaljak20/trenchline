@@ -169,7 +169,47 @@ def geophone():
     return drums + tubes + ears
 
 
+def stretcher():
+    """Rolled up on its two poles."""
+    poles = [f for x in (-0.9, 0.9) for f in moved(upright_round("wood", [(-7.0, 0.42), (7.0, 0.42)]), (x, 0, 0))]
+    roll = upright_round("canvas", [(-5.0, 1.5), (5.0, 1.5)])
+    return poles + roll + [f for y in (-3.4, 3.0) for f in upright_round("leather", [(y, 1.62), (y + 0.6, 1.62)])] + box("white", -1.2, -1.2, -1.66, 1.2, 1.2, -1.4) + cross("signal_green", 0, 0, -1.66, 0.9, 0.3)
+
+
+def medics_bag():
+    return box("canvas", -3.0, -2.2, -1.4, 3.0, 1.8, 1.4) + box("khaki", -3.15, -0.2, -1.6, 3.15, 2.1, 1.6) + box("white", -1.2, -0.1, -1.7, 1.2, 1.9, -1.6) + cross("signal_green", 0, 0.9, -1.7, 0.85, 0.28) + sweep("webbing", [(-2.9, 2.0, 0), (-2.2, 4.4, 0), (2.2, 4.4, 0), (2.9, 2.0, 0)], 0.3) + box("brass", -0.3, -0.7, -1.7, 0.3, -0.2, -1.5)
+
+
+def stew(hot):
+    """A mess tin, with its handle to the side."""
+    tin = upright_round("steel", [(-1.4, 1.9), (0.9, 2.05)]) + upright_round("smooth_steel", [(0.7, 2.15), (0.95, 2.15)]) + upright_round("leather" if hot else "wood_dark", [(0.95, 1.8), (1.0, 1.8)])
+    bits = [f for i, (x, z) in enumerate(((-0.9, 0.3), (0.5, -0.8), (0.8, 0.7), (-0.2, -0.2), (-0.6, 1.0))) for f in box(("flame", "ski_wood", "riding_leather")[i % 3], x - 0.3, 0.9, z - 0.3, x + 0.3, 1.35, z + 0.3)]
+    steam = [f for x, y in ((-0.7, 1.9), (0.5, 2.5)) for f in sweep("white", [(x, y, 0), (x + 0.3, y + 0.6, 0), (x, y + 1.2, 0)], 0.12)] if hot else []
+    return tin + bits + steam + box("steel", 2.0, 0.1, -0.35, 5.2, 0.5, 0.35)
+
+
+def hardtack():
+    one = lambda x, y, z: box("ski_wood", x - 1.7, y, z - 1.7, x + 1.7, y + 0.7, z + 1.7) + [f for i in (-1, 0, 1) for k in (-1, 0, 1) for f in box("wood", x + i - 0.12, y + 0.68, z + k - 0.12, x + i + 0.12, y + 0.72, z + k + 0.12)]
+    return one(0, -1.0, 0) + one(0.35, -0.3, 0.25) + one(-0.2, 0.4, -0.1)
+
+
+def coffee():
+    return upright_round("white", [(-1.5, 1.4), (1.4, 1.5)]) + upright_round("smooth_black", [(1.35, 1.52), (1.5, 1.52)]) + upright_round("wood_dark", [(1.5, 1.25), (1.53, 1.25)]) + sweep("white", [(1.4, 0.8, 0), (2.4, 0.6, 0), (2.4, -0.7, 0), (1.4, -0.9, 0)], 0.2)
+
+
+def harmonica():
+    holes = [f for i in range(8) for f in box("bore", -2.55 + i * 0.66, -0.25, -1.08, -2.1 + i * 0.66, 0.25, -0.95)]
+    return box("smooth_steel", -3.0, 0.35, -0.9, 3.0, 0.95, 0.9) + box("smooth_steel", -3.0, -0.95, -0.9, 3.0, -0.35, 0.9) + box("wood_red", -3.1, -0.35, -1.0, 3.1, 0.35, 0.95) + holes + box("brass", -1.6, 0.94, -0.35, 1.6, 1.0, 0.35)
+
+
 ITEMS = {
+    "stretcher": stretcher(),
+    "medics_bag": medics_bag(),
+    "cold_stew": stew(False),
+    "trench_stew": stew(True),
+    "hardtack": hardtack(),
+    "mug_of_coffee": coffee(),
+    "harmonica": harmonica(),
     "night_battery": night_battery(),
     "fuel_tank": fuel_tank(),
     "backpack": backpack(),
@@ -198,9 +238,9 @@ ITEMS = {
 
 # How an icon is turned: from the front unless it is long.
 TURNS = (
-    {k: (0, 0, -45) for k in ("trench_club", "trench_knife", "officers_sword", "digging_spade", "morphine")}
+    {k: (0, 0, -45) for k in ("trench_club", "trench_knife", "officers_sword", "digging_spade", "morphine", "stretcher")}
     | {k: (180, 0, 0) for k in (*MEDALS, "dog_tag")}
-    | {k: (160, 20, 0) for k in ("backpack", "fuel_tank", "night_battery", "medkit", "ammo_pouch", "field_radio")}
+    | {k: (160, 20, 0) for k in ("backpack", "fuel_tank", "night_battery", "medkit", "ammo_pouch", "field_radio", "medics_bag", "harmonica")}
     | {"binoculars": (40, 150, 0), "wire_roll": (25, 0, -35), "geophone": (15, 25, 0), "officers_whistle": (20, 60, 0)}
 )
 
@@ -234,6 +274,8 @@ def canopy():
 
 
 WORN = {
+    "medics_bag": b("canvas", 3.9, 9.4, -3.0, 6.6, 14.6, 3.0) + b("khaki", 3.8, 9.0, -3.2, 6.9, 12.0, 3.2) + b("white", 6.85, 9.6, -1.4, 7.0, 12.2, 1.4) + b("signal_green", 6.95, 10.6, -1.1, 7.1, 11.2, 1.1) + b("signal_green", 6.95, 9.8, -0.3, 7.1, 12.0, 0.3)
+    + slanted("webbing", 5.0, 9.4, -4.0, -1.4, 3.15, 3.55, 0.9) + slanted("webbing", 5.0, 9.4, -4.0, -1.4, -3.55, -3.15, 0.9) + b("webbing", -4.4, -1.5, -3.5, -3.2, -1.1, 3.5),
     "night_battery": b("wood_dark", -3.4, 0.4, 3.0, 3.4, 8.6, 6.4) + b("black", -3.7, -0.4, 2.9, 3.7, 0.8, 6.7) + pair("webbing", 1.6, -0.6, 3.0, 2.4, 8.8, 6.6) + b("brass", -0.6, -1.0, 4.4, 0.6, -0.4, 5.6) + b("black", 0.4, -1.4, 4.7, 4.6, -0.8, 5.3) + b("black", 4.0, -1.0, 4.7, 4.6, 5.0, 5.3)
     + pair("leather", 2.6, -1.3, -3.5, 3.9, 7.4, -3.1) + pair("leather", 2.6, -1.5, -3.5, 3.9, -1.0, 3.2),
     "fuel_tank": [f for s in (-1, 1) for f in b("olive_steel", min(s * 0.3, s * 4.2), -1.0, 3.2, max(s * 0.3, s * 4.2), 9.4, 7.0) + b("olive_steel", min(s * 0.9, s * 3.6), -1.7, 3.8, max(s * 0.9, s * 3.6), -1.0, 6.4) + b("olive_steel", min(s * 0.9, s * 3.6), 9.4, 3.8, max(s * 0.9, s * 3.6), 10.1, 6.4)]

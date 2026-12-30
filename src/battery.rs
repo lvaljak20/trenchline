@@ -34,7 +34,7 @@ const TOGETHER: i64 = 160;
 const FORGETS: i64 = 20 * 300;
 /// How near a gun must point to where it should, in degrees.
 const LAID: f64 = 0.05;
-const FAR: f64 = 1000.0;
+const FAR: f64 = 2000.0;
 /// A shell that ends further than this from its target met something on its way.
 const NEAR: f64 = 6.0;
 /// Nearer than this to the gun itself nothing may be hit.

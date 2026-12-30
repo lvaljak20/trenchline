@@ -6,7 +6,7 @@ use mod_api::{IPayloadContext, PayloadCodec, PayloadId, Registrar, ToClient, ToS
 
 use crate::flags::Saved;
 use crate::spotting::Ask;
-use crate::{battery, bench, client, flags, kit, radio, server, spotting, thrown, uniform};
+use crate::{battery, bench, client, doors, flags, kit, radio, server, spotting, thrown, uniform};
 
 /// The gun in `slot` was taken in hand, so its draw time starts.
 #[derive(Debug, Clone, PayloadCodec)]
@@ -434,6 +434,16 @@ pub struct Broken {
     pub cells: Vec<Gap>,
 }
 
+/// Turn the gun's lever: single shots or automatic.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Lever {
+    pub slot: u8,
+}
+
+/// Open or shut the door that the player looks at.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Door {}
+
 /// Unload the gun, and load the next kind of round.
 #[derive(Debug, Clone, PayloadCodec)]
 pub struct Swap {
@@ -469,6 +479,14 @@ pub struct Sits {
     pub who: i32,
     pub on: bool,
     pub at: BlockAt,
+}
+
+/// A player lies on a stretcher, with the head this way.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Borne {
+    /// The player's number in this level.
+    pub who: i32,
+    pub yaw: f32,
 }
 
 /// How the player holds a pistol: 0 has none in hand, 1 holds one, 2 looks over its sights. The
@@ -527,11 +545,14 @@ pub struct Channels {
     pub chute: ToServer<Chute>,
     pub call: ToServer<Call>,
     pub swap: ToServer<Swap>,
+    pub lever: ToServer<Lever>,
+    pub door: ToServer<Door>,
     pub lie: ToServer<Lie>,
     pub leave: ToServer<Leave>,
     pub aim: ToServer<Aim>,
     pub aims: ToClient<Aims>,
     pub sits: ToClient<Sits>,
+    pub borne: ToClient<Borne>,
     pub streak: ToClient<Streak>,
     pub lies: ToClient<Lies>,
     pub crew: ToClient<Crew>,
@@ -568,7 +589,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("21");
+    let mut v = payloads.registrar("23");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -637,6 +658,12 @@ pub fn register(r: &mut dyn Registrar) {
     let call = v.play_to_server_typed::<Call>(id("call"), |m, cx| {
         on_server(cx, |_, player| radio::asked(player, m))
     });
+    let lever = v.play_to_server_typed::<Lever>(id("lever"), |m, cx| {
+        on_server(cx, |host, player| server::lever(host, player, m.slot))
+    });
+    let door = v.play_to_server_typed::<Door>(id("door"), |_, cx| {
+        on_server(cx, |_, player| doors::asked(player))
+    });
     let swap = v.play_to_server_typed::<Swap>(id("swap"), |m, cx| {
         on_server(cx, |host, player| server::swap(host, player, m.slot))
     });
@@ -651,6 +678,10 @@ pub fn register(r: &mut dyn Registrar) {
     });
     let aims = v.play_to_client_typed::<Aims>(id("aims"), |m, _| {
         client::body::on_aims(&m);
+        Ok(())
+    });
+    let borne = v.play_to_client_typed::<Borne>(id("borne"), |m, _| {
+        client::body::on_borne(&m);
         Ok(())
     });
     let sits = v.play_to_client_typed::<Sits>(id("sits"), |m, _| {
@@ -741,11 +772,14 @@ pub fn register(r: &mut dyn Registrar) {
         chute,
         call,
         swap,
+        lever,
+        door,
         lie,
         leave,
         aim,
         aims,
         sits,
+        borne,
         streak,
         lies,
         crew,

@@ -49,7 +49,7 @@ use crate::engine::recoil::{Recoil, ease};
 use crate::engine::spec::{Fires, GunSpec, Overlay, Rocket};
 use crate::engine::thrown::Effect;
 use crate::items::{self, Gun};
-use crate::net::{self, Draw, Fire, Hit, Reload, ReloadPhase, Shoot, Stab, Swap};
+use crate::net::{self, Door, Draw, Fire, Hit, Lever, Reload, ReloadPhase, Shoot, Stab, Swap};
 use crate::rockets::TANK;
 use crate::server::BATTERY;
 use crate::server::event;
@@ -66,6 +66,8 @@ const STAB_KEY: &str = "stab";
 const LOB_KEY: &str = "lob";
 const LOAD_KEY: &str = "load";
 const LOOK_KEY: &str = "look";
+const LEVER_KEY: &str = "select";
+const DOOR_KEY: &str = "door";
 /// Seconds in which a look at the gun is broken off.
 const LOOK_ENDS: f64 = 0.18;
 /// From here on, a scope's picture takes the place of the gun.
@@ -111,6 +113,8 @@ struct State {
     /// When the gun was last looked over, and how much of that is seen.
     looked: f64,
     looks: f64,
+    /// When its lever was last turned.
+    turned: f64,
     /// What the stance leaves of the kick.
     steady: f64,
     /// Low and still, as a bipod wants it, and how far its legs are down.
@@ -146,6 +150,7 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
         heat: Heat::default(),
         looked: f64::NEG_INFINITY,
         looks: 0.0,
+        turned: f64::NEG_INFINITY,
         steady: 1.0,
         low: false,
         stands: 0.0,
@@ -183,6 +188,12 @@ pub fn register(r: &mut dyn Registrar) {
     );
     r.register_key_mapping(
         KeyRegistration::new(LOOK_KEY, "key.keyboard.i").label("key.trenchline.look"),
+    );
+    r.register_key_mapping(
+        KeyRegistration::new(LEVER_KEY, "key.keyboard.x").label("key.trenchline.select"),
+    );
+    r.register_key_mapping(
+        KeyRegistration::new(DOOR_KEY, "key.keyboard.left.alt").label("key.trenchline.door"),
     );
     prone::register(r);
     guns::register(r);
@@ -271,6 +282,12 @@ pub fn tick(host: &mut dyn ClientHost) {
     keep::tick(host);
     bench::tick(host);
     radio::tick(host);
+    // Whatever is in hand, and without letting go of the sights.
+    if clicked(host, DOOR_KEY)
+        && let Some(ch) = net::channels()
+    {
+        let _ = ch.door.send(host, &Door {});
+    }
     throw::tick(host);
     kit::tick(host);
     worn::tick(host);
@@ -301,7 +318,7 @@ pub fn tick(host: &mut dyn ClientHost) {
             st.want_aim = false;
         }
         // Forget the keys, so they do nothing to the next gun taken in hand.
-        for key in [RELOAD_KEY, STAB_KEY, LOB_KEY, LOAD_KEY, LOOK_KEY] {
+        for key in [RELOAD_KEY, STAB_KEY, LOB_KEY, LOAD_KEY, LOOK_KEY, LEVER_KEY] {
             while host.consume_click(crate::ID, key) {}
         }
         return;
@@ -323,6 +340,7 @@ pub fn tick(host: &mut dyn ClientHost) {
     let mut lob = clicked(host, LOB_KEY);
     let mut swap = clicked(host, LOAD_KEY);
     let look = clicked(host, LOOK_KEY);
+    let lever = clicked(host, LEVER_KEY) && spec.selects;
     // The server says what is missing.
     let bare = spec.fires == Fires::Flame && !kit::wears(TANK);
     let reload = reload || bare && trigger && state().ticks % 20 == 0;
@@ -367,6 +385,7 @@ pub fn tick(host: &mut dyn ClientHost) {
         if !same {
             draw = true;
             swap = false;
+            st.turned = f64::NEG_INFINITY;
             st.looks = 0.0;
             st.looked = f64::NEG_INFINITY;
             st.phase = None;
@@ -389,6 +408,9 @@ pub fn tick(host: &mut dyn ClientHost) {
         } else if let Some(h) = st.held.as_mut() {
             if st.now - h.last_shot > RESYNC {
                 h.rounds = rounds;
+            }
+            if h.spec.automatic != spec.automatic {
+                st.turned = st.now;
             }
             // Something was fitted or taken off at the bench.
             h.parts = parts;
@@ -417,6 +439,11 @@ pub fn tick(host: &mut dyn ClientHost) {
     }
     if lob && let Some([yaw, pitch]) = player.entity().rotation(host) {
         let _ = ch.lob.send(host, &Fire { slot, yaw, pitch });
+    }
+    if lever && !draw {
+        let _ = ch.lever.send(host, &Lever { slot });
+        let click = SoundPlay::ui("minecraft:block.lever.click").with_volume(0.5);
+        host.play_local_sound(&click.with_pitch(1.7), 0);
     }
     if swap {
         let _ = ch.swap.send(host, &Swap { slot });
@@ -803,6 +830,9 @@ pub fn tooltip(stack: &ItemStack, lines: &mut Vec<(Text, u32)>) {
         }
         if gun.automatic {
             ours.push(line("rate", "gray", &[1200.0 / gun.bolt_ticks as f64]));
+        }
+        if gun.selects {
+            ours.push(line("selects", "gray", &[]));
         }
         if gun.stab > 0.0 {
             ours.push(line("stab", "gray", &[gun.stab]));

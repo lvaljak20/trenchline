@@ -8,12 +8,13 @@ use mod_api::{BlockKey, Host, LevelRef, ParticleKey, Registrar};
 use crate::ID;
 
 /// The blocks that rain and snow stop at.
-const ROOFS: [&str; 54] = [
+const ROOFS: [&str; 61] = [
     "ammo_crate",
     "ammo_shelf",
     "attachment_bench",
     "bench_end",
     "big_bertha",
+    "bofors",
     "bridge_deck",
     "bunker_concrete",
     "bunker_slit",
@@ -22,21 +23,26 @@ const ROOFS: [&str; 54] = [
     "dragons_tooth",
     "duckboards",
     "field_bed",
+    "field_post",
     "firestep",
     "fk_96",
     "flak_36",
     "flak_38",
     "french_75",
     "infantry_37",
+    "katyusha",
     "m2_mortar",
     "m2a1_howitzer",
     "map_table",
     "maxim_1910",
+    "medicine_cabinet",
     "mg_08",
     "minenwerfer",
     "nebelwerfer",
     "nitre_bed",
+    "operating_table",
     "pak_40",
+    "paris_gun",
     "pigeon_loft",
     "powder_mill",
     "putilov_1902",
@@ -57,6 +63,7 @@ const ROOFS: [&str; 54] = [
     "stokes_mortar",
     "tank_trap",
     "trench_boards",
+    "trench_stove",
     "type_92_gun",
     "vickers",
     "wattle_fence",
@@ -101,7 +108,9 @@ mod tests {
     use super::*;
 
     /// Parts of the names of what rain falls past: thin, small or full of holes.
-    const OPEN: [&str; 20] = [
+    const OPEN: [&str; 22] = [
+        "rat_trap",
+        "hospital_screen",
         "rubble",
         "tunnel_prop",
         "splintered_trunk",

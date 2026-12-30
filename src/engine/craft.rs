@@ -59,7 +59,9 @@ mod tests {
         let old = |id: &str| id.ends_with("_horse_armor");
         // Rubble is what blasts leave.
         let rubble = |id: &str| id.ends_with("_rubble");
-        let left = |id: &str| id == "saltpetre" || rubble(id) || sewn(id) || old(id);
+        // The stew is cooked.
+        let cooked = |id: &str| id == "trench_stew";
+        let left = |id: &str| id == "saltpetre" || cooked(id) || rubble(id) || sewn(id) || old(id);
         for id in NOTED.iter().filter(|id| !left(id)) {
             // Blocks of the field are made at a crafting table.
             let by_hand = format!("data/trenchline/recipe/{id}.json");

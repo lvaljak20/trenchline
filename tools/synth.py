@@ -105,6 +105,12 @@ def tuned(key):
     return ends(x + 0.03 * hiss + 0.5 * sosfilt(butter(1, 3000, fs=RATE, output="sos"), pops), 0.3, 0.4)
 
 
+def harmonica(key):
+    x = tunes.play(key, tunes.alone(key))
+    x = sosfilt(butter(2, (220, 5200), "bandpass", fs=RATE, output="sos"), np.tanh(1.2 * x / np.abs(x).max()))
+    return ends(x + 0.012 * noise(len(x) / RATE + 0.01, 900, 4000, 8)[: len(x)], 0.02, 0.3)
+
+
 def crack(k):
     """A bullet faster than sound goes past: a dry snap, then the air closing behind it."""
     n = 0.42
@@ -137,7 +143,7 @@ SOUNDS = {
     "blast/far": (0.8, far_blast), "blast/ring": (0.3, ears),
     **{f"gun/crack_{k}": (0.85, lambda k=k: crack(k)) for k in range(3)},
     "radio/morse": (0.4, lambda: morse("- .-.. --")), "radio/ring": (0.6, ring), "radio/incoming": (0.8, incoming),
-} | {f"radio/{k}": (0.6, lambda k=k: tuned(k)) for k in tunes.TUNES} | {"base/siren": (0.7, siren), "base/bell": (0.8, bell), "kit/whistle": (0.6, whistle), "kit/canopy": (0.7, canopy)}
+} | {f"radio/{k}": (0.6, lambda k=k: tuned(k)) for k in tunes.TUNES} | {f"harmonica/{k}": (0.5, lambda k=k: harmonica(k)) for k in tunes.HARMONICA} | {"base/siren": (0.7, siren), "base/bell": (0.8, bell), "kit/whistle": (0.6, whistle), "kit/canopy": (0.7, canopy)}
 
 
 def write(folder):

@@ -5,12 +5,12 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use mod_api::{
-    Hand, HostSide, InteractionResult, ItemPart, LivingDeathEvent, LivingRef, PlayerRef, Registrar,
-    ServerHost, SoundSource, Text, UseItemEvent,
+    Hand, Holder, HostSide, InteractionResult, ItemPart, LivingDeathEvent, LivingRef, PlayerRef,
+    Registrar, ServerHost, SoundSource, Text, UseItemEvent,
 };
 
 use crate::engine::ballistics;
-use crate::{ID, client, config, server};
+use crate::{ID, client, config, hospital, kit, server};
 
 const SECONDS: i64 = 30;
 /// Enough that the shot that felled them is not followed by the next one's end.
@@ -24,7 +24,8 @@ const FINAL: [&str; 3] = [
     "minecraft:generic_kill",
     "minecraft:outside_border",
 ];
-const HEALS: [&str; 2] = ["morphine", "medkit"];
+/// What gets the wounded up, and whether only a medic knows how.
+const HEALS: [(&str, bool); 3] = [("morphine", false), ("medkit", false), ("bandage", true)];
 
 #[derive(Clone, Copy)]
 struct Down {
@@ -124,8 +125,23 @@ pub fn tick(host: &mut dyn ServerHost) {
             continue;
         }
         let at = player.entity().position(host).unwrap_or(at);
-        let ticks = left - 1;
-        state().insert(id, Down { ticks, at });
+        // Nobody gets well lying there.
+        let living = LivingRef::new(player.entity());
+        if living.health(host).is_some_and(|h| h > HEALTH) {
+            living.set_health(host, HEALTH);
+        }
+        if hospital::carried(id) {
+            // On a stretcher the time stands still.
+            state().insert(id, Down { ticks: left, at });
+            continue;
+        }
+        state().insert(
+            id,
+            Down {
+                ticks: left - 1,
+                at,
+            },
+        );
         if left % 10 == 0 {
             server::lie(host, player, true);
         }
@@ -141,7 +157,10 @@ pub fn tick(host: &mut dyn ServerHost) {
     }
 }
 
-struct Healing;
+struct Healing {
+    /// Only one with a Medic's Bag can save someone with it.
+    medic: bool,
+}
 
 #[mod_api::horizon_part]
 impl ItemPart for Healing {
@@ -151,10 +170,16 @@ impl ItemPart for Healing {
         let host = match host {
             HostSide::Server(host) => host,
             HostSide::Client(host) => {
-                return client::prone::before_wounded(host).then_some(InteractionResult::Success);
+                let me = Holder::Player(host.local_player()?.uuid());
+                let knows = !self.medic || kit::worn(host, me).iter().any(|w| w == hospital::BAG);
+                let helps = knows && client::prone::before_wounded(host);
+                return helps.then_some(InteractionResult::Success);
             }
         };
         let (from, giver) = (event.player, host.player(event.player)?);
+        if self.medic && !kit::wears(from, hospital::BAG) {
+            return None;
+        }
         let eye = giver.entity().eye_position(host)?;
         let [yaw, pitch] = giver.entity().rotation(host)?.map(f64::from);
         let look = ballistics::look(yaw, pitch);
@@ -170,9 +195,9 @@ impl ItemPart for Healing {
 }
 
 pub fn register(r: &mut dyn Registrar) {
-    for id in HEALS {
+    for (id, medic) in HEALS {
         let key = r.item_key(&format!("{ID}:{id}"));
-        r.item_part(key, Healing);
+        r.item_part(key, Healing { medic });
     }
 }
 
@@ -181,14 +206,23 @@ fn helped(host: &mut dyn ServerHost, giver: PlayerRef, friend: PlayerRef, hand: 
     let Some(held) = me.hand_item(host, hand) else {
         return;
     };
-    if is(giver.uuid()) || state().remove(&friend.uuid()).is_none() {
+    if is(giver.uuid()) || !save(host, giver, friend, kit::wears(giver.uuid(), hospital::BAG)) {
         return;
     }
-    server::lie(host, friend, false);
-    LivingRef::new(friend.entity()).set_health(host, SAVED);
     if giver.is_creative(host) != Some(true) {
         let _ = me.set_hand_item(host, hand, held.shrink(1));
     }
+}
+
+/// Gets someone wounded up again. False when they were not.
+pub fn save(host: &mut dyn ServerHost, giver: PlayerRef, friend: PlayerRef, whole: bool) -> bool {
+    if state().remove(&friend.uuid()).is_none() {
+        return false;
+    }
+    server::lie(host, friend, false);
+    let living = LivingRef::new(friend.entity());
+    let all = living.max_health(host).unwrap_or(SAVED);
+    living.set_health(host, if whole { all } else { SAVED });
     let names = [giver, friend].map(|p| Text::literal(p.name(host).unwrap_or_default()));
     let [by, whom] = names;
     let _ = friend.action_bar(host, message("you_are_saved", vec![by]));
@@ -197,6 +231,7 @@ fn helped(host: &mut dyn ServerHost, giver: PlayerRef, friend: PlayerRef, hand: 
         let sound = "minecraft:item.bottle.fill";
         level.play_sound(host, sound, at, SoundSource::Players, 1.0, 1.2);
     }
+    true
 }
 
 pub fn stop() {

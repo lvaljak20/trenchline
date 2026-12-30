@@ -656,5 +656,166 @@
       "green_dye": 1,
       "string": 1
     }
+  },
+  "stretcher": {
+    "name": "Stretcher",
+    "note": "Use it on someone wounded, a villager or a small animal, and they lie on it behind you. Their time does not run out there. Use it again to set them down.",
+    "tab": "equipment",
+    "stack": 1,
+    "recipe": {
+      "stick": 4,
+      "wool": 2,
+      "leather": 1
+    }
+  },
+  "medics_bag": {
+    "name": "Medic's Bag",
+    "note": "Goes in your gear, in the pouch's place. Your bandages save the wounded too, whoever you save has full health, and a stretcher does not slow you.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "pouch",
+    "recipe": {
+      "leather": 4,
+      "green_dye": 1,
+      "string": 2,
+      "paper": 2
+    }
+  },
+  "cold_stew": {
+    "name": "Mess Tin of Stew",
+    "note": "Cold. Put it on a Trench Stove or a campfire.",
+    "tab": "equipment",
+    "stack": 16,
+    "count": 2,
+    "template": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": {
+        "consume_seconds": 1.6,
+        "animation": "eat",
+        "has_consume_particles": false,
+        "on_consume_effects": []
+      },
+      "minecraft:food": {
+        "nutrition": 4,
+        "saturation": 2.0,
+        "can_always_eat": false
+      }
+    },
+    "recipe": {
+      "iron_nugget": 2,
+      "beef": 1,
+      "potato": 1,
+      "carrot": 1
+    }
+  },
+  "trench_stew": {
+    "name": "Hot Trench Stew",
+    "note": "Fills you, and heals you for a while. Made by heating a Mess Tin of Stew.",
+    "tab": "equipment",
+    "stack": 16,
+    "template": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": {
+        "consume_seconds": 1.6,
+        "animation": "eat",
+        "has_consume_particles": false,
+        "on_consume_effects": [
+          {
+            "type": "minecraft:apply_effects",
+            "effects": [
+              {
+                "id": "minecraft:regeneration",
+                "duration": 200,
+                "amplifier": 0,
+                "show_particles": false,
+                "show_icon": true
+              },
+              {
+                "id": "minecraft:resistance",
+                "duration": 600,
+                "amplifier": 0,
+                "show_particles": false,
+                "show_icon": true
+              }
+            ]
+          }
+        ]
+      },
+      "minecraft:food": {
+        "nutrition": 12,
+        "saturation": 16.0,
+        "can_always_eat": false
+      }
+    }
+  },
+  "hardtack": {
+    "name": "Hardtack",
+    "note": "Hard as a board, and keeps for ever.",
+    "tab": "equipment",
+    "stack": 64,
+    "count": 6,
+    "template": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": {
+        "consume_seconds": 2.4,
+        "animation": "eat",
+        "has_consume_particles": false,
+        "on_consume_effects": []
+      },
+      "minecraft:food": {
+        "nutrition": 4,
+        "saturation": 5.0,
+        "can_always_eat": false
+      }
+    },
+    "recipe": {
+      "wheat": 3
+    }
+  },
+  "mug_of_coffee": {
+    "name": "Mug of Coffee",
+    "note": "Black and strong. Your hands are quick for two minutes.",
+    "tab": "equipment",
+    "stack": 4,
+    "count": 2,
+    "template": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": {
+        "consume_seconds": 1.6,
+        "animation": "drink",
+        "has_consume_particles": false,
+        "on_consume_effects": [
+          {
+            "type": "minecraft:apply_effects",
+            "effects": [
+              {
+                "id": "minecraft:haste",
+                "duration": 2400,
+                "amplifier": 1,
+                "show_particles": false,
+                "show_icon": true
+              }
+            ]
+          }
+        ],
+        "sound": "minecraft:entity.generic.drink"
+      }
+    },
+    "recipe": {
+      "iron_nugget": 3,
+      "cocoa_beans": 2,
+      "sugar": 1
+    }
+  },
+  "harmonica": {
+    "name": "Harmonica",
+    "note": "Plays a tune, and everyone within 12 blocks heals slowly while it lasts. Use it again for the next tune, or sneak and use it to stop.",
+    "tab": "equipment",
+    "stack": 1,
+    "recipe": {
+      "iron_nugget": 4,
+      "copper_ingot": 1,
+      "planks": 1
+    }
   }
 }

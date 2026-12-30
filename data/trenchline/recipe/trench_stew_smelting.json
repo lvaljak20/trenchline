@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "trenchline:cold_stew",
+  "result": {
+    "id": "trenchline:trench_stew"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

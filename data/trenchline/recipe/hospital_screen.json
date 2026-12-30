@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "KwK",
+    "KwK"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "w": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "trenchline:hospital_screen",
+    "count": 3
+  }
+}

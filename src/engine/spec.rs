@@ -17,6 +17,8 @@ pub struct GunSpec {
     pub action: Action,
     /// Fires for as long as the trigger is held.
     pub automatic: bool,
+    /// It has a lever for single shots.
+    pub selects: bool,
     /// Bullets in one shot, each with the gun's damage.
     pub pellets: u32,
     pub magazine: u32,
@@ -78,6 +80,13 @@ pub struct GunSpec {
 }
 
 impl GunSpec {
+    /// Sets its lever to single shots, which go where they are aimed.
+    pub fn single(&mut self) {
+        self.automatic = false;
+        self.spread.aim *= 0.7;
+        self.spread.hip *= 0.85;
+    }
+
     /// Comes loaded, and is thrown away after its only shot.
     pub fn once(&self) -> bool {
         self.ammo == self.id
@@ -258,6 +267,15 @@ mod tests {
             assert!(gun.falloff_start < gun.range, "{id}");
             assert!((0.0..=1.0).contains(&gun.falloff_end_multiplier), "{id}");
         }
+    }
+
+    #[test]
+    fn only_automatic_guns_have_a_lever() {
+        assert!(GUNS.iter().all(|g| g.automatic || !g.selects));
+        let mut gun = crate::weapons::STG_44.clone();
+        assert!(gun.selects);
+        gun.single();
+        assert!(!gun.automatic && gun.spread.aim < crate::weapons::STG_44.spread.aim);
     }
 
     #[test]

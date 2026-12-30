@@ -65,6 +65,25 @@ TUNES = {
 }
 
 
+# What a harmonica plays: tunes of the radio, without the band, and one of its own.
+TUNES_ALONE = {
+    "oh_susanna": (
+        "Oh! Susanna (1848)", 104, 2, 0.5, "reed", "breath",
+        "c4:.25 d4:.25 e4:.5 g4:.5 g4:.75 a4:.25 g4:.5 e4:.5 c4:.75 d4:.25 e4:.5 e4:.5 d4:.5 c4:.5 d4:1.5 c4:.25 d4:.25 "
+        "e4:.5 g4:.5 g4:.75 a4:.25 g4:.5 e4:.5 c4:.75 d4:.25 e4:.5 e4:.5 d4:.5 d4:.5 c4:2 "
+        "f4:1 f4:1 a4:.5 a4:1 a4:.5 g4:.5 g4:.5 e4:.5 c4:.5 d4:1.5 c4:.25 d4:.25 "
+        "e4:.5 g4:.5 g4:.75 a4:.25 g4:.5 e4:.5 c4:.75 d4:.25 e4:.5 e4:.5 d4:.5 d4:.5 c4:2",
+        "C C C G C C G C F F C G C C G C",
+    ),
+}
+HARMONICA = ("oh_susanna", "auld_lang_syne", "silent_night", "greensleeves")
+
+
+def alone(key):
+    """A tune as the harmonica has it."""
+    return TUNES_ALONE.get(key) or (*TUNES[key][:4], "reed", "breath", *TUNES[key][6:])
+
+
 def pitch(name):
     semis = STEPS[name[0]] + (1 if "#" in name else 0) + 12 * (int(name[-1]) + 1)
     return 440 * 2 ** ((semis - 69) / 12)
@@ -73,6 +92,10 @@ def pitch(name):
 def voice(kind, f, n):
     """A note of `n` samples."""
     t = np.arange(n) / RATE
+    if kind == "reed":
+        # Two reeds a little apart, that swell as the hand opens.
+        shape = np.minimum(1, t / 0.035) * np.minimum(1, (n / RATE - t) / 0.05) * (1 + 0.22 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, t / 0.3))
+        return shape * sum(np.sin(2 * np.pi * f * h * d * t + h) * (1.0 if h % 2 else 0.55) / h**0.85 for h in range(1, 10) for d in (1.0, 1.0035)) * 0.4
     if kind == "piano":
         return sum(np.sin(2 * np.pi * f * h * t * (1 + 0.0004 * h * h)) * np.exp(-t * (2.2 + 1.3 * h)) / h**1.2 for h in range(1, 7)) * np.minimum(1, t / 0.004)
     sway = 1 + (0.005 if kind == "strings" else 0.002) * np.sin(2 * np.pi * 5.4 * t) * np.minimum(1, t / 0.25)
@@ -95,9 +118,9 @@ def note(semis):
     return 440 * 2 ** ((semis - 69) / 12)
 
 
-def play(key):
+def play(key, of=None):
     """The tune's sound, before it goes through a radio."""
-    _, tempo, bar, before, kind, backing, tune, chords = TUNES[key]
+    _, tempo, bar, before, kind, backing, tune, chords = of or TUNES[key]
     beat = 60 / tempo
     notes = [(n, float(b)) for n, b in (one.split(":") for one in tune.split())]
     length = sum(b for _, b in notes) * beat
@@ -112,7 +135,7 @@ def play(key):
     for name, beats in notes:
         if name != "-":
             add(kind, pitch(name), at, beats * (1.0 if kind == "strings" else 0.94), 1.0)
-            if kind != "piano":
+            if kind not in ("piano", "reed"):
                 add(kind, pitch(name) / 2, at, beats * 0.94, 0.3)
         at += beats * beat
     r = np.random.default_rng(3)
@@ -121,6 +144,10 @@ def play(key):
         if name == "-" or start >= length - beat / 2:
             continue
         tones = chord(name)
+        if backing == "breath":  # the holes beside the tune sound along
+            for semis in tones[:2]:
+                add("reed", note(semis + 60), start, min(bar, 2) * 0.8, 0.13)
+            continue
         if backing == "broken":
             for k, semis in enumerate((tones[0], tones[2], tones[0] + 12)):
                 add("piano", note(semis + 36), start + k * beat / 2, 2, 0.5)
@@ -139,8 +166,8 @@ def play(key):
     return x
 
 
-def ticks(key):
-    _, tempo, _, _, _, _, tune, _ = TUNES[key]
+def ticks(key, of=None):
+    _, tempo, _, _, _, _, tune, _ = of or TUNES[key]
     return int((sum(float(one.split(":")[1]) for one in tune.split()) * 60 / tempo + 1.2) * 20)
 
 

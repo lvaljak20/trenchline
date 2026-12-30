@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 import base
+import camp
 import cloth
 import flags
 import ruins
@@ -15,7 +16,7 @@ import stations
 import traps
 
 MOD = "trenchline"
-MORE = (traps, base, stations, ruins, sapper)  # what these add is written with the rest
+MORE = (traps, base, stations, ruins, sapper, camp)  # what these add is written with the rest
 SIDES = {"north": 0, "east": 90, "south": 180, "west": 270}
 FLAGS = {
     "britain": "British", "france": "French", "russia": "Russian", "united_states": "American",
@@ -408,8 +409,8 @@ for more in MORE:
     RECIPES |= more.RECIPES
     LOOT |= more.LOOT
     NOTES |= more.NOTES
-SHOWN = {n: n for n in BLOCKS} | SHOWN | base.SHOWN | stations.SHOWN | ruins.SHOWN | sapper.SHOWN
-WALKED_INTO = {"knife_rest", "wall_flag", *traps.BLOCKS, *base.WALKED_INTO, *sapper.WALKED_INTO}
+SHOWN = {n: n for n in BLOCKS} | SHOWN | base.SHOWN | stations.SHOWN | ruins.SHOWN | sapper.SHOWN | camp.SHOWN
+WALKED_INTO = {"knife_rest", "wall_flag", *traps.BLOCKS, *base.WALKED_INTO, *sapper.WALKED_INTO, *camp.WALKED_INTO}
 
 
 def write(root, write_json, lang):
@@ -444,7 +445,7 @@ def write(root, write_json, lang):
             block["collision_shapes"] = {"default": []}
         if name in SHAPES or name in ("sandbags", "sandbag_slab"):
             block["properties"]["occludes"] = False
-        for more in (base, ruins, sapper):
+        for more in (base, ruins, sapper, camp):
             block |= more.OWN.get(name, {})
         write_json(data / f"horizon/block/{name}.json", block)
         if name.removesuffix("_flag") in FLAGS:
@@ -485,15 +486,18 @@ def write(root, write_json, lang):
         keys = {k: KEYS[k] for k in sorted(set("".join(pattern)) - {" "})}
         write_json(data / f"recipe/{name}.json", {"type": "minecraft:crafting_shaped", "category": "building", "pattern": pattern, "key": keys, "result": {"id": f"{MOD}:{name}", "count": count}})
     ruins.recipes(write_json, data)
+    camp.recipes(write_json, data)
     Image.fromarray(stations.saltpetre()).save(assets / "textures/item/saltpetre.png")
     flat("saltpetre", "item/saltpetre"), item("saltpetre", "item/saltpetre")
     write_json(data / "horizon/item/saltpetre.json", {"template": "minecraft:stick"})
     lang[f"item.{MOD}.saltpetre"] = "Saltpetre"
     lang[f"tooltip.{MOD}.saltpetre"] = "Grown in a Nitre Bed. A Powder Mill makes gunpowder of it."
+    for name in camp.PICTURES:
+        item(name, f"block/{name}")
     item("supply_drop", "block/supply_drop")  # no item of the game: src/radio.rs shows it in the air
     tag = lambda path, names: write_json(root / f"data/minecraft/tags/block/{path}.json", {"values": [{"id": f"{MOD}:{n}", "required": False} for n in names]})
     tag("mineable/shovel", ["sandbags", "sandbag_slab", "sandbag_wall", "stone_rubble", "brick_rubble"])
-    tag("mineable/pickaxe", ["corrugated_iron", "corrugated_iron_slab", "barbed_wire", "wire_fence", *(n for more in (base, stations) for n, b in more.BLOCKS.items() if b[4] in (METAL, base.STONE, "minecraft:iron_bars"))])
+    tag("mineable/pickaxe", ["corrugated_iron", "corrugated_iron_slab", "barbed_wire", "wire_fence", *(n for more in (base, stations, camp) for n, b in more.BLOCKS.items() if b[4] in (METAL, base.STONE, "minecraft:iron_bars"))])
     tag("walls", ["sandbag_wall"]), tag("wooden_fences", ["wattle_fence"]), tag("climbable", ["trench_ladder"])
     return [n for n, b in BLOCKS.items() if b[4] == WOOD]
 

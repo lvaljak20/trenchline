@@ -66,11 +66,13 @@ Ninety-four guns of both world wars, all made from vanilla materials:
     - There are also the Pritchard bayonet for the Webley, the Cutts Compensator for the Thompson and the Maxim Silencer.
 - **Special rounds** for rifle and pistol ammunition. Tracers glow and bounce off hard ground, in the colours each country used: green for Russia, red for Britain and the United States, pale yellow for Germany. Piercing rounds go through a body or a thin wooden wall, and incendiary ones set the target on fire, and sometimes wood too. Piercing and incendiary rounds do a little less damage than ordinary ones.
 - **Lying down:** steadier and harder to hit, but you only crawl.
+- **Fire selector:** 20 guns that really had one, such as the StG 44, BAR, Thompson and Bren, switch between single shots and automatic. Single shots go straighter.
 - **Machine guns overheat** if you hold the trigger too long. Short bursts keep them cool.
 - **Near misses:** a bullet that passes close to you cracks. Under heavy fire your view shakes and darkens.
 - **Helmet on a stick:** set it on the edge of the trench. When someone shoots at it, those beside it learn from where and how far.
 - **Weather:** rain turns bare earth to mud that slows you, so lay duckboards. It also washes gas away and puts burning fuel out sooner. Mist lies over the land on some mornings and nights, and monsters see less far in it too. The wind carries gas and smoke, and your binoculars show where it blows.
 - **Wounded friends:** in multiplayer, a player who would die lies wounded for 30 seconds while another player is within 64 blocks. Use morphine or a medkit on them to get them up again.
+- **Field hospital:** a Stretcher carries a wounded friend, a villager or a small animal behind you, and time stands still for the wounded on it. An Operating Table gives back full health, and a Medicine Cabinet with bandages in it slowly heals whoever is near. With a Medic's Bag your bandages save the wounded too.
 
 ![Guns with attachments and finishes](docs/attachments.png)
 
@@ -104,12 +106,17 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 - **Trench blocks:** sandbags (block, slab and wall), barbed wire, wire and wattle fences, knife rests, trench boards, corrugated iron, duckboards, trench ladders and ammo crates. Wire and knife rests slow and cut whatever walks into them.
 - **Paint your own flag:** craft a flag from wool and sticks, and use it in the air to paint it. There are brushes, lines, filling, emblems, mirror, undo, and ready flags of both wars to begin with.
   - It flies to the side or hangs down, in a normal or a big size, on a pole or on a wall. Use one that stands somewhere to paint it again.
+- **Trench Stove:** cooks up to four things at once and gives light. It turns a Mess Tin of Stew into Hot Trench Stew. There is hardtack and coffee too.
+- **Letters:** use a Field Post once a day for a letter from home with a parcel. Sign a book with a friend's name as its title and use it there to send it to them, with what is in your other hand.
+- **Harmonica:** plays four old tunes, and heals everyone near by slowly while it lasts.
+- **Rats** come out in dark trenches and eat food that lies about. They run from people, and cats and Rat Traps catch them.
 - **Messenger pigeons:** use a pigeon on a Pigeon Loft to give it a home. Let it go with a letter or map in your other hand and it flies there. It can be shot down.
 - **Horse armor** in any colour, and a gas mask for horses.
 - **Skis:** put them down on snow with the use button and use them again to get on. Forward pushes, looking or left and right steer, back brakes and sneak gets off. A ski pole in each hand makes you faster, downhill is faster still, and you can shoot from them. Hit them to pick them up.
-- **Artillery:** 17 guns, mortars and rocket launchers that stand on the ground. The first war has nine, from the French 75 and the Stokes mortar to Big Bertha. The second adds the 8.8 cm Flak 36, Pak 40, 25-pounder, M2A1 howitzer, ZiS-3, Type 92, M2 mortar and Nebelwerfer 41.
+- **Artillery:** 20 guns, mortars and rocket launchers that stand on the ground. The first war has nine, from the French 75 and the Stokes mortar to Big Bertha. The second adds the 8.8 cm Flak 36, Pak 40, 25-pounder, M2A1 howitzer, ZiS-3, Type 92, M2 mortar and Nebelwerfer 41.
   - **Shells:** high explosive, shrapnel, smoke and gas. Armour-piercing ones go through walls and what is behind them, canister is for what is right in front of you, star shells light the night, and leaflets only have something to say.
   - **The Flak 36's** high explosive shells burst beside what flies.
+  - **Three giants:** the Bofors fires clips of glowing shells at whatever flies, the Katyusha sends 16 rockets off in one salvo, and the Paris Gun reaches further than anything else.
   - **The Nebelwerfer** fires its six rockets one after another.
   - **The M2 mortar** can be carried on your back, in the backpack's place (H).
   - **Two at a gun:** when someone else holds the gun, use it to become the loader. A shell you load is ready sooner than one the gunner loads. When the gunner leaves, you take over.
@@ -152,6 +159,7 @@ Six settings are in `config/trenchline-server.toml`:
 - `powder_mills_explode`: whether a Powder Mill with powder in it can blow up. On by default.
 - `fire_spreads`: whether burning fuel sets buildings and woods on fire. If not, it goes out where it fell. On by default.
 - `mist`: whether there is mist on some mornings and nights. On by default.
+- `rats`: whether rats come out in dark trenches. On by default.
 
 | Control | Action |
 |---|---|
@@ -161,6 +169,8 @@ Six settings are in `config/trenchline-server.toml`:
 | V | Thrust with a fitted bayonet |
 | G | Fire a rifle grenade from a grenade cup |
 | N | Change to the next kind of round you carry |
+| X | Single shots or automatic, on guns with a lever for it |
+| Left Alt | Open or shut the door, gate or trapdoor you look at, also while you aim. It works buttons and levers too. |
 | I | Look the gun over |
 | Z | Lie down or get up. Jumping gets you up too. |
 | C | Stay crouched, or stand up again. |

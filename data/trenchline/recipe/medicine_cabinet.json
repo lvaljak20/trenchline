@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "eHe",
+    "PPP"
+  ],
+  "key": {
+    "H": "minecraft:chest",
+    "P": "#minecraft:planks",
+    "e": "minecraft:green_dye"
+  },
+  "result": {
+    "id": "trenchline:medicine_cabinet",
+    "count": 1
+  }
+}

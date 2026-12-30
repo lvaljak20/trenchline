@@ -48,7 +48,7 @@ pub const FITS: [(&str, &[&str]); 6] = [
             "m2_mortar",
         ],
     ),
-    ("pouch", &["ammo_pouch"]),
+    ("pouch", &["ammo_pouch", "medics_bag"]),
     ("optic", &["binoculars", "trench_periscope"]),
     ("chute", &["parachute"]),
     ("tag", &["dog_tag"]),
@@ -194,7 +194,7 @@ pub fn floats<S: AttachmentStore + ?Sized>(store: &mut S, who: Holder) -> bool {
 }
 
 pub fn has_pouch(worn: &[String]) -> bool {
-    worn.get(POUCH).is_some_and(|w| !w.is_empty())
+    worn.get(POUCH).is_some_and(|w| w == "ammo_pouch")
 }
 
 /// How many of the worn things are medals.

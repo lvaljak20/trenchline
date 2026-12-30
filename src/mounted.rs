@@ -312,7 +312,7 @@ mod tests {
         assert!(
             PIECES
                 .iter()
-                .all(|p| p.rapid.is_some() == matches!(p.class, Class::Belt | Class::Flak))
+                .all(|p| p.rapid.is_some() == (p.class == Class::Belt || p.class.is_flak()))
         );
     }
 

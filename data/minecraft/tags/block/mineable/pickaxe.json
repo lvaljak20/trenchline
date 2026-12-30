@@ -65,6 +65,14 @@
       "required": false
     },
     {
+      "id": "trenchline:operating_table",
+      "required": false
+    },
+    {
+      "id": "trenchline:trench_stove",
+      "required": false
+    },
+    {
       "id": "trenchline:french_75",
       "required": false
     },
@@ -146,6 +154,18 @@
     },
     {
       "id": "trenchline:flak_38",
+      "required": false
+    },
+    {
+      "id": "trenchline:bofors",
+      "required": false
+    },
+    {
+      "id": "trenchline:katyusha",
+      "required": false
+    },
+    {
+      "id": "trenchline:paris_gun",
       "required": false
     },
     {

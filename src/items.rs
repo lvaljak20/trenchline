@@ -193,12 +193,16 @@ pub fn fitted(stack: &ItemStack) -> Option<(&'static Gun, GunSpec)> {
     if gun.rounds_of(load).is_some() {
         load.change(&mut spec);
     }
+    if spec.selects && is_single(stack) {
+        spec.single();
+    }
     Some((gun, spec))
 }
 
 const ROUNDS: &str = "trenchline_rounds";
 const LOAD: &str = "trenchline_load";
 const PARTS: &str = "trenchline_attachments";
+const SINGLE: &str = "trenchline_single";
 
 /// `minecraft:custom_data`. The game keeps and syncs it with the item, wherever the item goes.
 struct CustomData;
@@ -239,6 +243,19 @@ fn load(stack: &ItemStack) -> Load {
         Some(Tag::Int(n)) => Load::from_number(*n),
         _ => Load::Ball,
     }
+}
+
+/// Whether the gun's lever stands at single shots.
+fn is_single(stack: &ItemStack) -> bool {
+    matches!(data(stack).get(&SINGLE.into()), Some(Tag::Byte(1)))
+}
+
+/// Turns the gun's lever.
+pub fn turn_lever(stack: &mut ItemStack) {
+    let single = !is_single(stack);
+    let mut data = data(stack);
+    data.insert(SINGLE.into(), Tag::Byte(i8::from(single)));
+    set_data(stack, data);
 }
 
 /// Empties the gun, to load it with these.

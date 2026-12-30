@@ -197,6 +197,13 @@
     "trenchline:iron_cross",
     "trenchline:bravery_medal",
     "trenchline:gold_star",
-    "trenchline:golden_kite"
+    "trenchline:golden_kite",
+    "trenchline:stretcher",
+    "trenchline:medics_bag",
+    "trenchline:cold_stew",
+    "trenchline:trench_stew",
+    "trenchline:hardtack",
+    "trenchline:mug_of_coffee",
+    "trenchline:harmonica"
   ]
 }

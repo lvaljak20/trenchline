@@ -2,9 +2,9 @@
 
 import json
 
-STACKS = {"flak": 64}  # how many shells of a class lie on each other, if not 16
+STACKS = {"flak": 64, "bofors": 64}  # how many shells of a class lie on each other, if not 16
 MOD = "trenchline"
-CLASSES = {"small": "37 mm shells", "field": "field shells", "mortar": "mortar bombs", "heavy": "heavy shells", "belt": "rifle rounds", "flak": "2 cm shells", "rocket": "15 cm rockets"}
+CLASSES = {"small": "37 mm shells", "field": "field shells", "mortar": "mortar bombs", "heavy": "heavy shells", "belt": "rifle rounds", "flak": "2 cm shells", "rocket": "artillery rockets", "bofors": "4 cm shells"}
 # Boxes, in blocks, that one walks into and points at. The model is larger.
 SHAPES = {
     "field": [[0.1, 0, 0.1, 0.9, 1.1, 0.9]],
@@ -13,6 +13,7 @@ SHAPES = {
     "heavy": [[0, 0, 0, 1, 1.5, 1]],
     "belt": [[0.2, 0, 0.2, 0.8, 0.8, 0.8]],
     "flak": [[0.1, 0, 0.1, 0.9, 1.3, 0.9]],
+    "bofors": [[0.1, 0, 0.1, 0.9, 1.4, 0.9]],
     "radar": [[0.1, 0, 0.1, 0.9, 1.5, 0.9]],
     "rocket": [[0.1, 0, 0.1, 0.9, 0.95, 0.9]],
 }
@@ -67,7 +68,7 @@ def gear(shells):
             "smoke": "Makes a wall of smoke where it lands.",
             "gas": "Lets out gas where it lands. Mind the wind.",
         }[s["fill"]].replace(" Mind the wind.", "")
-        out[name] = {"name": s["name"], "note": f"For {CLASSES[s['class']].split(' ')[0] if s['class'] == 'small' else s['class']} guns. {note}".replace("mortar guns", "mortars").replace("heavy guns", "siege howitzers").replace("rocket guns", "the Nebelwerfer"), "tab": "ammunition", "stack": STACKS.get(s["class"], 16), "count": s["count"], "recipe": s["recipe"]}
+        out[name] = {"name": s["name"], "note": f"For {CLASSES[s['class']].split(' ')[0] if s['class'] == 'small' else s['class']} guns. {note}".replace("mortar guns", "mortars").replace("heavy guns", "Big Bertha and the Paris Gun").replace("rocket guns", "the Nebelwerfer and the Katyusha").replace("bofors guns", "the Bofors gun"), "tab": "ammunition", "stack": STACKS.get(s["class"], 16), "count": s["count"], "recipe": s["recipe"]}
     return out
 
 

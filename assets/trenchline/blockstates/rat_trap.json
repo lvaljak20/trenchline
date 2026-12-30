@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/rat_trap"
+    },
+    "facing=east": {
+      "model": "trenchline:block/rat_trap",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/rat_trap",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/rat_trap",
+      "y": 270
+    }
+  }
+}

@@ -47,6 +47,10 @@
     "trenchline:wood_rubble",
     "trenchline:splintered_trunk",
     "trenchline:tunnel_prop",
-    "trenchline:bridge_deck"
+    "trenchline:bridge_deck",
+    "trenchline:medicine_cabinet",
+    "trenchline:field_post",
+    "trenchline:rat_trap",
+    "trenchline:rat_trap_shut"
   ]
 }

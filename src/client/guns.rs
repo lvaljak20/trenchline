@@ -24,6 +24,9 @@ const SCALE: f32 = 1.6;
 const UNITS: f64 = 10.0;
 /// Blocks the barrel goes back, for each block of its length.
 const RECOIL: f64 = 0.28;
+const MOST_RECOIL: f64 = 0.9;
+/// The parts of a rocket launcher that are its rockets begin with this, and then have a number.
+const ROCKET: &str = "load_";
 /// Where the Stokes mortar's bipod holds the barrel and how long it is, as in
 /// tools/models/artillery.py, in blocks.
 const COLLAR: f64 = 0.86;
@@ -773,7 +776,7 @@ pub fn draw(draw: &mut dyn BlockEntityDrawContext, piece: &Piece, pos: [i32; 3],
     let back = if saved.fired == 0 {
         0.0
     } else {
-        rules::recoil(age) * RECOIL * piece.muzzle
+        rules::recoil(age) * (RECOIL * piece.muzzle).min(MOST_RECOIL)
     };
     // A mortar without a cradle stands on its plate, which does not give.
     let back = if parts.parts.iter().any(|(n, _)| *n == "cradle") {
@@ -804,6 +807,12 @@ pub fn draw(draw: &mut dyn BlockEntityDrawContext, piece: &Piece, pos: [i32; 3],
         // Back is along the barrel.
         "barrel" | "flash" => Some(tilted(up, [0.0, -sin * back, cos * back])),
         "cradle" => Some(tilted(up, [0.0; 3])),
+        // A rocket is on its rail until it is fired.
+        name if name.starts_with(ROCKET) => {
+            let n: Option<u32> = name[ROCKET.len()..].parse().ok();
+            let left = n.is_some_and(|n| n < saved.rounds);
+            left.then(|| tilted(up, [0.0; 3]))
+        }
         "bipod" => {
             let (at, lean) = bipod(piece, up);
             Some(tilted(lean, at))

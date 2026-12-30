@@ -161,6 +161,9 @@ A gas grenade makes a cloud that spreads, sinks into trenches and fades. A gas m
 | Blocks | Sandbags, rubble of stone, brick and timber, barbed wire, duckboards, ammo crate, Weapon Station, **Attachment Bench** |
 | Gunpowder (built) | Nitre Bed, Powder Mill and Shell Press |
 | WW2 artillery (built) | 8.8 cm Flak 36, Pak 40, QF 25-pounder, M2A1 howitzer, ZiS-3, Type 92, Nebelwerfer 41 and M2 mortar; armour-piercing, canister, star and leaflet shells; Shell Crate |
+| Giants (built) | Bofors 40 mm, Katyusha and Paris Gun |
+| Field hospital (built) | Stretcher, Medic's Bag, Operating Table, Medicine Cabinet, Hospital Screen |
+| Trench life (built) | Trench Stove, stew, hardtack, coffee, Field Post, harmonica, rats and Rat Trap |
 | Heavy weapons (built) | Mounted Vickers, MG 08 and Maxim; Flak 38; Bazooka, PIAT and Panzerfaust; M2 flamethrower with a Fuel Tank; artillery and mortars; Field Radar |
 
 No Nazi symbols on anything.

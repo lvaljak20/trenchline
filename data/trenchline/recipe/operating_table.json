@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "www",
+    "III",
+    "N N"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "N": "minecraft:iron_nugget",
+    "w": "minecraft:white_wool"
+  },
+  "result": {
+    "id": "trenchline:operating_table",
+    "count": 1
+  }
+}

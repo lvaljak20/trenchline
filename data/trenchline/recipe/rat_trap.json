@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "NTN",
+    "YYY"
+  ],
+  "key": {
+    "N": "minecraft:iron_nugget",
+    "T": "minecraft:string",
+    "Y": "#minecraft:wooden_slabs"
+  },
+  "result": {
+    "id": "trenchline:rat_trap",
+    "count": 2
+  }
+}

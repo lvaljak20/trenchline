@@ -203,7 +203,117 @@ def type_92():
     return {"carriage": frame, "cradle": slide(p, 1.1, -4.6, 3.0), "barrel": barrel}
 
 
+def bofors():
+    """The Swedish 4 cm gun: a spring round the barrel, a clip from above, two seats and a cross of a
+    platform."""
+    p, g, long = "gun_khaki", -12.0, 27.0
+    gun = lathe("blued", [(-long, 1.25), (-long + 2.6, 0.62), (-long + 2.7, 0.55), (-13.0, 0.72)], cap=(False, True))
+    gun += lathe("blued", [(-long, 0.95), (-long + 1e-3, 1.25)], cap=(False, False)) + inside_out(lathe("bore", [(-long, 0.95), (-long + 2.4, 0.4)], cap=(False, True)))
+    coils = np.linspace(-13.0, -5.0, 17)
+    gun += lathe("steel", [q for i, (a, b) in enumerate(zip(coils, coils[1:])) for q in ((a, 1.15 if i % 2 else 0.85), (b - 1e-3, 1.15 if i % 2 else 0.85))]) + lathe(p, [(-13.5, 1.3), (-13.0, 1.3)])
+    gun += block(p, (-1.5, -1.6, -5.0), (1.5, 1.5, 6.0)) + block("steel", (-1.1, -1.1, 6.0), (1.1, 1.0, 7.0)) + block("blued", (1.5, -0.8, -1.0), (1.9, 0.6, 4.2))
+    # The rack over the breech, and a clip of four shells in it
+    gun += side("steel", 1.0, 1.5, 5.4, 0.4, 0.8, 0.14) + side("steel", 1.0, 1.5, 5.4, 4.4, 4.8, 0.14) + block("blued", (-1.3, 1.5, 0.2), (1.3, 2.1, 5.0))
+    for i in range(4):
+        y = 2.7 + 0.85 * i
+        gun += tube("brass", 0.4, 0.9, 4.6, y=y) + lathe("mustard", [(-1.4, 0.12), (-0.2, 0.32), (0.9, 0.36)], y=y)
+    cradle = across("steel", 1.0, -3.6, 3.6, 0, 0) + block(p, (-1.3, -2.6, -6.5), (1.3, -1.6, 4.5))
+    cradle += [f for s in (-1, 1) for f in plate(p, [(4.2 * np.cos(a), 4.2 * np.sin(a)) for a in np.linspace(np.pi, 2 * np.pi, 9)], 0.22, x=s * 2.2)]
+    # A ring sight on each side
+    for x in (-4.6, 4.6):
+        for q in (1.2, 0.6):
+            cradle += sweep("steel", [(x + q * np.cos(a), 2.6 + q * np.sin(a), -2.6) for a in np.linspace(0, 2 * np.pi, 13)], 0.08)
+        cradle += block("steel", (x - 0.1, 0.0, -2.7), (x + 0.1, 3.8, -2.5)) + block("steel", (x - 1.2, 2.5, -2.68), (x + 1.2, 2.7, -2.52)) + block("steel", (x - 0.12, 0.0, 1.6), (x + 0.12, 2.7, 1.8))
+    cradle += across("steel", 0.25, -4.6, 4.6, 0.1, -1.0)
+    spots = [(0, -14.0), (0, 14.0), (-10.0, 0), (10.0, 0)]
+    base = [f for x, z in spots for f in sweep(p, [(0, g + 1.7, 0), (x, g + 1.5, z)], 0.85)] + feet("steel", spots, g, 1.5)
+    base += [f for x, z in spots for f in upright("steel", 0.35, g + 0.3, g + 3.2, x, z)]
+    base += upright(p, 5.0, g + 1.0, g + 2.4, 0, 0) + upright("steel", 3.8, g + 2.4, g + 2.9, 0, 0) + block(p, (-6.4, g + 2.9, -2.6), (6.4, g + 3.5, 6.4))
+    base += [f for s in (-1, 1) for f in plate(p, [(-3.0, g + 3.5), (3.6, g + 3.5), (1.4, 1.4), (-1.4, 1.4)], 0.32, x=s * 3.2)]
+    for x in (-5.0, 5.0):
+        base += upright("steel", 0.35, g + 3.5, g + 5.6, x, 4.6) + block("wood_dark", (x - 1.3, g + 5.6, 3.4), (x + 1.3, g + 6.0, 5.8)) + block("wood_dark", (x - 1.2, g + 6.0, 5.5), (x + 1.2, g + 8.4, 5.8))
+        base += moved(handwheel("steel", 0.0, 0.0, 0.0, 1.1), (x, -3.4, 0.6)) + block(p, (x - 0.3, g + 3.5, 0.4), (x + 0.3, -3.4, 0.9))
+        base += block("steel", (x - 0.9, g + 3.5, -1.6), (x + 0.9, g + 3.8, -0.2))
+    # The board on which the loader stands, and clips that wait
+    base += block("wood_dark", (-3.6, g + 3.5, 6.0), (3.6, g + 3.9, 10.0)) + side(p, 3.0, g + 2.6, g + 3.5, 6.4, 9.6, 0.2)
+    base += [f for i in range(4) for f in upright("brass", 0.4, g + 3.9, g + 6.6, -2.4 + 0.9 * i, 9.0)]
+    base += plates(p, 6.6, -5.4, 3.6, -5.0, 2.0, notch=3.0)
+    return {"carriage": base, "cradle": cradle, "barrel": gun, "flash": flash(long, 3.4)}
+
+
+RAILS = 8
+
+
+def katyusha():
+    """The Soviet rails on a frame that stands on the ground: a rocket over and one under each of the
+    eight. What still lies on them is seen."""
+    p, g = "helmet_green", -10.0
+    xs = [(i - (RAILS - 1) / 2) * 1.75 for i in range(RAILS)]
+    rails, out = [], {}
+    for x in xs:
+        rails += block("steel", (x - 0.16, -0.7, -17.0), (x + 0.16, 0.7, 11.0))
+        rails += block("steel", (x - 0.4, 0.5, -17.0), (x + 0.4, 0.75, 11.0)) + block("steel", (x - 0.4, -0.75, -17.0), (x + 0.4, -0.5, 11.0))
+    wide = xs[-1] + 0.6
+    for z in (-13.0, -5.0, 3.0, 9.0):
+        rails += block(p, (-wide, -0.35, z), (wide, 0.35, z + 0.6))
+    # In turn from the left and from the right, so that the salvo empties it from the middle
+    for n in range(2 * RAILS):
+        k = n // 2
+        x, y = xs[RAILS - 1 - k // 2 if k % 2 else k // 2], 1.45 if n % 2 == 0 else -1.45
+        rocket = lathe("olive_steel", [(-6.4, 0.1), (-5.0, 0.5), (-3.6, 0.68), (0.4, 0.68), (0.6, 0.5), (7.6, 0.5)], x=x, y=y) + lathe("red", [(-3.5, 0.72), (-3.1, 0.72)], x=x, y=y)
+        rocket += block("steel", (x - 1.0, y - 0.06, 5.6), (x + 1.0, y + 0.06, 8.0)) + block("steel", (x - 0.06, y - 0.7, 5.6), (x + 0.06, y + 0.7, 8.0)) + tube("bore", 0.35, 7.6, 7.65, x=x, y=y)
+        out[f"load_{n}"] = rocket
+    cradle = across(p, 0.8, -wide, wide, -2.8, 0) + side(p, 4.0, -3.2, -0.3, -9.0, 8.0, 0.35) + block(p, (-4.0, -3.1, -6.0), (4.0, -2.6, -5.2)) + block(p, (-4.0, -3.1, 5.6), (4.0, -2.6, 6.4))
+    # A low frame of beams with feet, the turning ring and the screw that lifts the rails
+    frame = side(p, 4.8, g + 0.5, g + 1.7, -11.0, 13.0, 0.6) + [f for z in (-10.5, -0.6, 11.4) for f in block(p, (-4.8, g + 0.6, z), (4.8, g + 1.6, z + 1.2))]
+    frame += feet("steel", [(x, z) for x in (-7.2, 7.2) for z in (-9.9, 12.0)], g, 1.3) + [f for z in (-9.9, 12.0) for f in across(p, 0.45, -7.2, 7.2, g + 1.1, z)] + [f for x in (-7.2, 7.2) for z in (-9.9, 12.0) for f in upright("steel", 0.35, g + 0.3, g + 3.0, x, z)]
+    frame += upright(p, 3.6, g + 1.7, g + 2.7, 0, 0) + upright("steel", 2.8, g + 2.7, g + 3.2, 0, 0) + block(p, (-3.6, g + 3.2, -2.4), (3.6, g + 4.0, 3.0))
+    frame += [f for s in (-1, 1) for f in plate(p, [(-2.2, g + 4.0), (2.6, g + 4.0), (0.9, -2.0), (-0.9, -2.0)], 0.3, x=s * 3.2)]
+    frame += sweep("steel", [(0, g + 4.0, -1.6), (0, -3.0, -4.6)], 0.4) + handwheel("steel", -4.4, g + 5.0, 1.4, 1.1) + block("blued", (4.0, g + 4.0, 0.4), (5.4, g + 6.2, 2.2)) + sweep("black", [(4.7, g + 4.0, 1.2), (6.0, g + 0.6, 5.0), (8.4, g + 0.3, 9.0)], 0.18)
+    return {"carriage": frame, "cradle": cradle, "barrel": rails} | out
+
+
+def paris_gun():
+    """The gun that shelled Paris from 120 km away. Its barrel was so long that a truss held it
+    straight."""
+    p, g, long = "gun_grey", -17.0, 64.0
+    barrel = tube_of(p, [(-long, 0.85), (-long + 1.0, 0.85), (-long + 1.1, 0.68), (-38.0, 0.8), (-37.9, 1.25), (-18.0, 1.6), (-17.9, 2.3), (6.0, 2.7)], 0.45)
+    barrel += breech(p, 2.7, 6.0)
+    # The truss: masts on the barrel and stays from its breech over them to the muzzle
+    masts = [(-50.0, 2.6), (-38.5, 4.2), (-27.0, 4.6), (-16.0, 3.6)]
+    for x in (-0.5, 0.5):
+        barrel += sweep("steel", [(x, 0.8, -60.0)] + [(x, y, z) for z, y in masts] + [(x, 2.6, -6.0)], 0.2)
+    for z, y in masts:
+        barrel += block(p, (-0.75, 0.4, z - 0.3), (0.75, y + 0.3, z + 0.3)) + lathe("steel", [(z - 0.7, 1.75 if z > -30 else 1.35), (z + 0.7, 1.75 if z > -30 else 1.35)])
+    for (a, h), (b, _) in zip(masts, masts[1:]):
+        barrel += sweep("steel", [(0, h, a), (0, 0.8, b)], 0.13)
+    cradle = block(p, (-2.7, -4.6, -14.0), (2.7, -2.4, 7.0)) + across(p, 1.6, -5.6, 5.6, 0, 0) + side("steel", 3.1, -4.2, 2.4, -1.6, 1.6, 0.4)
+    cradle += [f for x in (-1.7, 1.7) for f in tube(p, 0.95, -15.0, 5.0, y=3.6, x=x)] + [f for x in (-1.7, 1.7) for f in tube("steel", 0.5, -16.4, -15.0, y=3.6, x=x)] + [f for z in (-12.0, 2.6) for f in side("steel", 2.9, -3.0, 4.2, z, z + 0.9, 0.3)]
+    # A railway mount on its turntable: two long girders on a ring of rollers
+    girder = [(-20.0, g + 4.4), (-17.0, g + 8.0), (-3.4, -1.0), (-2.2, 2.0), (2.2, 2.0), (3.4, -1.0), (22.0, g + 8.0), (26.0, g + 4.4), (26.0, g + 2.4), (-20.0, g + 2.4)]
+    frame = [f for s in (-1, 1) for f in plate(p, girder, 0.5, x=s * 5.0)]
+    frame += [f for z in (-18.0, -11.0, 9.0, 16.0, 23.0) for f in block(p, (-4.6, g + 2.6, z), (4.6, g + 4.2, z + 1.2))]
+    frame += upright("steel", 9.0, g, g + 0.9, 0, 0) + upright(p, 7.6, g + 0.9, g + 2.0, 0, 0)
+    frame += [f for a in range(0, 360, 30) for f in turned(tube("blued", 0.7, 7.4, 8.8, y=g + 1.6), "y", a)]
+    for z in (-16.0, 21.0):  # the bogies that it came on
+        for dz in (-3.0, 0.0, 3.0):
+            for s in (-1, 1):
+                frame += disc("blued", 1.6, s * 5.8 - 0.35, s * 5.8 + 0.35, g + 1.6, z + dz)
+            frame += across("steel", 0.3, -5.8, 5.8, g + 1.6, z + dz)
+        frame += block("steel", (-6.0, g, z - 6.0), (-5.6, g + 0.3, z + 6.0)) + block("steel", (5.6, g, z - 6.0), (6.0, g + 0.3, z + 6.0))
+    # The deck behind the breech with its rail, the crane and the ladder
+    frame += block("wood_dark", (-5.8, g + 8.0, 9.0), (5.8, g + 8.5, 22.0)) + [f for x in (-5.6, 5.6) for z in (9.4, 15.4, 21.4) for f in upright("steel", 0.18, g + 8.5, g + 12.0, x, z)]
+    frame += [f for x in (-5.6, 5.6) for f in block("steel", (x - 0.15, g + 11.8, 9.4), (x + 0.15, g + 12.1, 21.4))]
+    frame += upright("steel", 0.45, g + 8.5, 2.4, 4.6, 12.0) + sweep("steel", [(4.6, 2.4, 12.0), (3.4, 3.8, 11.4), (0.6, 4.0, 10.8)], 0.32) + upright("black", 0.12, 0.6, 3.9, 0.6, 10.8)
+    frame += side("steel", 1.0, g + 0.2, g + 8.4, 22.0, 22.3, 0.12) + [f for y in range(1, 9) for f in across("steel", 0.12, -1.0, 1.0, g + y, 22.15)]
+    frame += handwheel("steel", -6.6, -5.0, 3.0, 1.5) + handwheel("steel", 6.6, -5.0, 3.0, 1.5)
+    return {"carriage": frame, "cradle": cradle, "barrel": barrel}
+
+
 PIECES |= {
+    "bofors": (bofors, 12.0, 27.0),
+    "katyusha": (katyusha, 10.0, 17.0),
+    "paris_gun": (paris_gun, 17.0, 64.0),
     "flak_36": (flak_36, 14.0, 31.5),
     "pak_40": (pak_40, 8.6, 27.0),
     "qf_25_pounder": (twenty_five_pounder, 9.6, 18.0),

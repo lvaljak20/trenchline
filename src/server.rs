@@ -435,6 +435,23 @@ pub fn streaks(
     }
 }
 
+/// Turns the lever of the gun in hand: single shots or automatic.
+pub fn lever(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
+    let Some(Held {
+        slot: at,
+        mut stack,
+        spec,
+        ..
+    }) = held(host, player)
+    else {
+        return;
+    };
+    if at == u32::from(slot) && spec.selects {
+        items::turn_lever(&mut stack);
+        put(host, player, at, Some(stack));
+    }
+}
+
 /// Unloads the gun and begins to load the next kind of round that the player has.
 pub fn swap(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
     let Some(Held {

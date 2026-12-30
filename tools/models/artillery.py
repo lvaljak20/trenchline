@@ -385,6 +385,8 @@ def shell(kind, fill):
     # Along -z, the tip at the low end; `stand` puts the tip up.
     if kind == "small":
         return stand(lathe("brass", [(0.2, 0.85), (3.4, 0.85), (3.6, 1.0), (4.0, 1.0)]) + lathe(body, [(-3.0, 0.25), (-1.6, 0.65), (0.2, 0.78)]))
+    if kind == "bofors":
+        return stand(lathe("brass", [(-0.4, 0.95), (4.8, 1.05), (4.9, 1.22), (5.3, 1.22)]) + lathe("copper", [(-0.9, 0.92), (-0.4, 0.92)]) + lathe("red", [(-2.2, 0.88), (-1.7, 0.88)]) + lathe(body, [(-4.6, 0.4), (-3.2, 0.72), (-0.9, 0.86)]) + lathe("brass", [(-5.4, 0.15), (-4.6, 0.38)]))
     if kind == "flak":
         return stand(lathe("brass", [(-0.6, 0.75), (4.4, 0.85), (4.5, 0.98), (4.9, 0.98)]) + lathe("copper", [(-1.1, 0.72), (-0.6, 0.72)]) + lathe(band, [(-2.0, 0.7), (-1.6, 0.7)]) + lathe(body, [(-4.4, 0.2), (-2.8, 0.6), (-1.1, 0.68)]))
     if kind == "field":

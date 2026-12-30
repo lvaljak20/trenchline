@@ -10,7 +10,7 @@ use mod_api::{ClientHost, EquipmentSlot, HumanoidPart, LivingRef, PartPose, SetP
 use super::guns;
 use crate::engine::artillery::Piece;
 use crate::items;
-use crate::net::{self, Aim, Aims, Sits};
+use crate::net::{self, Aim, Aims, Borne, Sits};
 
 /// Model pixels to a block, as a player is drawn.
 const PIXELS: f64 = 16.0 / 0.9375;
@@ -27,17 +27,41 @@ struct State {
     ticks: u32,
     /// By the game's number for the player: the gun, and when it was last said.
     sits: HashMap<u32, ([i32; 3], u32)>,
+    /// Who lies on a stretcher.
+    borne: HashMap<u32, Lies>,
     /// Who holds a pistol: whether over its sights, and when it was last said.
     pistols: HashMap<u32, (bool, u32)>,
     /// What the server was told of this player, and when.
     told: (u8, u32),
 }
 
+/// How a stretcher is turned: where it was drawn last, where it is, and when that was said.
+struct Lies {
+    shown: f64,
+    yaw: f64,
+    said: u32,
+}
+
+/// The canvas is this high above the feet that the game gives one who rides a stretcher:
+/// `hospital::RAISED` above it, less the way down to a seat.
+const ON_CANVAS: f64 = 0.6 - crate::hospital::RAISED;
+
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
 
 /// Never held while the game is called, as the game may call the mod back.
 fn state() -> MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub fn on_borne(m: &Borne) {
+    let mut st = state();
+    let (yaw, said) = (f64::from(m.yaw), st.ticks);
+    let lies = st.borne.entry(m.who as u32).or_insert(Lies {
+        shown: yaw,
+        yaw,
+        said,
+    });
+    (lies.yaw, lies.said) = (yaw, said);
 }
 
 pub fn on_sits(m: &Sits) {
@@ -79,6 +103,11 @@ pub fn tick(host: &mut dyn ClientHost) {
         let now = st.ticks;
         st.sits
             .retain(|_, (_, said)| now.wrapping_sub(*said) < FORGET);
+        st.borne
+            .retain(|_, b| now.wrapping_sub(b.said) < crate::hospital::SAYS as u32 * 3);
+        for b in st.borne.values_mut() {
+            b.shown += crate::engine::artillery::wrap(b.yaw - b.shown) * 0.5;
+        }
         st.pistols
             .retain(|_, (_, said)| now.wrapping_sub(*said) < FORGET);
         if hold > 0 {
@@ -118,6 +147,7 @@ fn seat(piece: &Piece) -> Option<Seat> {
     piece.rapid?;
     let (back, high) = match piece.id {
         "flak_38" => (0.93, 0.54),
+        "bofors" => (0.46, 0.6),
         _ => (1.0, 0.0),
     };
     Some(Seat { back, high })
@@ -147,6 +177,9 @@ pub fn pose(host: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>) {
     if let Some(pos) = sits
         && sit(host, event, pos).is_some()
     {
+        return;
+    }
+    if carried(host, event).is_some() {
         return;
     }
     if let Some(aims) = pistol {
@@ -194,6 +227,29 @@ fn sit(host: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>, pos: [i32; 3])
         };
         set(event, part, [thigh, spread * side, 0.0]);
         let _ = event.pose.set_bend(part, 0.0, knee);
+    }
+    Some(())
+}
+
+/// One on a stretcher lies on their back, the head to the front. The game does not tell where a stretcher is,
+/// so the server says how it is turned.
+fn carried(host: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>) -> Option<()> {
+    let yaw = state().borne.get(&event.player.id).map(|b| b.shown)?;
+    event.player_ref.entity().vehicle(host)?;
+    let (sin, cos) = yaw.to_radians().sin_cos();
+    // It turns about the hips, which lie this much nearer to the feet than its middle.
+    let hips = 4.0 / PIXELS;
+    let to = [sin * hips, ON_CANVAS + 1.7 / PIXELS - HIPS, -cos * hips];
+    let mut whole = root(to, f64::from(event.player.body_yaw), yaw + 180.0);
+    whole.x_rot = -FRAC_PI_2;
+    let _ = event.pose.set_root(whole);
+    set(event, HumanoidPart::Body, [0.0; 3]);
+    set(event, HumanoidPart::Head, [0.12, 0.25, 0.0]);
+    // One hand on the wound.
+    set(event, HumanoidPart::RightArm, [-0.55, -0.6, 0.0]);
+    set(event, HumanoidPart::LeftArm, [0.0, 0.0, -0.12]);
+    for (part, side) in [(HumanoidPart::RightLeg, 1.0), (HumanoidPart::LeftLeg, -1.0)] {
+        set(event, part, [0.0, 0.12 * side, 0.03 * side]);
     }
     Some(())
 }
