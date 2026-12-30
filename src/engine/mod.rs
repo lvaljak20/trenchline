@@ -4,6 +4,7 @@
 
 pub mod action;
 pub mod anim;
+pub mod armour;
 pub mod artillery;
 pub mod ballistics;
 pub mod battery;

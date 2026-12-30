@@ -11,7 +11,7 @@ use mod_api::{
 
 use crate::engine::ballistics::V3;
 use crate::engine::cloud::Cell;
-use crate::{config, powder, thrown};
+use crate::{config, powder, thrown, vehicles};
 
 /// The most blocks that fuel burns on at once.
 const MOST: usize = 600;
@@ -298,6 +298,7 @@ fn hurt(host: &mut dyn ServerHost, lit: &[(LevelRef, Cell, u128)]) {
                 scorch(host, entity, 2.0, by);
             }
         }
+        vehicles::burn(host, level, &cells);
     }
 }
 

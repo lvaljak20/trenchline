@@ -38,6 +38,8 @@ pub struct Step {
     pub wide: f64,
     /// The living things close around the trap, this one too.
     pub crowd: usize,
+    /// What a vehicle weighs, or 0 for anything else.
+    pub tonnes: f64,
 }
 
 /// A horse is 1.4 blocks wide, a cart 0.98 and a player 0.6.
@@ -67,12 +69,29 @@ impl Kind {
 
     pub fn sets_off(self, by: Step) -> bool {
         match self {
-            Kind::Heavy => by.wide >= HEAVY || (by.living && by.crowd >= CROWD),
+            Kind::Heavy => by.tonnes >= 1.0 || by.wide >= HEAVY || (by.living && by.crowd >= CROWD),
             Kind::Dynamite | Kind::Satchel => false,
             // One who sneaks sees where the feet go.
-            _ => by.living && !by.sneaks,
+            _ => by.living && (!by.sneaks || by.tonnes > 0.0),
         }
     }
+}
+
+/// The places a car went through from one tick to the next, so close together that no mine lies
+/// between them. Farther than this it did not drive.
+pub fn way(from: V3, to: V3) -> Vec<V3> {
+    const JUMPED: f64 = 8.0;
+    let far = (0..3)
+        .map(|i| (to[i] - from[i]).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    if far > JUMPED {
+        return vec![to];
+    }
+    let steps = (far / 0.6).ceil().max(1.0) as u32;
+    let part = |n: u32| f64::from(n) / f64::from(steps);
+    let at = |n: u32| std::array::from_fn(|i| from[i] + (to[i] - from[i]) * part(n));
+    (1..=steps).map(at).collect()
 }
 
 /// How far the detector hears a mine, in blocks.
@@ -98,6 +117,7 @@ mod tests {
         sneaks: false,
         wide: 0.6,
         crowd: 1,
+        tonnes: 0.0,
     };
 
     #[test]
@@ -122,6 +142,32 @@ mod tests {
             ..WALKS
         };
         assert!(Kind::Heavy.sets_off(cart) && !Kind::Mine.sets_off(cart));
+    }
+
+    #[test]
+    fn whoever_drives_sets_off_every_mine() {
+        let car = Step {
+            sneaks: true,
+            tonnes: 4.0,
+            ..WALKS
+        };
+        assert!(Kind::Heavy.sets_off(car) && Kind::Mine.sets_off(car));
+        let light = Step {
+            tonnes: 0.6,
+            ..WALKS
+        };
+        assert!(!Kind::Heavy.sets_off(light));
+    }
+
+    #[test]
+    fn a_fast_car_misses_no_mine() {
+        let all = way([0.0; 3], [0.0, 0.0, 4.0]);
+        assert_eq!(all.last(), Some(&[0.0, 0.0, 4.0]));
+        for z in 0..4 {
+            assert!(all.iter().any(|p| p[2].floor() as i32 == z), "{z}");
+        }
+        assert_eq!(way([0.0; 3], [0.0; 3]).len(), 1);
+        assert_eq!(way([0.0; 3], [90.0, 0.0, 0.0]).len(), 1);
     }
 
     #[test]

@@ -19,7 +19,7 @@ use crate::engine::thrown::{self as rules, Effect, Grenade};
 use crate::items::{self, Flare};
 use crate::net::{Fire, GlowAt, Prime, Throw};
 use crate::server::{put, wound};
-use crate::{ID, craters, fire, night, powder, traps};
+use crate::{ID, craters, fire, night, powder, traps, vehicles};
 
 pub const BLAST_DAMAGE: &str = "trenchline:grenade";
 const GAS_DAMAGE: &str = "trenchline:gas";
@@ -420,9 +420,14 @@ fn tick_flying(host: &mut dyn ServerHost) {
                 .unwrap_or_default()
                 .into_iter()
                 .find(|h| h.entity != f.entity && LivingRef::new(h.entity).health(host).is_some());
-            let on = who.and_then(|h| {
-                let p = h.entity.position(host)?;
-                Some((h.entity, std::array::from_fn(|i| h.location[i] - p[i])))
+            let ours: Vec<EntityRef> = thrower.into_iter().collect();
+            let who = match who {
+                Some(h) => Some((h.entity, h.location)),
+                None => vehicles::met(host, level, f.at, at, &ours).map(|m| (m.who, m.at)),
+            };
+            let on = who.and_then(|(who, place)| {
+                let p = who.position(host)?;
+                Some((who, std::array::from_fn(|i| place[i] - p[i])))
             });
             if on.is_some() || bounced.is_some() || rests {
                 f.stuck = Some(on);
@@ -449,6 +454,8 @@ fn tick_flying(host: &mut dyn ServerHost) {
                 .unwrap_or_default()
                 .iter()
                 .any(|h| h.entity != f.entity && LivingRef::new(h.entity).health(host).is_some());
+            let ours: Vec<EntityRef> = thrower.into_iter().collect();
+            hit = hit || vehicles::met(host, level, f.at, at, &ours).is_some();
         }
         if hit || now >= f.due {
             f.entity.discard(host);
@@ -532,10 +539,12 @@ pub fn shatter(
             hurt.push((entity, amount));
         }
     }
+    let steel = vehicles::reached(host, level, at, radius);
     craters::blast(host, level, at, digs);
     for (entity, amount) in hurt {
         harm(host, entity, BLAST_DAMAGE, amount, thrower);
     }
+    vehicles::blast(host, level, at, [damage, radius], steel, thrower);
     traps::shaken(host, level, at, radius, thrower);
     powder::reached(level, at, radius);
 }

@@ -25,6 +25,7 @@ mod hospital;
 mod items;
 mod kit;
 mod life;
+mod link;
 mod manual;
 mod models;
 mod mounted;
@@ -51,6 +52,7 @@ mod thrown;
 mod traps;
 mod tunes;
 mod uniform;
+mod vehicles;
 mod weapons;
 mod weather;
 
@@ -116,10 +118,12 @@ impl Hooks for Mod {
         rats::register(r);
         stove::register(r);
         manual::register(r);
+        vehicles::register(r);
     }
 
     fn server_tick(&self, host: &mut dyn ServerHost, event: &mut ServerTickEvent<'_>) {
         if matches!(event.phase, ServerTickPhase::ServerTickStart { .. }) {
+            vehicles::tick(host);
             server::tick(host);
             thrown::tick(host);
             craters::tick(host);
@@ -182,6 +186,7 @@ impl Hooks for Mod {
     }
 
     fn server_stopping(&self, host: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
+        vehicles::stop();
         server::stop();
         thrown::stop();
         fire::stop(host);

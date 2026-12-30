@@ -8,11 +8,13 @@ use mod_api::{
     PlayerRef, Registrar, ServerHost,
 };
 
+use crate::engine::armour;
 use crate::engine::ballistics::{self, V3};
 use crate::engine::flame as stream;
 use crate::engine::rocket;
 use crate::engine::spec::{GunSpec, Rocket};
 use crate::net::{self, Jet};
+use crate::vehicles::{self, Blow};
 use crate::{artillery, fire, items, thrown};
 
 /// What a flamethrower needs on the back.
@@ -35,6 +37,8 @@ struct Flying {
     entity: Option<EntityRef>,
     level: LevelRef,
     rocket: Rocket,
+    /// The steel that its charge goes through.
+    pierce: f64,
     gunner: u128,
     born: i64,
     at: V3,
@@ -90,7 +94,7 @@ pub fn launch(
     host: &mut dyn ServerHost,
     level: LevelRef,
     player: PlayerRef,
-    rocket: &Rocket,
+    (rocket, launcher): (&Rocket, &str),
     eye: V3,
     dir: V3,
 ) {
@@ -118,6 +122,7 @@ pub fn launch(
         entity,
         level,
         rocket: *rocket,
+        pierce: armour::charge(launcher),
         gunner,
         born,
         at: start,
@@ -178,9 +183,21 @@ pub fn flame(
     let mut end = None;
     let mut met: Vec<EntityRef> = vec![player.entity()];
     met.extend(player.entity().vehicle(host));
+    let ours = met.clone();
     for [a, b] in stream::pieces(spec.range) {
         let (from, to) = (stream::at(eye, dir, a), stream::at(eye, dir, b));
-        let hit = wall(host, level, from, to);
+        let mut hit = wall(host, level, from, to);
+        let hull = vehicles::met(host, level, from, hit.unwrap_or(to), &ours);
+        if let Some(hull) = hull {
+            hit = Some(hull.at);
+            let blow = Blow {
+                kind: vehicles::FIRE,
+                harm: ballistics::damage(spec, thrown::apart(hull.at, eye), false),
+                pierce: 0.0,
+                by: player.uuid(),
+            };
+            vehicles::hit(host, level, &hull, dir, blow);
+        }
         let to = hit.unwrap_or(to);
         let wide = stream::wide(b);
         let near = level.ray_trace_entities(host, from, to, wide, Some(player.entity()));
@@ -275,9 +292,12 @@ pub fn tick(host: &mut dyn ServerHost) {
             }
             continue;
         }
-        let end = wall(host, f.level, f.at, to);
+        let mut end = wall(host, f.level, f.at, to);
         let gunner = host.player(f.gunner).map(|p| p.entity());
         let spare = gunner.filter(|_| now - f.born < 5);
+        let ours: Vec<EntityRef> = spare.into_iter().collect();
+        let hull = vehicles::met(host, f.level, f.at, end.unwrap_or(to), &ours);
+        end = hull.map(|h| h.at).or(end);
         let near = f
             .level
             .ray_trace_entities(host, f.at, end.unwrap_or(to), 0.25, spare);
@@ -293,6 +313,15 @@ pub fn tick(host: &mut dyn ServerHost) {
             let long = f.motion.iter().map(|v| v * v).sum::<f64>().sqrt();
             let at = std::array::from_fn(|i| at[i] - f.motion[i] / long.max(1e-9) * 0.3);
             let Rocket { damage, radius, .. } = f.rocket;
+            if let Some(met) = hull.filter(|_| body.is_none()) {
+                let blow = Blow {
+                    kind: vehicles::SHELL,
+                    harm: damage,
+                    pierce: f.pierce,
+                    by: f.gunner,
+                };
+                vehicles::hit(host, f.level, &met, f.motion, blow);
+            }
             thrown::blast(host, f.level, at, damage, radius, f.gunner);
             continue;
         }

@@ -18,11 +18,13 @@ use mod_api::{
     UseItemOnEvent, UseWithoutItemEvent,
 };
 
+use crate::engine::armour;
 use crate::engine::artillery::{self as rules, Class, Load, Piece, Shell};
 use crate::engine::ballistics::{self, V3};
 use crate::net::{self, Crew, Lay, WorkGun};
 use crate::pieces::{PIECES, SHELLS};
 use crate::server::put;
+use crate::vehicles::{self, Blow};
 use crate::{ID, battery, client, items, mounted, night, spotting, thrown};
 
 /// How far from its middle a gunner can stand, in blocks.
@@ -1340,6 +1342,9 @@ fn tick_shells(host: &mut dyn ServerHost, now: i64) {
         let mut end = clip(&*host, f.at, to);
         let gunner = host.player(f.gunner).map(|p| p.entity());
         let spare = gunner.filter(|_| now - f.born < CLEAR);
+        let ours: Vec<EntityRef> = spare.into_iter().collect();
+        let mut hull = vehicles::met(host, level, f.at, end.unwrap_or(to), &ours);
+        end = hull.map(|h| h.at).or(end);
         let near = f
             .level
             .ray_trace_entities(host, f.at, end.unwrap_or(to), 0.3, spare);
@@ -1357,7 +1362,7 @@ fn tick_shells(host: &mut dyn ServerHost, now: i64) {
                 let amount = damage * f.power;
                 thrown::harm(host, hit.entity, thrown::BLAST_DAMAGE, amount, f.gunner);
             }
-            if let Some(at) = end
+            if let (Some(at), None) = (end, hull)
                 && let Some(thick) = wall(host, f.level, at, dir, f.pierces)
             {
                 f.pierces -= thick;
@@ -1371,6 +1376,7 @@ fn tick_shells(host: &mut dyn ServerHost, now: i64) {
             }
         } else if let Some(hit) = bodies.first() {
             end = Some(hit.location);
+            hull = None;
         }
         // Beside what flies it bursts too.
         if let (true, Load::Blast { .. }) = (f.fuse, f.shell.load)
@@ -1389,6 +1395,7 @@ fn tick_shells(host: &mut dyn ServerHost, now: i64) {
             });
             if let Some(hit) = flyer {
                 end = Some(hit.location);
+                hull = None;
             }
         }
         // The fuse of some is cut to burst above what they were fired at.
@@ -1403,6 +1410,16 @@ fn tick_shells(host: &mut dyn ServerHost, now: i64) {
             }
         }
         if let Some(at) = end {
+            if let Some(met) = hull {
+                let (harm, pierce) = armour::shell(f.shell.load, f.power);
+                let blow = Blow {
+                    kind: vehicles::SHELL,
+                    harm,
+                    pierce,
+                    by: f.gunner,
+                };
+                vehicles::hit(host, level, &met, dir, blow);
+            }
             // A little back, or it would burst inside what it hit.
             burst(host, &f, ballistics::along(at, dir, -0.3), dir);
             gone(host, &f);
@@ -1478,6 +1495,15 @@ fn wall(host: &dyn ServerHost, level: LevelRef, at: V3, dir: V3, most: f64) -> O
     })
 }
 
+fn splinters(f: &Flying) -> Blow {
+    Blow {
+        kind: vehicles::BULLET,
+        harm: 0.0,
+        pierce: armour::SPLINTER,
+        by: f.gunner,
+    }
+}
+
 /// Canister: balls out of the muzzle, as from a giant shotgun.
 fn sweep(host: &mut dyn ServerHost, f: &Flying, damage: f64, reach: f64, dir: V3) {
     let (low, high) = (f.at.map(|v| v - reach), f.at.map(|v| v + reach));
@@ -1498,6 +1524,9 @@ fn sweep(host: &mut dyn ServerHost, f: &Flying, damage: f64, reach: f64, dir: V3
             thrown::harm(host, entity, thrown::BLAST_DAMAGE, amount, f.gunner);
         }
     }
+    vehicles::spray(host, f.level, f.at, reach, splinters(f), |to| {
+        rules::canister(damage, reach, f.at, dir, to)
+    });
     let Some(k) = KEYS.get() else { return };
     let ball = ParticleOptions::simple(k.smoke);
     for n in 1..=12 {
@@ -1595,6 +1624,9 @@ fn burst(host: &mut dyn ServerHost, f: &Flying, at: V3, dir: V3) {
                     thrown::harm(host, entity, thrown::BLAST_DAMAGE, amount, f.gunner);
                 }
             }
+            vehicles::spray(host, f.level, at, reach, splinters(f), |to| {
+                rules::shrapnel(damage, reach, at, dir, to)
+            });
         }
     }
 }

@@ -12,11 +12,13 @@ use mod_api::{
 };
 
 use crate::engine::action::{Hands, Phase, Shot, Step};
+use crate::engine::armour;
 use crate::engine::ballistics::{self, Rng, Stance, V3};
 use crate::engine::load::{Load, THROUGH, trace_of};
 use crate::engine::spec::{Fires, GunSpec};
 use crate::items::{self, Gun};
 use crate::net::{self, Hit, Reload, ReloadPhase, Shoot, Streak};
+use crate::vehicles::{self, Blow, Met};
 use crate::{base, bench, downed, fire, kit, night, pigeon, rockets, thrown, traps};
 
 const DAMAGE_TYPE: &str = "trenchline:bullet";
@@ -293,7 +295,7 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     }
     match &spec.fires {
         Fires::Bullets => bullets(host, level, player, spec, eye, dirs, true),
-        Fires::Rocket(r) => rockets::launch(host, level, player, r, eye, first),
+        Fires::Rocket(r) => rockets::launch(host, level, player, (r, spec.id), eye, first),
         Fires::Flame => rockets::flame(host, level, player, spec, eye, first),
     }
 }
@@ -312,6 +314,8 @@ pub fn bullets(
     let mut hurt: Vec<(EntityRef, f64, bool)> = Vec::new();
     let chips = if dirs.len() > 1 { 3 } else { 10 };
     let mut ends = Vec::new();
+    // What came of those that met a vehicle: the worst of it, and where.
+    let mut steel: Option<(V3, u8)> = None;
     for dir in dirs {
         let passed = match spec.load {
             _ if spec.heavy => 4,
@@ -362,6 +366,21 @@ pub fn bullets(
                     // On from the block's far side.
                     from = ballistics::along(at, dir, ballistics::leaves(at, dir, block));
                 }
+                End::Hull(met) => {
+                    last = met.at;
+                    let far = distance(eye, met.at);
+                    let blow = Blow {
+                        kind: vehicles::BULLET,
+                        harm: force * ballistics::damage(spec, far, false),
+                        pierce: force * armour::bullet(spec, far),
+                        by: player.uuid(),
+                    };
+                    let what = vehicles::strike(host, &met, dir, blow);
+                    if steel.is_none_or(|(_, worst)| what > worst) {
+                        steel = Some((met.at, what));
+                    }
+                    break;
+                }
                 End::Air => {
                     last = ballistics::along(from, dir, left);
                     break;
@@ -373,6 +392,9 @@ pub fn bullets(
         ends.push(last);
     }
     streaks(host, level, player, spec, eye, &ends, held);
+    if let Some((at, what)) = steel {
+        vehicles::answer(host, level, at, what, player.uuid());
+    }
     for end in ends {
         pigeon::shot(host, level, eye, end);
         traps::shot(host, level, end, player.uuid());
@@ -646,6 +668,11 @@ pub fn wound(
         return;
     }
     let kill = LivingRef::new(target).health(host).is_none_or(|h| h <= 0.0);
+    mark(host, player, head, kill);
+}
+
+/// The mark at the crosshair of one who hit something.
+pub fn mark(host: &mut dyn ServerHost, player: PlayerRef, head: bool, kill: bool) {
     if let Some(ch) = net::channels() {
         let _ = ch.hit.send(host, player, &Hit { head, kill });
     }
@@ -691,9 +718,18 @@ pub fn stab(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
             return;
         }
     }
-    if let End::Body { target, .. } = trace(host, level, player, eye, dir, STAB_REACH, None) {
-        let charge = entity.is_sprinting(host) == Some(true);
-        let amount = h.spec.stab * if charge { CHARGE } else { 1.0 };
+    let charge = entity.is_sprinting(host) == Some(true);
+    let amount = h.spec.stab * if charge { CHARGE } else { 1.0 };
+    let end = trace(host, level, player, eye, dir, STAB_REACH, None);
+    if let End::Hull(met) = end {
+        let blow = Blow {
+            kind: vehicles::BLOW,
+            harm: amount,
+            pierce: 0.0,
+            by: player.uuid(),
+        };
+        vehicles::hit(host, level, &met, dir, blow);
+    } else if let End::Body { target, .. } = end {
         wound(
             host,
             player,
@@ -727,11 +763,13 @@ enum End {
         at: V3,
         head: bool,
     },
+    /// A vehicle of another mod.
+    Hull(Met),
 }
 
 /// Follows the bullet to the first block or living thing.
 fn trace(
-    host: &dyn ServerHost,
+    host: &mut dyn ServerHost,
     level: LevelRef,
     shooter: PlayerRef,
     eye: V3,
@@ -740,6 +778,10 @@ fn trace(
     through: Option<EntityRef>,
 ) -> End {
     let mount = shooter.entity().vehicle(host);
+    let ours: Vec<EntityRef> = [Some(shooter.entity()), mount]
+        .into_iter()
+        .flatten()
+        .collect();
     let mut done = 0.0;
     while done < range {
         let from = ballistics::along(eye, dir, done);
@@ -749,6 +791,8 @@ fn trace(
             return End::Air; // unloaded land
         };
         let end = if clip.miss { to } else { clip.location };
+        let hull = vehicles::met(host, level, from, end, &ours);
+        let end = hull.map_or(end, |h| h.at);
         let hits = level
             .ray_trace_entities(host, from, end, MARGIN, Some(shooter.entity()))
             .unwrap_or_default();
@@ -769,6 +813,9 @@ fn trace(
                 at: hit.location,
                 head,
             };
+        }
+        if let Some(met) = hull {
+            return End::Hull(met);
         }
         if !clip.miss {
             return End::Block {

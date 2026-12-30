@@ -19,7 +19,7 @@ use mod_api::{
 use crate::engine::ballistics::V3;
 use crate::engine::cloud::Kind as Cloud;
 use crate::engine::trap::{self as rules, Kind, Step, TRAPS};
-use crate::{ID, field, items, thrown};
+use crate::{ID, field, items, thrown, vehicles};
 
 type Pos = [i32; 3];
 
@@ -30,6 +30,8 @@ const JUMPS: i64 = 10;
 const FUSE: i64 = 80;
 /// The most trip wires in one line, to each side.
 const LINE: i32 = 8;
+/// How far beside the middle of a car its wheels go, in blocks.
+const WHEEL: f64 = 0.8;
 /// The most charges on one Blasting Machine, and how far from it they may be.
 const LINKS: usize = 8;
 const FAR: f64 = 96.0;
@@ -90,6 +92,8 @@ struct State {
     /// When a trap laid in this session is armed, and by whom it was laid.
     laid: HashMap<(&'static str, Pos), (i64, u128)>,
     beeped: HashMap<u128, i64>,
+    /// Where each car was in the last tick, by its driver.
+    drove: HashMap<u128, V3>,
 }
 
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
@@ -891,11 +895,13 @@ fn step(host: &mut dyn ServerHost, s: &Stepped) {
     } else {
         1
     };
+    let tonnes = vehicles::weight(host, who);
     let by_whom = Step {
         living: s.living,
         sneaks: s.sneaks,
         wide,
         crowd,
+        tonnes,
     };
     if !armed || !kind.sets_off(by_whom) {
         return;
@@ -910,7 +916,51 @@ fn step(host: &mut dyn ServerHost, s: &Stepped) {
             1.2,
             0.6,
         );
-        thrown::harm(host, who, "minecraft:generic", 5.0, by);
+        // Its teeth do nothing to a wheel.
+        if tonnes == 0.0 {
+            thrown::harm(host, who, "minecraft:generic", 5.0, by);
+        }
+    }
+}
+
+/// The game knows a car only by its driver, who sits in the middle of it. Its wheels go beside.
+fn wheels(host: &mut dyn ServerHost) {
+    if !vehicles::there() {
+        return;
+    }
+    for player in host.players().server_players() {
+        let who = player.entity();
+        let (Some(level), Some([x, y, z])) = (player.level(host), who.position(host)) else {
+            continue;
+        };
+        if vehicles::weight(host, who) == 0.0 {
+            state().drove.remove(&player.uuid());
+            continue;
+        }
+        let now = [x, y, z];
+        let was = state().drove.insert(player.uuid(), now).unwrap_or(now);
+        let mut cells = Vec::new();
+        for [x, y, z] in rules::way(was, now) {
+            for [a, b] in [[-1.0, -1.0], [-1.0, 1.0], [1.0, -1.0], [1.0, 1.0]] {
+                let pos = [x + a * WHEEL, y + 0.1, z + b * WHEEL].map(|v| v.floor() as i32);
+                if !cells.contains(&pos) {
+                    cells.push(pos);
+                }
+            }
+        }
+        for pos in cells {
+            let kind = standing(host, level, pos).map(|n| TRAPS[n].1);
+            if kind.is_none_or(|k| k.is_charge()) {
+                continue;
+            }
+            stepped().push(Stepped {
+                dimension: level.dimension_id().to_string(),
+                pos,
+                entity: who.id() as i32,
+                living: true,
+                sneaks: false,
+            });
+        }
     }
 }
 
@@ -984,6 +1034,7 @@ pub fn tick(host: &mut dyn ServerHost) {
         }
         (now, due, st.lit.clone())
     };
+    wheels(host);
     let all = std::mem::take(&mut *stepped());
     for s in &all {
         step(host, s);

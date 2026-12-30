@@ -191,6 +191,8 @@ Vehicles, as a separate mod that works together with Trenchline. Enemy soldiers 
 
 ## Compatibility
 
+Vehicles from the Motorworks mod take damage from Trenchline's weapons. Rifle bullets bounce off an armoured car, while piercing rounds, anti-tank rifles, rockets, shells and heavy mines get through. Trenchline works the same without Motorworks.
+
 Trenchline runs only on Horizon. It does not work with Fabric, Forge, NeoForge or the vanilla Java client. In multiplayer, the server and every player need the mod.
 
 ## Building

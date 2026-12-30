@@ -6,12 +6,14 @@ use mod_api::{
 };
 
 use crate::artillery::{self, Saved};
+use crate::engine::armour;
 use crate::engine::artillery::{self as rules, Class, Load as Fill, Piece, Rapid};
 use crate::engine::ballistics::{self, V3};
 use crate::engine::heat;
 use crate::engine::load::Load;
 use crate::engine::spec::GunSpec;
 use crate::pieces::SHELLS;
+use crate::vehicles::{self, Blow, Met};
 use crate::{ID, bench, items, night, server, thrown, weapons};
 
 /// The rounds of a belt, in the order of `Load::ALL`.
@@ -215,8 +217,18 @@ pub fn shoot(
     let shell = SHELLS.iter().find(|s| s.id == saved.shell);
     if let Some(Fill::Blast { damage, radius }) = shell.map(|s| s.load) {
         let spec = bullets(piece, rapid, Load::Tracer);
-        let (end, hits) = flak(host, level, player, from, dir, rapid.range);
+        let (end, hits, met) = flak(host, level, player, from, dir, rapid.range);
         server::streaks(host, level, player, &spec, from, &[end], false);
+        if let Some(met) = met {
+            let (harm, pierce) = armour::shell(Fill::Blast { damage, radius }, 1.0);
+            let blow = Blow {
+                kind: vehicles::SHELL,
+                harm,
+                pierce,
+                by: player.uuid(),
+            };
+            vehicles::hit(host, level, &met, dir, blow);
+        }
         if hits {
             thrown::blast(host, level, end, damage, radius, player.uuid());
         } else {
@@ -234,25 +246,31 @@ pub fn shoot(
     true
 }
 
-/// Where a flak shell bursts, and whether that is at something or only at the end of its fuse.
+/// Where a flak shell bursts, whether that is at something or only at the end of its fuse, and the
+/// vehicle that it hit.
 fn flak(
-    host: &dyn ServerHost,
+    host: &mut dyn ServerHost,
     level: LevelRef,
     player: PlayerRef,
     from: V3,
     dir: V3,
     range: f64,
-) -> (V3, bool) {
+) -> (V3, bool, Option<Met>) {
     let mut done = 0.0;
     while done < range {
         let a = ballistics::along(from, dir, done);
         done = (done + PIECE).min(range);
         let b = ballistics::along(from, dir, done);
         let clip = level.clip(host, a, b, ClipBlock::Collider, ClipFluid::None);
-        let Some(clip) = clip else { return (a, false) };
+        let Some(clip) = clip else {
+            return (a, false, None);
+        };
         let end = if clip.miss { b } else { clip.location };
         let me = Some(player.entity());
         let mount = player.entity().vehicle(host);
+        let ours: Vec<_> = me.into_iter().chain(mount).collect();
+        let hull = vehicles::met(host, level, a, end, &ours);
+        let end = hull.map_or(end, |h| h.at);
         let first = |wide: f64, flies: bool| {
             let all = level.ray_trace_entities(host, a, end, wide, me);
             let hit = all.unwrap_or_default().into_iter().find(|h| {
@@ -272,14 +290,17 @@ fn flak(
         let hit = [first(0.1, false), first(NEAR, true)];
         if let Some(far) = hit.into_iter().flatten().reduce(f64::min) {
             let most = (0..3).map(|i| (end[i] - a[i]).powi(2)).sum::<f64>().sqrt();
-            return (ballistics::along(a, dir, far.min(most)), true);
+            return (ballistics::along(a, dir, far.min(most)), true, None);
+        }
+        if hull.is_some() {
+            return (ballistics::along(end, dir, -0.3), true, hull);
         }
         if !clip.miss {
             // A little back, or it would burst inside what it hit.
-            return (ballistics::along(end, dir, -0.3), true);
+            return (ballistics::along(end, dir, -0.3), true, None);
         }
     }
-    (ballistics::along(from, dir, range), false)
+    (ballistics::along(from, dir, range), false, None)
 }
 
 /// Smoke at the muzzle, or where a shell burst.
