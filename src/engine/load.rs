@@ -1,5 +1,7 @@
 //! The kinds of round a gun can be loaded with. A magazine holds one kind at a time.
 
+use super::ballistics::V3;
+
 use super::spec::GunSpec;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -56,9 +58,55 @@ impl Load {
     }
 }
 
+/// The colours of tracer rounds: orange, red, green and pale yellow.
+pub const TRACES: [[f64; 3]; 4] = [
+    [1.0, 0.45, 0.10],
+    [1.0, 0.20, 0.10],
+    [0.25, 1.0, 0.35],
+    [1.0, 0.84, 0.42],
+];
+
+/// The colour of a country's tracer rounds, by its place in `TRACES`.
+pub fn trace_of(country: &str) -> u8 {
+    match country {
+        "united_states" | "britain" => 1,
+        "russia" => 2,
+        "germany" | "austria_hungary" => 3,
+        _ => 0,
+    }
+}
+
+/// How a tracer goes on, in blocks a second, after it met something with this `normal`. Most that
+/// meet it steeply stay in it. `lots`: three numbers from 0 to 1.
+pub fn bounce(dir: V3, normal: V3, lots: [f64; 3]) -> Option<V3> {
+    let into: f64 = (0..3).map(|i| dir[i] * normal[i]).sum();
+    if into >= 0.0 || lots[0] > 1.15 + into {
+        return None;
+    }
+    let speed = 48.0 * (1.0 + 0.6 * into) * (0.7 + 0.5 * lots[1]);
+    let stray = |i: usize| (lots[(i + 1) % 3] - 0.5) * 0.45;
+    let out: V3 = std::array::from_fn(|i| {
+        // A little of the way in is lost.
+        dir[i] - 1.7 * into * normal[i] + stray(i) + normal[i] * 0.12
+    });
+    Some(out.map(|v| v * speed))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tracers_bounce_off_the_ground_and_mostly_stay_in_walls() {
+        let up = [0.0, 1.0, 0.0];
+        let low = [0.995, -0.1, 0.0];
+        for n in 0..20 {
+            let lots = [n as f64 / 20.0, 0.3, 0.8];
+            assert!(bounce(low, up, lots).unwrap()[1] > 0.0);
+        }
+        assert!(bounce([0.0, -1.0, 0.0], up, [0.5; 3]).is_none());
+        assert!(bounce([0.0, 1.0, 0.0], up, [0.0; 3]).is_none());
+    }
 
     #[test]
     fn it_goes_round_the_kinds_one_has() {

@@ -21,12 +21,19 @@ nitre_bed_per_day = 12
 # Whether a Powder Mill with powder in it explodes when fire, a bullet or a blast hits it.
 # true or false.
 powder_mills_explode = true
+# Whether burning fuel, from flamethrowers, Molotovs and incendiary shells, sets buildings and woods
+# on fire. If not, it only burns where it falls and then goes out. true or false.
+fire_spreads = true
+# Whether mist lies over the land on some mornings and nights. true or false.
+mist = true
 ";
 
 const NEVER: &str = "blocks_that_never_break";
 const SAVED: &str = "wounded_can_be_saved";
 const GROWS: &str = "nitre_bed_per_day";
 const EXPLODE: &str = "powder_mills_explode";
+const SPREADS: &str = "fire_spreads";
+const MIST: &str = "mist";
 /// What the bed grows if the file does not say.
 const USUAL: u32 = 12;
 
@@ -35,6 +42,8 @@ static SPARED: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(names(
 static SAVES: AtomicBool = AtomicBool::new(true);
 static PER_DAY: AtomicU32 = AtomicU32::new(USUAL);
 static MILLS: AtomicBool = AtomicBool::new(true);
+static FIRES: AtomicBool = AtomicBool::new(true);
+static MISTS: AtomicBool = AtomicBool::new(true);
 
 pub fn register(configs: &mut Vec<Config>) {
     configs.push(Config::new(crate::ID, ConfigKind::Server, DEFAULT).file(FILE));
@@ -50,6 +59,10 @@ pub fn read(config: &ConfigFile) {
         SAVES.store(saves, Ordering::Relaxed);
         let mills = value(&config.text, EXPLODE).is_none_or(|v| v == "true");
         MILLS.store(mills, Ordering::Relaxed);
+        for (key, to) in [(SPREADS, &FIRES), (MIST, &MISTS)] {
+            let on = value(&config.text, key).is_none_or(|v| v == "true");
+            to.store(on, Ordering::Relaxed);
+        }
         PER_DAY.store(per_day(&config.text), Ordering::Relaxed);
     }
 }
@@ -87,6 +100,14 @@ pub fn nitre_bed_per_day() -> u32 {
 
 pub fn powder_mills_explode() -> bool {
     MILLS.load(Ordering::Relaxed)
+}
+
+pub fn fire_spreads() -> bool {
+    FIRES.load(Ordering::Relaxed)
+}
+
+pub fn mist() -> bool {
+    MISTS.load(Ordering::Relaxed)
 }
 
 fn per_day(text: &str) -> u32 {

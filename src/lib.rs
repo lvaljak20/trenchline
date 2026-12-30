@@ -16,6 +16,7 @@ mod designs;
 mod downed;
 mod engine;
 mod field;
+mod fire;
 mod flags;
 mod grenades;
 mod items;
@@ -24,6 +25,7 @@ mod models;
 mod mounted;
 mod net;
 mod nets;
+mod night;
 mod pieces;
 mod pigeon;
 mod powder;
@@ -46,19 +48,20 @@ mod weather;
 
 use mod_api::{
     self, AttackEntityEvent, BakeModelLoaderEvent, BlockFormEvent, BlockPos,
-    CalculatePlayerTurnEvent, CameraPoseEvent, ClientHost, ClientTickPostEvent, ComputeFovEvent,
-    ConfigLoadingEvent, ConfigReloadingEvent, EntityInteractEvent, Flow, GuiLayerPreEvent,
-    GuiRenderPostEvent, Hand, Hooks, HostSide, InteractionAttempt, InteractionKey,
-    InteractionKeyMappingTriggeredEvent, InteractionResult, ItemTooltipEvent, LevelHost,
-    LevelTickPostEvent, LivingDeathEvent, LivingDropsEvent, LivingVisibilityEvent,
-    MovementInputEvent, NightVisionScaleEvent, PlayerDestroyedBlockEvent, PlayerLoggedOutEvent,
-    PlayerRespawnedEvent, PlayerTickPreEvent, RegisterConfigsEvent, RegisterEntityLayersEvent,
-    RegisterModelLoadersEvent, RegisterRenderPipelinesEvent, Registrar, RegistrationContext,
-    RenderFramePreEvent, RenderHandEvent, RenderLevelStage, RenderLevelStageEvent,
-    RenderWeatherEvent, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent,
-    ScreenMouseButtonReleasedPreEvent, ScreenMouseScrolledPreEvent, ScreenRenderPostEvent,
-    ScreenWidgetClickEvent, ScreenWidgetsEvent, ServerHost, ServerStoppingEvent, ServerTickEvent,
-    ServerTickPhase, SetPlayerPoseEvent, TickWeatherEffectsEvent,
+    CalculatePlayerTurnEvent, CameraPoseEvent, ClientHost, ClientTickPostEvent,
+    ComputeFogColorEvent, ComputeFovEvent, ConfigLoadingEvent, ConfigReloadingEvent,
+    EntityInteractEvent, Flow, GuiLayerPreEvent, GuiRenderPostEvent, Hand, Hooks, HostSide,
+    InteractionAttempt, InteractionKey, InteractionKeyMappingTriggeredEvent, InteractionResult,
+    ItemTooltipEvent, LevelHost, LevelTickPostEvent, LivingDeathEvent, LivingDropsEvent,
+    LivingVisibilityEvent, MovementInputEvent, NightVisionScaleEvent, PlayerDestroyedBlockEvent,
+    PlayerLoggedOutEvent, PlayerRespawnedEvent, PlayerTickPreEvent, RegisterConfigsEvent,
+    RegisterEntityLayersEvent, RegisterModelLoadersEvent, RegisterRenderPipelinesEvent, Registrar,
+    RegistrationContext, RenderFogEvent, RenderFramePreEvent, RenderHandEvent, RenderLevelStage,
+    RenderLevelStageEvent, RenderWeatherEvent, ScreenKeyPressedPreEvent,
+    ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
+    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, ScreenWidgetClickEvent, ScreenWidgetsEvent,
+    ServerHost, ServerStoppingEvent, ServerTickEvent, ServerTickPhase, SetPlayerPoseEvent,
+    TickWeatherEffectsEvent,
 };
 
 pub const ID: &str = "trenchline";
@@ -73,6 +76,7 @@ impl Hooks for Mod {
         items::register(r);
         server::register(r);
         thrown::register(r);
+        fire::register(r);
         craters::register(r);
         field::register(r);
         flags::register(r);
@@ -104,6 +108,8 @@ impl Hooks for Mod {
             server::tick(host);
             thrown::tick(host);
             craters::tick(host);
+            fire::tick(host);
+            night::tick(host);
             ruins::tick(host);
             repair::tick(host);
             sapper::tick(host);
@@ -130,6 +136,7 @@ impl Hooks for Mod {
     fn player_logged_out(&self, _: &mut dyn ServerHost, event: &mut PlayerLoggedOutEvent<'_>) {
         server::logged_out(event.player);
         thrown::logged_out(event.player);
+        night::logged_out(event.player);
         flags::logged_out(event.player);
         uniform::logged_out(event.player);
         spotting::logged_out(event.player);
@@ -155,6 +162,8 @@ impl Hooks for Mod {
     fn server_stopping(&self, host: &mut dyn ServerHost, _: &mut ServerStoppingEvent) {
         server::stop();
         thrown::stop();
+        fire::stop(host);
+        night::stop();
         craters::stop();
         ruins::stop(host);
         sapper::stop();
@@ -307,6 +316,7 @@ impl Hooks for Mod {
 
     fn living_visibility(&self, host: &dyn mod_api::Host, event: &mut LivingVisibilityEvent) {
         thrown::hide(host, event);
+        night::hide(host, event);
     }
 
     fn register_configs(&self, _: HostSide, event: &mut RegisterConfigsEvent<'_>) {
@@ -352,7 +362,7 @@ impl Hooks for Mod {
             client::rain::draw(host, event);
         }
         if event.stage == RenderLevelStage::AfterLevel {
-            client::shots::draw(host, event);
+            client::night::draw(host, event);
             client::guns::draw_path(host, event);
             client::launch::draw(host, event);
             client::plot::draw_marks(host, event);
@@ -368,6 +378,15 @@ impl Hooks for Mod {
         event: &mut RegisterRenderPipelinesEvent<'_>,
     ) {
         client::rain::pipelines(event.pipelines);
+        client::glow::pipelines(event.pipelines);
+    }
+
+    fn render_fog(&self, _: &dyn ClientHost, event: &mut RenderFogEvent<'_>) {
+        client::night::fog(event);
+    }
+
+    fn compute_fog_color(&self, _: &dyn ClientHost, event: &mut ComputeFogColorEvent<'_>) {
+        client::night::fog_colour(event);
     }
 
     fn tick_weather_effects(

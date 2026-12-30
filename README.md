@@ -64,18 +64,20 @@ Ninety-four guns of both world wars, all made from vanilla materials:
     - The Vampir scope sees in the dark while you wear its battery (H).
     - The Wire Cutter under the muzzle cuts barbed wire and cobwebs with the bayonet key.
     - There are also the Pritchard bayonet for the Webley, the Cutts Compensator for the Thompson and the Maxim Silencer.
-- **Special rounds** for rifle and pistol ammunition. Tracers show their path, piercing rounds go through a body or a thin wooden wall, and incendiary ones set the target on fire. Piercing and incendiary rounds do a little less damage than ordinary ones.
+- **Special rounds** for rifle and pistol ammunition. Tracers glow and bounce off hard ground, in the colours each country used: green for Russia, red for Britain and the United States, pale yellow for Germany. Piercing rounds go through a body or a thin wooden wall, and incendiary ones set the target on fire, and sometimes wood too. Piercing and incendiary rounds do a little less damage than ordinary ones.
 - **Lying down:** steadier and harder to hit, but you only crawl.
 - **Machine guns overheat** if you hold the trigger too long. Short bursts keep them cool.
 - **Near misses:** a bullet that passes close to you cracks. Under heavy fire your view shakes and darkens.
 - **Helmet on a stick:** set it on the edge of the trench. When someone shoots at it, those beside it learn from where and how far.
-- **Weather:** rain turns bare earth to mud that slows you, so lay duckboards. It also washes gas away sooner. The wind carries gas and smoke, and your binoculars show where it blows.
+- **Weather:** rain turns bare earth to mud that slows you, so lay duckboards. It also washes gas away and puts burning fuel out sooner. Mist lies over the land on some mornings and nights, and monsters see less far in it too. The wind carries gas and smoke, and your binoculars show where it blows.
 - **Wounded friends:** in multiplayer, a player who would die lies wounded for 30 seconds while another player is within 64 blocks. Use morphine or a medkit on them to get them up again.
 
 ![Guns with attachments and finishes](docs/attachments.png)
 
 - **Grenades:** explosive ones, a sticky bomb, a rifle grenade, a Molotov cocktail, smoke and fire, and tear gas, chlorine, phosgene and mustard gas. Gas sinks into trenches. A gas mask stops it while its filter lasts.
-- **Flares:** a white flare lights the ground, and red and green ones are signals.
+- **Fire:** Molotovs, incendiary shells and flamethrowers set the world alight with real fire. The fuel burns on any ground for a while. Houses, trees and grass go on burning after it, so think before you throw.
+- **Flares:** a white flare hangs under its parachute and lights the ground, and red and green ones are signals.
+- **Night fighting:** muzzle flashes are seen from far away, and monsters come for whoever fired in the dark. A Flash Hider or a silenced gun gives you away less. Searchlights throw a long beam and blind whoever looks into it.
 - **Mines and traps:** four kinds of mine, trip wires that set off a grenade, flare or bell, bear traps, spikes, dynamite and satchel charges with a blasting machine, a mine detector and wire cutters.
 - **Your own uniform:** there is one uniform, and you decide what it looks like. The Uniforms tab of the Weapon Station has 24 hats, 12 jackets, three kinds of trousers, four kinds of boots and a horse armor.
   - **Colours:** each piece can have any of the 16 dyes, or one of eight cloths such as khaki, field grey or horizon blue, which take no dye. At a crafting table dyes can be mixed, as for leather armor, and a cauldron washes them out.
@@ -120,7 +122,7 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 - **Mounted machine guns:** the Vickers, MG 08 and Maxim stand on the ground and fire rifle rounds. They get hot, so let them cool.
 - **Flak 38:** an anti-aircraft gun with shells that burst beside what flies.
 - **Rocket launchers:** the Bazooka, the PIAT and the Panzerfaust, which is thrown away after its one shot. Raise one to your eye to see where the rocket will burst. Keep clear of the back of a Bazooka or Panzerfaust, because fire comes out there too.
-- **Flamethrower:** needs a Fuel Tank on your back, in the backpack's place (H). It sets enemies on fire but not the blocks.
+- **Flamethrower:** needs a Fuel Tank on your back, in the backpack's place (H). It throws a stream of burning fuel up to 20 blocks, which sets fire to whatever it lands on.
 - **Ghillie suits:** woodland, desert, snow, autumn and jungle. Mobs notice the wearer from less far away.
 
 ![Grenades, flares and headgear](docs/gear.png)
@@ -141,13 +143,15 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 
 ![A skier with two poles going downhill](docs/skis.png)
 
-Four settings are in `config/trenchline-server.toml`:
+Six settings are in `config/trenchline-server.toml`:
 
 - `explosions_break_blocks`: whether grenades and shells break blocks. On by default.
 - `blocks_that_never_break`: blocks that no explosion of this mod breaks, with commas between them. Chests, barrels, shulker boxes and crates by default.
 - `wounded_can_be_saved`: whether players fall wounded before they die. On by default.
 - `nitre_bed_per_day`: how much saltpetre a Nitre Bed grows in a Minecraft day. 12 by default.
 - `powder_mills_explode`: whether a Powder Mill with powder in it can blow up. On by default.
+- `fire_spreads`: whether burning fuel sets buildings and woods on fire. If not, it goes out where it fell. On by default.
+- `mist`: whether there is mist on some mornings and nights. On by default.
 
 | Control | Action |
 |---|---|

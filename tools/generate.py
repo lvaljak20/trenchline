@@ -604,6 +604,7 @@ def rust_weapons(guns, geometry):
         out.append(f"""pub static {g['id'].upper()}: GunSpec = GunSpec {{
     id: "{g['id']}",
     category: "{g['category']}",
+    country: "{g['country']}",
     ammo: "{g['ammo']}",
     fires: {fires(g)},
     action: Action::{rust_name(g['action'])},

@@ -23,7 +23,7 @@ use crate::engine::ballistics::{self, V3};
 use crate::net::{self, Crew, Lay, WorkGun};
 use crate::pieces::{PIECES, SHELLS};
 use crate::server::put;
-use crate::{ID, battery, client, items, mounted, spotting, thrown};
+use crate::{ID, battery, client, items, mounted, night, spotting, thrown};
 
 /// How far from its middle a gunner can stand, in blocks.
 const REACH: f64 = 4.0;
@@ -1251,6 +1251,8 @@ fn blaze(host: &mut dyn ServerHost, level: LevelRef, piece: &Piece, muzzle: V3, 
         sound(host, level, &name, muzzle, volume, 1.0);
     }
     let Some(k) = KEYS.get() else { return };
+    night::light_up(host, level, muzzle, 3);
+    night::flash(host, level, muzzle, 2.0 + f64::from(much), None);
     let wide = 0.08 + 0.05 * f64::from(much);
     for i in 0..4 {
         let at = ballistics::along(muzzle, dir, 0.35 * f64::from(i));

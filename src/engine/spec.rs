@@ -9,6 +9,8 @@ pub struct GunSpec {
     pub id: &'static str,
     /// Its key in `weapons/categories.json`, which its name in the tooltip goes by.
     pub category: &'static str,
+    /// Where it comes from, by its key in tools/generate.py.
+    pub country: &'static str,
     /// The path of the item it fires.
     pub ammo: &'static str,
     pub fires: Fires,

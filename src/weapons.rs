@@ -9,6 +9,7 @@ use crate::engine::spec::{
 pub static HI_POWER: GunSpec = GunSpec {
     id: "hi_power",
     category: "pistol",
+    country: "britain",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -97,6 +98,7 @@ pub static HI_POWER: GunSpec = GunSpec {
 pub static ENFIELD_NO2: GunSpec = GunSpec {
     id: "enfield_no2",
     category: "pistol",
+    country: "britain",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::Revolver,
@@ -185,6 +187,7 @@ pub static ENFIELD_NO2: GunSpec = GunSpec {
 pub static WEBLEY_MK6: GunSpec = GunSpec {
     id: "webley_mk6",
     category: "pistol",
+    country: "britain",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::Revolver,
@@ -273,6 +276,7 @@ pub static WEBLEY_MK6: GunSpec = GunSpec {
 pub static WELROD: GunSpec = GunSpec {
     id: "welrod",
     category: "pistol",
+    country: "britain",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -361,6 +365,7 @@ pub static WELROD: GunSpec = GunSpec {
 pub static MODELE_1892: GunSpec = GunSpec {
     id: "modele_1892",
     category: "pistol",
+    country: "france",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::Revolver,
@@ -449,6 +454,7 @@ pub static MODELE_1892: GunSpec = GunSpec {
 pub static NAGANT_M1895: GunSpec = GunSpec {
     id: "nagant_m1895",
     category: "pistol",
+    country: "russia",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::Revolver,
@@ -537,6 +543,7 @@ pub static NAGANT_M1895: GunSpec = GunSpec {
 pub static TOKAREV_TT33: GunSpec = GunSpec {
     id: "tokarev_tt33",
     category: "pistol",
+    country: "russia",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -625,6 +632,7 @@ pub static TOKAREV_TT33: GunSpec = GunSpec {
 pub static M1911: GunSpec = GunSpec {
     id: "m1911",
     category: "pistol",
+    country: "united_states",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -713,6 +721,7 @@ pub static M1911: GunSpec = GunSpec {
 pub static BERETTA_M1915: GunSpec = GunSpec {
     id: "beretta_m1915",
     category: "pistol",
+    country: "italy",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -801,6 +810,7 @@ pub static BERETTA_M1915: GunSpec = GunSpec {
 pub static BERETTA_M1934: GunSpec = GunSpec {
     id: "beretta_m1934",
     category: "pistol",
+    country: "italy",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -889,6 +899,7 @@ pub static BERETTA_M1934: GunSpec = GunSpec {
 pub static ARTILLERY_LUGER: GunSpec = GunSpec {
     id: "artillery_luger",
     category: "pistol",
+    country: "germany",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -977,6 +988,7 @@ pub static ARTILLERY_LUGER: GunSpec = GunSpec {
 pub static LUGER_P08: GunSpec = GunSpec {
     id: "luger_p08",
     category: "pistol",
+    country: "germany",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -1065,6 +1077,7 @@ pub static LUGER_P08: GunSpec = GunSpec {
 pub static C96: GunSpec = GunSpec {
     id: "c96",
     category: "pistol",
+    country: "germany",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -1153,6 +1166,7 @@ pub static C96: GunSpec = GunSpec {
 pub static WALTHER_P38: GunSpec = GunSpec {
     id: "walther_p38",
     category: "pistol",
+    country: "germany",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -1241,6 +1255,7 @@ pub static WALTHER_P38: GunSpec = GunSpec {
 pub static STEYR_M1912: GunSpec = GunSpec {
     id: "steyr_m1912",
     category: "pistol",
+    country: "austria_hungary",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -1329,6 +1344,7 @@ pub static STEYR_M1912: GunSpec = GunSpec {
 pub static NAMBU_14: GunSpec = GunSpec {
     id: "nambu_14",
     category: "pistol",
+    country: "japan",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -1417,6 +1433,7 @@ pub static NAMBU_14: GunSpec = GunSpec {
 pub static SHANXI_17: GunSpec = GunSpec {
     id: "shanxi_17",
     category: "pistol",
+    country: "exotic",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -1505,6 +1522,7 @@ pub static SHANXI_17: GunSpec = GunSpec {
 pub static VIS_35: GunSpec = GunSpec {
     id: "vis_35",
     category: "pistol",
+    country: "exotic",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -1593,6 +1611,7 @@ pub static VIS_35: GunSpec = GunSpec {
 pub static STEN: GunSpec = GunSpec {
     id: "sten",
     category: "submachine_gun",
+    country: "britain",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -1681,6 +1700,7 @@ pub static STEN: GunSpec = GunSpec {
 pub static MAS_38: GunSpec = GunSpec {
     id: "mas_38",
     category: "submachine_gun",
+    country: "france",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -1769,6 +1789,7 @@ pub static MAS_38: GunSpec = GunSpec {
 pub static PPS_43: GunSpec = GunSpec {
     id: "pps_43",
     category: "submachine_gun",
+    country: "russia",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -1857,6 +1878,7 @@ pub static PPS_43: GunSpec = GunSpec {
 pub static PPSH_41: GunSpec = GunSpec {
     id: "ppsh_41",
     category: "submachine_gun",
+    country: "russia",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -1945,6 +1967,7 @@ pub static PPSH_41: GunSpec = GunSpec {
 pub static THOMPSON: GunSpec = GunSpec {
     id: "thompson",
     category: "submachine_gun",
+    country: "united_states",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -2033,6 +2056,7 @@ pub static THOMPSON: GunSpec = GunSpec {
 pub static M3_GREASE_GUN: GunSpec = GunSpec {
     id: "m3_grease_gun",
     category: "submachine_gun",
+    country: "united_states",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -2121,6 +2145,7 @@ pub static M3_GREASE_GUN: GunSpec = GunSpec {
 pub static BERETTA_M1918: GunSpec = GunSpec {
     id: "beretta_m1918",
     category: "submachine_gun",
+    country: "italy",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -2209,6 +2234,7 @@ pub static BERETTA_M1918: GunSpec = GunSpec {
 pub static BERETTA_M38: GunSpec = GunSpec {
     id: "beretta_m38",
     category: "submachine_gun",
+    country: "italy",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -2297,6 +2323,7 @@ pub static BERETTA_M38: GunSpec = GunSpec {
 pub static MP18: GunSpec = GunSpec {
     id: "mp18",
     category: "submachine_gun",
+    country: "germany",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -2385,6 +2412,7 @@ pub static MP18: GunSpec = GunSpec {
 pub static MP40: GunSpec = GunSpec {
     id: "mp40",
     category: "submachine_gun",
+    country: "germany",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -2473,6 +2501,7 @@ pub static MP40: GunSpec = GunSpec {
 pub static TYPE_100: GunSpec = GunSpec {
     id: "type_100",
     category: "submachine_gun",
+    country: "japan",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -2561,6 +2590,7 @@ pub static TYPE_100: GunSpec = GunSpec {
 pub static BLYSKAWICA: GunSpec = GunSpec {
     id: "blyskawica",
     category: "submachine_gun",
+    country: "exotic",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -2649,6 +2679,7 @@ pub static BLYSKAWICA: GunSpec = GunSpec {
 pub static DANUVIA_43M: GunSpec = GunSpec {
     id: "danuvia_43m",
     category: "submachine_gun",
+    country: "exotic",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -2737,6 +2768,7 @@ pub static DANUVIA_43M: GunSpec = GunSpec {
 pub static ORITA: GunSpec = GunSpec {
     id: "orita",
     category: "submachine_gun",
+    country: "exotic",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -2825,6 +2857,7 @@ pub static ORITA: GunSpec = GunSpec {
 pub static OWEN: GunSpec = GunSpec {
     id: "owen",
     category: "submachine_gun",
+    country: "exotic",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -2913,6 +2946,7 @@ pub static OWEN: GunSpec = GunSpec {
 pub static HELLRIEGEL: GunSpec = GunSpec {
     id: "hellriegel",
     category: "submachine_gun",
+    country: "exotic",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3001,6 +3035,7 @@ pub static HELLRIEGEL: GunSpec = GunSpec {
 pub static SUOMI: GunSpec = GunSpec {
     id: "suomi",
     category: "submachine_gun",
+    country: "exotic",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3089,6 +3124,7 @@ pub static SUOMI: GunSpec = GunSpec {
 pub static VILLAR_PEROSA: GunSpec = GunSpec {
     id: "villar_perosa",
     category: "submachine_gun",
+    country: "exotic",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3177,6 +3213,7 @@ pub static VILLAR_PEROSA: GunSpec = GunSpec {
 pub static ZK_383: GunSpec = GunSpec {
     id: "zk_383",
     category: "submachine_gun",
+    country: "exotic",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3265,6 +3302,7 @@ pub static ZK_383: GunSpec = GunSpec {
 pub static FEDOROV: GunSpec = GunSpec {
     id: "fedorov",
     category: "assault_rifle",
+    country: "russia",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3353,6 +3391,7 @@ pub static FEDOROV: GunSpec = GunSpec {
 pub static FG_42: GunSpec = GunSpec {
     id: "fg_42",
     category: "assault_rifle",
+    country: "germany",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3441,6 +3480,7 @@ pub static FG_42: GunSpec = GunSpec {
 pub static STG_44: GunSpec = GunSpec {
     id: "stg_44",
     category: "assault_rifle",
+    country: "germany",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3529,6 +3569,7 @@ pub static STG_44: GunSpec = GunSpec {
 pub static CEI_RIGOTTI: GunSpec = GunSpec {
     id: "cei_rigotti",
     category: "assault_rifle",
+    country: "exotic",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3617,6 +3658,7 @@ pub static CEI_RIGOTTI: GunSpec = GunSpec {
 pub static RSC_1917: GunSpec = GunSpec {
     id: "rsc_1917",
     category: "semi_auto_rifle",
+    country: "france",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3705,6 +3747,7 @@ pub static RSC_1917: GunSpec = GunSpec {
 pub static SVT_40: GunSpec = GunSpec {
     id: "svt_40",
     category: "semi_auto_rifle",
+    country: "russia",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3793,6 +3836,7 @@ pub static SVT_40: GunSpec = GunSpec {
 pub static M1_CARBINE: GunSpec = GunSpec {
     id: "m1_carbine",
     category: "semi_auto_rifle",
+    country: "united_states",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3881,6 +3925,7 @@ pub static M1_CARBINE: GunSpec = GunSpec {
 pub static M1_GARAND: GunSpec = GunSpec {
     id: "m1_garand",
     category: "semi_auto_rifle",
+    country: "united_states",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -3969,6 +4014,7 @@ pub static M1_GARAND: GunSpec = GunSpec {
 pub static GEWEHR_43: GunSpec = GunSpec {
     id: "gewehr_43",
     category: "semi_auto_rifle",
+    country: "germany",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -4057,6 +4103,7 @@ pub static GEWEHR_43: GunSpec = GunSpec {
 pub static LJUNGMAN: GunSpec = GunSpec {
     id: "ljungman",
     category: "semi_auto_rifle",
+    country: "exotic",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -4145,6 +4192,7 @@ pub static LJUNGMAN: GunSpec = GunSpec {
 pub static MONDRAGON: GunSpec = GunSpec {
     id: "mondragon",
     category: "semi_auto_rifle",
+    country: "exotic",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -4233,6 +4281,7 @@ pub static MONDRAGON: GunSpec = GunSpec {
 pub static DE_LISLE: GunSpec = GunSpec {
     id: "de_lisle",
     category: "bolt_action_rifle",
+    country: "britain",
     ammo: "pistol_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -4321,6 +4370,7 @@ pub static DE_LISLE: GunSpec = GunSpec {
 pub static LEE_ENFIELD_NO4: GunSpec = GunSpec {
     id: "lee_enfield_no4",
     category: "bolt_action_rifle",
+    country: "britain",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -4409,6 +4459,7 @@ pub static LEE_ENFIELD_NO4: GunSpec = GunSpec {
 pub static LEE_ENFIELD: GunSpec = GunSpec {
     id: "lee_enfield",
     category: "bolt_action_rifle",
+    country: "britain",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -4497,6 +4548,7 @@ pub static LEE_ENFIELD: GunSpec = GunSpec {
 pub static P14_ENFIELD: GunSpec = GunSpec {
     id: "p14_enfield",
     category: "bolt_action_rifle",
+    country: "britain",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -4585,6 +4637,7 @@ pub static P14_ENFIELD: GunSpec = GunSpec {
 pub static BERTHIER: GunSpec = GunSpec {
     id: "berthier",
     category: "bolt_action_rifle",
+    country: "france",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -4673,6 +4726,7 @@ pub static BERTHIER: GunSpec = GunSpec {
 pub static LEBEL: GunSpec = GunSpec {
     id: "lebel",
     category: "bolt_action_rifle",
+    country: "france",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -4761,6 +4815,7 @@ pub static LEBEL: GunSpec = GunSpec {
 pub static MAS_36: GunSpec = GunSpec {
     id: "mas_36",
     category: "bolt_action_rifle",
+    country: "france",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -4849,6 +4904,7 @@ pub static MAS_36: GunSpec = GunSpec {
 pub static MOSIN_NAGANT: GunSpec = GunSpec {
     id: "mosin_nagant",
     category: "bolt_action_rifle",
+    country: "russia",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -4937,6 +4993,7 @@ pub static MOSIN_NAGANT: GunSpec = GunSpec {
 pub static MOSIN_NAGANT_M91_30: GunSpec = GunSpec {
     id: "mosin_nagant_m91_30",
     category: "bolt_action_rifle",
+    country: "russia",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -5025,6 +5082,7 @@ pub static MOSIN_NAGANT_M91_30: GunSpec = GunSpec {
 pub static SPRINGFIELD_1903: GunSpec = GunSpec {
     id: "springfield_1903",
     category: "bolt_action_rifle",
+    country: "united_states",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -5113,6 +5171,7 @@ pub static SPRINGFIELD_1903: GunSpec = GunSpec {
 pub static M1917_ENFIELD: GunSpec = GunSpec {
     id: "m1917_enfield",
     category: "bolt_action_rifle",
+    country: "united_states",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -5201,6 +5260,7 @@ pub static M1917_ENFIELD: GunSpec = GunSpec {
 pub static CARCANO: GunSpec = GunSpec {
     id: "carcano",
     category: "bolt_action_rifle",
+    country: "italy",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -5289,6 +5349,7 @@ pub static CARCANO: GunSpec = GunSpec {
 pub static CARCANO_M91_38: GunSpec = GunSpec {
     id: "carcano_m91_38",
     category: "bolt_action_rifle",
+    country: "italy",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -5377,6 +5438,7 @@ pub static CARCANO_M91_38: GunSpec = GunSpec {
 pub static GEWEHR_98: GunSpec = GunSpec {
     id: "gewehr_98",
     category: "bolt_action_rifle",
+    country: "germany",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -5465,6 +5527,7 @@ pub static GEWEHR_98: GunSpec = GunSpec {
 pub static KAR_98A: GunSpec = GunSpec {
     id: "kar_98a",
     category: "bolt_action_rifle",
+    country: "germany",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -5553,6 +5616,7 @@ pub static KAR_98A: GunSpec = GunSpec {
 pub static KARABINER_98K: GunSpec = GunSpec {
     id: "karabiner_98k",
     category: "bolt_action_rifle",
+    country: "germany",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -5641,6 +5705,7 @@ pub static KARABINER_98K: GunSpec = GunSpec {
 pub static MANNLICHER_1895: GunSpec = GunSpec {
     id: "mannlicher_1895",
     category: "bolt_action_rifle",
+    country: "austria_hungary",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::StraightBolt,
@@ -5729,6 +5794,7 @@ pub static MANNLICHER_1895: GunSpec = GunSpec {
 pub static ARISAKA_38: GunSpec = GunSpec {
     id: "arisaka_38",
     category: "bolt_action_rifle",
+    country: "japan",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -5817,6 +5883,7 @@ pub static ARISAKA_38: GunSpec = GunSpec {
 pub static TYPE_99: GunSpec = GunSpec {
     id: "type_99",
     category: "bolt_action_rifle",
+    country: "japan",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -5905,6 +5972,7 @@ pub static TYPE_99: GunSpec = GunSpec {
 pub static HANYANG_88: GunSpec = GunSpec {
     id: "hanyang_88",
     category: "bolt_action_rifle",
+    country: "exotic",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -5993,6 +6061,7 @@ pub static HANYANG_88: GunSpec = GunSpec {
 pub static OTTOMAN_M1903: GunSpec = GunSpec {
     id: "ottoman_m1903",
     category: "bolt_action_rifle",
+    country: "exotic",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -6081,6 +6150,7 @@ pub static OTTOMAN_M1903: GunSpec = GunSpec {
 pub static WINCHESTER_1895: GunSpec = GunSpec {
     id: "winchester_1895",
     category: "lever_action_rifle",
+    country: "russia",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::StraightBolt,
@@ -6169,6 +6239,7 @@ pub static WINCHESTER_1895: GunSpec = GunSpec {
 pub static M1897: GunSpec = GunSpec {
     id: "m1897",
     category: "shotgun",
+    country: "united_states",
     ammo: "shotgun_shell",
     fires: Fires::Bullets,
     action: Action::Pump,
@@ -6257,6 +6328,7 @@ pub static M1897: GunSpec = GunSpec {
 pub static M1912: GunSpec = GunSpec {
     id: "m1912",
     category: "shotgun",
+    country: "united_states",
     ammo: "shotgun_shell",
     fires: Fires::Bullets,
     action: Action::Pump,
@@ -6345,6 +6417,7 @@ pub static M1912: GunSpec = GunSpec {
 pub static BREN: GunSpec = GunSpec {
     id: "bren",
     category: "machine_gun",
+    country: "britain",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -6433,6 +6506,7 @@ pub static BREN: GunSpec = GunSpec {
 pub static LEWIS: GunSpec = GunSpec {
     id: "lewis",
     category: "machine_gun",
+    country: "britain",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -6521,6 +6595,7 @@ pub static LEWIS: GunSpec = GunSpec {
 pub static CHAUCHAT: GunSpec = GunSpec {
     id: "chauchat",
     category: "machine_gun",
+    country: "france",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -6609,6 +6684,7 @@ pub static CHAUCHAT: GunSpec = GunSpec {
 pub static FM_24_29: GunSpec = GunSpec {
     id: "fm_24_29",
     category: "machine_gun",
+    country: "france",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -6697,6 +6773,7 @@ pub static FM_24_29: GunSpec = GunSpec {
 pub static DP_27: GunSpec = GunSpec {
     id: "dp_27",
     category: "machine_gun",
+    country: "russia",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -6785,6 +6862,7 @@ pub static DP_27: GunSpec = GunSpec {
 pub static M1919A6: GunSpec = GunSpec {
     id: "m1919a6",
     category: "machine_gun",
+    country: "united_states",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -6873,6 +6951,7 @@ pub static M1919A6: GunSpec = GunSpec {
 pub static BAR_M1918: GunSpec = GunSpec {
     id: "bar_m1918",
     category: "machine_gun",
+    country: "united_states",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -6961,6 +7040,7 @@ pub static BAR_M1918: GunSpec = GunSpec {
 pub static MG_08_15: GunSpec = GunSpec {
     id: "mg_08_15",
     category: "machine_gun",
+    country: "germany",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -7049,6 +7129,7 @@ pub static MG_08_15: GunSpec = GunSpec {
 pub static MG_42: GunSpec = GunSpec {
     id: "mg_42",
     category: "machine_gun",
+    country: "germany",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -7137,6 +7218,7 @@ pub static MG_42: GunSpec = GunSpec {
 pub static TYPE_96: GunSpec = GunSpec {
     id: "type_96",
     category: "machine_gun",
+    country: "japan",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -7225,6 +7307,7 @@ pub static TYPE_96: GunSpec = GunSpec {
 pub static CHARLTON: GunSpec = GunSpec {
     id: "charlton",
     category: "machine_gun",
+    country: "exotic",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -7313,6 +7396,7 @@ pub static CHARLTON: GunSpec = GunSpec {
 pub static HUOT: GunSpec = GunSpec {
     id: "huot",
     category: "machine_gun",
+    country: "exotic",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -7401,6 +7485,7 @@ pub static HUOT: GunSpec = GunSpec {
 pub static MADSEN: GunSpec = GunSpec {
     id: "madsen",
     category: "machine_gun",
+    country: "exotic",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -7489,6 +7574,7 @@ pub static MADSEN: GunSpec = GunSpec {
 pub static ZB_26: GunSpec = GunSpec {
     id: "zb_26",
     category: "machine_gun",
+    country: "exotic",
     ammo: "rifle_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -7577,6 +7663,7 @@ pub static ZB_26: GunSpec = GunSpec {
 pub static BOYS: GunSpec = GunSpec {
     id: "boys",
     category: "anti_tank_rifle",
+    country: "britain",
     ammo: "anti_tank_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -7665,6 +7752,7 @@ pub static BOYS: GunSpec = GunSpec {
 pub static PTRD_41: GunSpec = GunSpec {
     id: "ptrd_41",
     category: "anti_tank_rifle",
+    country: "russia",
     ammo: "anti_tank_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -7753,6 +7841,7 @@ pub static PTRD_41: GunSpec = GunSpec {
 pub static TANKGEWEHR: GunSpec = GunSpec {
     id: "tankgewehr",
     category: "anti_tank_rifle",
+    country: "germany",
     ammo: "anti_tank_round",
     fires: Fires::Bullets,
     action: Action::TurnBolt,
@@ -7841,6 +7930,7 @@ pub static TANKGEWEHR: GunSpec = GunSpec {
 pub static LAHTI_L39: GunSpec = GunSpec {
     id: "lahti_l39",
     category: "anti_tank_rifle",
+    country: "exotic",
     ammo: "anti_tank_round",
     fires: Fires::Bullets,
     action: Action::SelfLoading,
@@ -7929,6 +8019,7 @@ pub static LAHTI_L39: GunSpec = GunSpec {
 pub static PIAT: GunSpec = GunSpec {
     id: "piat",
     category: "launcher",
+    country: "britain",
     ammo: "piat_bomb",
     fires: Fires::Rocket(Rocket {
         shown: "piat_bomb",
@@ -8025,6 +8116,7 @@ pub static PIAT: GunSpec = GunSpec {
 pub static BAZOOKA: GunSpec = GunSpec {
     id: "bazooka",
     category: "launcher",
+    country: "united_states",
     ammo: "bazooka_rocket",
     fires: Fires::Rocket(Rocket {
         shown: "bazooka_rocket",
@@ -8121,6 +8213,7 @@ pub static BAZOOKA: GunSpec = GunSpec {
 pub static PANZERFAUST: GunSpec = GunSpec {
     id: "panzerfaust",
     category: "launcher",
+    country: "germany",
     ammo: "panzerfaust",
     fires: Fires::Rocket(Rocket {
         shown: "piat_bomb",
@@ -8217,6 +8310,7 @@ pub static PANZERFAUST: GunSpec = GunSpec {
 pub static FLAMETHROWER: GunSpec = GunSpec {
     id: "flamethrower",
     category: "flamethrower",
+    country: "united_states",
     ammo: "flame_fuel",
     fires: Fires::Flame,
     action: Action::Fixed,
@@ -8225,8 +8319,8 @@ pub static FLAMETHROWER: GunSpec = GunSpec {
     magazine: 60,
     damage: 4.0,
     headshot_multiplier: 1.0,
-    range: 15.0,
-    falloff_start: 8.0,
+    range: 20.0,
+    falloff_start: 11.0,
     falloff_end_multiplier: 0.6,
     bolt_ticks: 3,
     draw_ticks: 16,

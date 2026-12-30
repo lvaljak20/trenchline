@@ -125,6 +125,7 @@ pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     if host.current_screen().is_some() {
         return;
     }
+    super::night::hud(draw);
     super::blast::draw(draw);
     super::kit::draw(host, draw);
     super::base::hud(host, draw);

@@ -11,11 +11,8 @@ use crate::ID;
 use crate::base::{self, Deed, LAMP, Lies, Rack, held, shining, turned, way};
 
 /// How far the beam is drawn, in blocks. The light itself reaches farther.
-pub const BEAM: f32 = 40.0;
+pub const BEAM: f32 = 90.0;
 const WHITE: u32 = 0xFF_FFFF;
-/// How wide the beam is at its lamp, and how much wider it gets for each block, in blocks.
-const BEAM_STARTS: f32 = 0.24;
-const BEAM_SPREADS: f32 = 0.06;
 
 const MIDDLE: [f32; 3] = [0.5, 0.0, 0.5];
 const UP: [f32; 3] = [0.0, 1.0, 0.0];
@@ -211,8 +208,15 @@ pub fn lamp(host: &dyn ClientHost, event: &mut BlockEntitySubmitEvent<'_>) {
             [11.8, 13.2, 11.3],
             "trenchline:block/lens",
         );
-        beam(draw, far);
         draw.unlit(false);
+        // Its light is drawn after the world, with all others (`client::night`).
+        let dir = way(aim);
+        super::night::lamp(super::night::Lamp {
+            at: std::array::from_fn(|i| f64::from(event.pos[i]) + LAMP[i] + dir[i] * 0.25),
+            dir,
+            far: f64::from(far),
+            whole: f64::from(BEAM),
+        });
     } else {
         block(
             draw,
@@ -234,29 +238,4 @@ fn clear(host: &dyn ClientHost, level: LevelRef, pos: [i32; 3], aim: [f32; 2]) -
         let far: f64 = (0..3).map(|i| (c.location[i] - from[i]).powi(2)).sum();
         far.sqrt() as f32 + 0.7
     })
-}
-
-/// Sheets of light through each other, each seen from both sides.
-fn beam(draw: &mut dyn BlockEntityDrawContext, far: f32) {
-    let [x, y, z] = LAMP.map(|v| v as f32);
-    let start = z + 0.21;
-    let wide = BEAM_STARTS + BEAM_SPREADS * far;
-    // The picture fades along the whole beam: a wall cuts it off where it stands.
-    let shown = 16.0 * far / BEAM;
-    for i in 0..4 {
-        let (sin, cos) = (i as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
-        let at = |wide: f32, z: f32| [x + cos * wide, y + sin * wide, z];
-        let end = start + far;
-        let sheet = [
-            at(-wide, end),
-            at(-BEAM_STARTS, start),
-            at(BEAM_STARTS, start),
-            at(wide, end),
-        ];
-        let back = [sheet[3], sheet[2], sheet[1], sheet[0]];
-        for corners in [sheet, back] {
-            let uv = [0.0, 16.0 - shown, 16.0, 16.0];
-            draw.quad("trenchline:block/light_beam", corners, uv, WHITE);
-        }
-    }
 }

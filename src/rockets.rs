@@ -9,9 +9,11 @@ use mod_api::{
 };
 
 use crate::engine::ballistics::{self, V3};
+use crate::engine::flame as stream;
 use crate::engine::rocket;
 use crate::engine::spec::{GunSpec, Rocket};
-use crate::{artillery, items, thrown};
+use crate::net::{self, Jet};
+use crate::{artillery, fire, items, thrown};
 
 /// What a flamethrower needs on the back.
 pub const TANK: &str = "fuel_tank";
@@ -20,11 +22,14 @@ const MOST: usize = 64;
 /// How far behind a launcher its blast burns, how much, and how wide that is.
 const BEHIND: f64 = 4.0;
 const SCORCH: f64 = 5.0;
-/// How wide the flame is, and the ticks that it sets someone alight for.
-const FLAME_WIDE: f64 = 0.7;
+/// The ticks that the blast behind a launcher sets someone alight for.
 const BURNS: i32 = 100;
-/// The part of the shots after which the ground goes on burning where the flame meets it.
-const LINGERS: f64 = 0.2;
+/// The part of the bursts that leave burning fuel where the stream ends, and how many of them drop
+/// some on the way there.
+const LANDS: f64 = 0.75;
+const DRIPS: f64 = 0.3;
+/// How far off a stream of fire is seen.
+const SEEN: f64 = 128.0;
 
 struct Flying {
     entity: Option<EntityRef>,
@@ -46,6 +51,7 @@ struct Keys {
     flame: ParticleKey,
     smoke: ParticleKey,
     cloud: ParticleKey,
+    soot: ParticleKey,
 }
 
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
@@ -61,7 +67,13 @@ pub fn register(r: &mut dyn Registrar) {
         flame: r.particle_key("minecraft:flame"),
         smoke: r.particle_key("minecraft:smoke"),
         cloud: r.particle_key("minecraft:cloud"),
+        soot: r.particle_key("minecraft:large_smoke"),
     });
+}
+
+/// The smoke of burning fuel.
+pub fn soot() -> Option<ParticleKey> {
+    KEYS.get().map(|k| k.soot)
 }
 
 /// Where a wall is between two places.
@@ -152,7 +164,8 @@ fn jet(host: &mut dyn ServerHost, level: LevelRef, kind: ParticleKey, from: V3, 
     }
 }
 
-/// One burst of a flamethrower.
+/// One burst of a flamethrower: fuel that flies in a bow, burns whom it meets and goes on burning
+/// where it lands.
 pub fn flame(
     host: &mut dyn ServerHost,
     level: LevelRef,
@@ -161,34 +174,88 @@ pub fn flame(
     eye: V3,
     dir: V3,
 ) {
-    let far = ballistics::along(eye, dir, spec.range);
-    let end = wall(host, level, eye, far);
-    let to = end.unwrap_or(far);
-    let near = level.ray_trace_entities(host, eye, to, FLAME_WIDE, Some(player.entity()));
-    for hit in near.unwrap_or_default() {
-        if !lives(host, hit.entity) || Some(hit.entity) == player.entity().vehicle(host) {
-            continue;
+    let mut far = spec.range;
+    let mut end = None;
+    let mut met: Vec<EntityRef> = vec![player.entity()];
+    met.extend(player.entity().vehicle(host));
+    for [a, b] in stream::pieces(spec.range) {
+        let (from, to) = (stream::at(eye, dir, a), stream::at(eye, dir, b));
+        let hit = wall(host, level, from, to);
+        let to = hit.unwrap_or(to);
+        let wide = stream::wide(b);
+        let near = level.ray_trace_entities(host, from, to, wide, Some(player.entity()));
+        for hit in near.unwrap_or_default() {
+            if met.contains(&hit.entity) || !lives(host, hit.entity) {
+                continue;
+            }
+            met.push(hit.entity);
+            let amount = ballistics::damage(spec, thrown::apart(hit.location, eye), false);
+            fire::scorch(host, hit.entity, amount, player.uuid());
         }
-        let far = (0..3).map(|i| (hit.location[i] - eye[i]).powi(2));
-        let amount = ballistics::damage(spec, far.sum::<f64>().sqrt(), false);
-        thrown::harm(host, hit.entity, "minecraft:in_fire", amount, player.uuid());
-        hit.entity.set_remaining_fire_ticks(host, BURNS);
+        if let Some(at) = hit {
+            far = a + thrown::apart(from, at);
+            end = Some(at);
+            break;
+        }
     }
-    if let Some(at) = end
-        && thrown::random() < LINGERS
-    {
-        let at = ballistics::along(at, dir, -0.4);
-        thrown::burn(level, at, player.uuid());
+    let by = player.uuid();
+    if let Some(at) = end {
+        if thrown::random() < LANDS {
+            // It splashes about where it lands.
+            let mut near = ballistics::along(at, dir, -0.4);
+            let stray = stream::wide(far) * 1.6;
+            for i in [0, 2] {
+                near[i] += (thrown::random() * 2.0 - 1.0) * stray;
+            }
+            near[1] += thrown::random() * stray;
+            fire::splash(level, settled(host, level, near), by);
+        }
+        fire::splash(level, ballistics::along(at, dir, -0.3), by);
     }
-    let Some(k) = KEYS.get() else { return };
-    // From the end of the wand, which is held low and to the right.
+    if end.is_none() || thrown::random() < DRIPS {
+        let least = if end.is_none() { 0.8 } else { 0.35 };
+        let part = least + (1.0 - least) * thrown::random();
+        let from = stream::at(eye, dir, far * part);
+        let down = settled(host, level, from);
+        if from[1] - down[1] < 9.0 {
+            fire::splash(level, down, by);
+        }
+    }
+    show(host, level, eye, dir, far);
+}
+
+/// Where what is let go here comes to lie.
+fn settled(host: &dyn Host, level: LevelRef, at: V3) -> V3 {
+    let below = [at[0], at[1] - 10.0, at[2]];
+    wall(host, level, at, below).map_or(below, |v| [v[0], v[1] + 0.1, v[2]])
+}
+
+/// Everyone near by sees the stream. Their own games draw it (`client::flame`).
+fn show(host: &mut dyn ServerHost, level: LevelRef, eye: V3, dir: V3, far: f64) {
+    let Some(ch) = net::channels() else { return };
+    // From the end of the wand, which is held low and to the right, to where the fuel lands.
     let mut from = ballistics::along(eye, dir, 1.3);
     from[0] -= dir[2] * 0.25;
     from[1] -= 0.25;
     from[2] += dir[0] * 0.25;
-    jet(host, level, k.flame, from, to, 0.45);
-    if thrown::random() < 0.5 {
-        jet(host, level, k.smoke, from, to, 0.5);
+    let to = stream::at(eye, dir, far);
+    let sunk = to[1] - (eye[1] + dir[1] * far);
+    let flat: V3 = std::array::from_fn(|i| to[i] - from[i] - if i == 1 { sunk } else { 0.0 });
+    let long = flat.iter().map(|v| v * v).sum::<f64>().sqrt().max(0.05);
+    let jet = Jet {
+        x: from[0] as f32,
+        y: from[1] as f32,
+        z: from[2] as f32,
+        dx: (flat[0] / long) as f32,
+        dy: (flat[1] / long) as f32,
+        dz: (flat[2] / long) as f32,
+        far: long as f32,
+    };
+    for other in level.online_players(host).unwrap_or_default() {
+        let here = other.entity().position(host);
+        if here.is_some_and(|p| thrown::apart(p, eye) <= SEEN) {
+            let _ = ch.jet.send(host, other, &jet);
+        }
     }
 }
 

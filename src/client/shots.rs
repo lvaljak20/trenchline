@@ -1,23 +1,27 @@
-//! Bullets that go past: the crack they make by the ear, and the traces of tracer rounds.
+//! Bullets that go past: the crack they make by the ear, and the light of tracer rounds, which bounce off hard ground.
 
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
-use mod_api::{
-    CameraPoseEvent, ClientHost, RenderLevelStageEvent, SoundPlay, WorldDepth, WorldLine,
-};
+use mod_api::{BlockFace, CameraPoseEvent, ClientHost, ClipBlock, ClipFluid, SoundPlay};
 
+use super::glow::Lights;
 use crate::engine::ballistics::{V3, along, passes};
+use crate::engine::load::{TRACES, bounce};
 use crate::net::Streak;
 
 /// A trace is slower than a bullet, or it would not be seen: blocks a second.
-const SPEED: f64 = 260.0;
-const LONG: f64 = 7.0;
+const SPEED: f64 = 230.0;
+const LONG: f64 = 9.0;
+/// How wide a trace is, and the glow round its head, in blocks.
+const WIDE: f64 = 0.10;
+const HALO: f64 = 0.75;
+/// Seconds that one still burns after it bounced, and how fast it falls.
+const BOUNCES: f64 = 0.95;
+const FALLS: f64 = 11.0;
 /// How near a bullet must pass to be heard, in blocks.
 const NEAR: f64 = 5.0;
 /// One's own trace begins at the barrel, below and to the right of the eye.
 const MUZZLE: [f64; 3] = [0.14, -0.16, 1.2];
-const GLOW: u32 = 0xFFFF_9A3C;
-const CORE: u32 = 0xFFFF_F0C0;
 /// No more than this are kept.
 const MOST: usize = 64;
 
@@ -27,12 +31,22 @@ struct Trace {
     far: f64,
     /// Milliseconds of the game's clock; none until it is first seen.
     born: Option<u64>,
+    colour: [f64; 3],
+}
+
+/// A trace that bounced: from where, how fast, and since when.
+struct Bounced {
+    at: V3,
+    motion: V3,
+    born: u64,
+    colour: [f64; 3],
 }
 
 #[derive(Default)]
 struct State {
     heard: Vec<Streak>,
     traces: Vec<Trace>,
+    bounced: Vec<Bounced>,
     /// How much near misses press on this player, 0 to 1.
     pressed: f64,
     clock: u64,
@@ -81,7 +95,8 @@ pub fn on_streak(s: Streak) {
         let from = [s.x, s.y, s.z];
         let dir = [s.dx, s.dy, s.dz].map(f64::from);
         let far = f64::from(s.far);
-        st.traces.push(if s.mine {
+        let colour = TRACES[usize::from(s.tint) % TRACES.len()];
+        let trace = if s.mine {
             mine(from, dir, far)
         } else {
             Trace {
@@ -89,8 +104,10 @@ pub fn on_streak(s: Streak) {
                 dir,
                 far,
                 born: None,
+                colour,
             }
-        });
+        };
+        st.traces.push(Trace { colour, ..trace });
     }
     if !s.mine && !deaf && st.heard.len() < MOST {
         st.heard.push(s);
@@ -112,6 +129,7 @@ fn mine(eye: V3, dir: V3, far: f64) -> Trace {
         dir: std::array::from_fn(|i| (end[i] - from[i]) / far),
         far,
         born: None,
+        colour: TRACES[0],
     }
 }
 
@@ -151,24 +169,83 @@ fn seen(far: f64, seconds: f64) -> Option<[f64; 2]> {
     (tail < far).then_some([tail.max(0.0), head.min(far)])
 }
 
-pub fn draw(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
-    let now = host.millis();
-    let mut lines = Vec::new();
-    state().traces.retain_mut(|t| {
+/// Which way a face looks.
+fn normal(face: BlockFace) -> V3 {
+    match face {
+        BlockFace::Down => [0.0, -1.0, 0.0],
+        BlockFace::Up => [0.0, 1.0, 0.0],
+        BlockFace::North => [0.0, 0.0, -1.0],
+        BlockFace::South => [0.0, 0.0, 1.0],
+        BlockFace::West => [-1.0, 0.0, 0.0],
+        _ => [1.0, 0.0, 0.0],
+    }
+}
+
+/// A trace came to its end: off what it met, if that was a wall or the ground.
+fn off(host: &dyn ClientHost, t: &Trace, now: u64) -> Option<Bounced> {
+    let level = host.local_player().and_then(|p| p.level(host))?;
+    let (a, b) = (
+        along(t.from, t.dir, t.far - 0.4),
+        along(t.from, t.dir, t.far + 0.3),
+    );
+    let hit = level.clip(host, a, b, ClipBlock::Collider, ClipFluid::None)?;
+    let lot = |by: u64| ((now / 3).wrapping_mul(by) % 101) as f64 / 101.0;
+    let lots = [lot(7919), lot(104_729), lot(15_485)];
+    let motion = (!hit.miss).then(|| bounce(t.dir, normal(hit.face), lots))??;
+    let at = along(hit.location, normal(hit.face), 0.05);
+    let (born, colour) = (now, t.colour);
+    Some(Bounced {
+        at,
+        motion,
+        born,
+        colour,
+    })
+}
+
+pub fn shine(host: &dyn ClientHost, now: u64, l: &mut Lights) {
+    let traces = std::mem::take(&mut state().traces);
+    let (mut still, mut off_now) = (Vec::new(), Vec::new());
+    for mut t in traces {
+        let first = t.born.is_none();
         let born = *t.born.get_or_insert(now);
         // It is seen from its first frame on.
-        let seconds = now.saturating_sub(born) as f64 / 1000.0 + 0.012;
+        let seconds = now.saturating_sub(born) as f64 / 1000.0 + if first { 0.012 } else { 0.0 };
         let Some([a, b]) = seen(t.far, seconds) else {
-            return false;
+            off_now.extend(off(host, &t, now));
+            continue;
         };
         let (from, to) = (along(t.from, t.dir, a), along(t.from, t.dir, b));
-        lines.push(WorldLine::new(from, to, GLOW, 4.0, WorldDepth::Tested));
-        lines.push(WorldLine::new(from, to, CORE, 1.6, WorldDepth::Tested));
+        l.streak(from, to, WIDE, t.colour, 1.0);
+        // From behind or before, the streak is only a point: its head is what glows.
+        // Right before the eyes it would fill the view.
+        let far = l.far(to);
+        let r = HALO.min(far * 0.07).max(far * 0.016);
+        l.round(to, r, t.colour, 0.85);
+        still.push(t);
+    }
+    let mut st = state();
+    still.append(&mut st.traces);
+    st.traces = still;
+    if st.bounced.len() < MOST {
+        st.bounced.append(&mut off_now);
+    }
+    st.bounced.retain(|b| {
+        let t = now.saturating_sub(b.born) as f64 / 1000.0;
+        if t >= BOUNCES {
+            return false;
+        }
+        let at = |t: f64| -> V3 {
+            let fall = |i| if i == 1 { FALLS * t * t / 2.0 } else { 0.0 };
+            std::array::from_fn(|i| b.at[i] + b.motion[i] * t - fall(i))
+        };
+        let left = (1.0 - t / BOUNCES).powf(0.6);
+        l.streak(at((t - 0.05).max(0.0)), at(t), WIDE * 0.7, b.colour, left);
+        l.round(at(t), HALO * 0.7, b.colour, 0.7 * left);
+        if t < 0.08 {
+            l.round(b.at, 0.6, b.colour, 0.8 - t * 10.0);
+        }
         true
     });
-    if !lines.is_empty() {
-        let _ = event.draw.lines(&lines);
-    }
 }
 
 #[cfg(test)]
@@ -177,9 +254,10 @@ mod tests {
 
     #[test]
     fn a_trace_runs_to_its_end_and_is_gone() {
-        assert_eq!(seen(100.0, 0.01), Some([0.0, 2.6]));
-        let [a, b] = seen(100.0, 0.39).unwrap();
-        assert!(b == 100.0 && a > 93.0);
+        let [a, b] = seen(100.0, 0.01).unwrap();
+        assert!(a == 0.0 && (b - 2.3).abs() < 1e-9);
+        let [a, b] = seen(100.0, 0.44).unwrap();
+        assert!(b == 100.0 && a > 91.0);
         assert_eq!(seen(100.0, 0.5), None);
     }
 

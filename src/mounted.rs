@@ -12,7 +12,7 @@ use crate::engine::heat;
 use crate::engine::load::Load;
 use crate::engine::spec::GunSpec;
 use crate::pieces::SHELLS;
-use crate::{ID, bench, items, server, thrown, weapons};
+use crate::{ID, bench, items, night, server, thrown, weapons};
 
 /// The rounds of a belt, in the order of `Load::ALL`.
 const ROUNDS: [&str; 4] = [
@@ -155,6 +155,11 @@ pub fn load(
 fn bullets(piece: &'static Piece, rapid: &Rapid, load: Load) -> GunSpec {
     GunSpec {
         id: piece.id,
+        country: match piece.id {
+            "mg_08" | "flak_38" => "germany",
+            "maxim_1910" => "russia",
+            _ => "britain",
+        },
         damage: rapid.damage,
         range: rapid.range,
         falloff_start: rapid.range / 2.0,
@@ -199,6 +204,7 @@ pub fn shoot(
     let name = format!("{ID}:mounted.fire_{}", piece.class.name());
     let pitch = 0.97 + 0.06 * u as f32;
     artillery::sound(host, level, &name, muzzle, 7.0, pitch);
+    night::flash(host, level, muzzle, 1.3, None);
     if saved.hot || saved.rounds.is_multiple_of(GLOWS) {
         artillery::smoke(host, level, muzzle, if saved.hot { 24 } else { 1 });
     }

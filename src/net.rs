@@ -371,6 +371,54 @@ pub struct Boom {
     pub power: f32,
 }
 
+/// The fire at the muzzle of someone else's gun.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Flash {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    /// 1 for a rifle.
+    pub power: f32,
+}
+
+/// One burst of a flamethrower: from the wand, this way, this far.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Jet {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub dx: f32,
+    pub dy: f32,
+    pub dz: f32,
+    pub far: f32,
+}
+
+/// A flare in the air.
+#[derive(Debug, Clone, PartialEq, PayloadCodec)]
+pub struct GlowAt {
+    pub id: u16,
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+    /// It hangs under its parachute.
+    pub lit: bool,
+}
+
+/// All the flares near this player.
+#[derive(Debug, Clone, Default, PartialEq, PayloadCodec)]
+pub struct Glows {
+    pub all: Vec<GlowAt>,
+}
+
+/// How thick the mist is, 0 to 255.
+#[derive(Debug, Clone, PayloadCodec)]
+pub struct Air {
+    pub mist: u8,
+}
+
 /// A block that a blast broke, and whether the player can pay for a new one.
 #[derive(Debug, Clone, PartialEq, PayloadCodec)]
 pub struct Gap {
@@ -448,6 +496,8 @@ pub struct Streak {
     pub dz: f32,
     pub far: f32,
     pub glows: bool,
+    /// The colour of its trace, by its place in `engine::load::TRACES`.
+    pub tint: u8,
     /// This player fired it.
     pub mine: bool,
 }
@@ -487,6 +537,10 @@ pub struct Channels {
     pub crew: ToClient<Crew>,
     pub strikes: ToClient<Strikes>,
     pub boom: ToClient<Boom>,
+    pub flash: ToClient<Flash>,
+    pub jet: ToClient<Jet>,
+    pub glows: ToClient<Glows>,
+    pub air: ToClient<Air>,
     pub broken: ToClient<Broken>,
     pub battery: ToClient<Battery>,
     pub correct: ToServer<Correct>,
@@ -514,7 +568,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("20");
+    let mut v = payloads.registrar("21");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });
@@ -631,7 +685,24 @@ pub fn register(r: &mut dyn Registrar) {
         Ok(())
     });
     let boom = v.play_to_client_typed::<Boom>(id("boom"), |m, _| {
+        client::night::on_boom(&m);
         client::blast::on_boom(m);
+        Ok(())
+    });
+    let flash = v.play_to_client_typed::<Flash>(id("flash"), |m, _| {
+        client::night::on_flash(&m);
+        Ok(())
+    });
+    let jet = v.play_to_client_typed::<Jet>(id("jet"), |m, _| {
+        client::flame::on_jet(m);
+        Ok(())
+    });
+    let glows = v.play_to_client_typed::<Glows>(id("glows"), |m, _| {
+        client::night::on_glows(m);
+        Ok(())
+    });
+    let air = v.play_to_client_typed::<Air>(id("air"), |m, _| {
+        client::night::on_air(&m);
         Ok(())
     });
     let open = v.play_to_client_typed::<Open>(id("open"), |m, _| {
@@ -680,6 +751,10 @@ pub fn register(r: &mut dyn Registrar) {
         crew,
         strikes,
         boom,
+        flash,
+        jet,
+        glows,
+        air,
         broken,
         battery,
         correct,

@@ -17,9 +17,9 @@ use crate::engine::ballistics::{self, Rng, V3};
 use crate::engine::cloud::{self, Cell, Kind};
 use crate::engine::thrown::{self as rules, Effect, Grenade};
 use crate::items::{self, Flare};
-use crate::net::{Fire, Prime, Throw};
+use crate::net::{Fire, GlowAt, Prime, Throw};
 use crate::server::{put, wound};
-use crate::{ID, craters, powder, traps};
+use crate::{ID, craters, fire, night, powder, traps};
 
 pub const BLAST_DAMAGE: &str = "trenchline:grenade";
 const GAS_DAMAGE: &str = "trenchline:gas";
@@ -77,6 +77,7 @@ struct Dose {
 }
 
 struct Burning {
+    id: u16,
     entity: EntityRef,
     level: LevelRef,
     flare: &'static Flare,
@@ -95,6 +96,8 @@ struct State {
     clouds: Vec<Cloud>,
     doses: Vec<Dose>,
     flares: Vec<Burning>,
+    /// How many flares there were.
+    count: u16,
     reloading: HashMap<u128, i64>,
 }
 
@@ -114,6 +117,8 @@ struct Keys {
     dust: ParticleKey,
     puff: ParticleKey,
     flame: ParticleKey,
+    lava: ParticleKey,
+    soot: ParticleKey,
     smoke: ParticleKey,
     nausea: EffectKey,
     slowness: EffectKey,
@@ -126,6 +131,8 @@ pub fn register(r: &mut dyn Registrar) {
         dust: r.particle_key("minecraft:dust"),
         puff: r.particle_key("minecraft:campfire_cosy_smoke"),
         flame: r.particle_key("minecraft:flame"),
+        lava: r.particle_key("minecraft:lava"),
+        soot: r.particle_key("minecraft:large_smoke"),
         smoke: r.particle_key("minecraft:smoke"),
         nausea: r.effect_key("minecraft:nausea"),
         slowness: r.effect_key("minecraft:slowness"),
@@ -574,6 +581,9 @@ pub fn let_out(host: &mut dyn ServerHost, level: LevelRef, kind: Kind, at: V3, t
     if kind == Kind::Fire {
         powder::reached(level, at, 3.0);
         sound(host, level, "minecraft:block.glass.break", at, 1.5, 0.8);
+        burst(host, level, at);
+        night::light_up(host, level, at, 8);
+        return fire::pool(level, &cells, kind.lasts(), thrower);
     }
     settle(level, kind, cells, thrower);
 }
@@ -594,13 +604,17 @@ fn settle(level: LevelRef, kind: Kind, cells: Vec<Cell>, thrower: u128) {
     });
 }
 
-/// Fire on one spot, unless it burns there already.
-pub fn burn(level: LevelRef, at: V3, thrower: u128) {
-    powder::reached(level, at, 1.8);
-    let at = cell(at);
-    let burns = |c: &Cloud| c.kind == Kind::Fire && c.level == level && c.cells.contains(&at);
-    if !state().clouds.iter().any(burns) {
-        settle(level, Kind::Fire, vec![at], thrower);
+/// A bottle of fuel bursts: fire flies up and out.
+fn burst(host: &mut dyn ServerHost, level: LevelRef, at: V3) {
+    let Some(k) = KEYS.get() else { return };
+    let up = [at[0], at[1] + 0.5, at[2]];
+    for (key, spread, speed, count) in [
+        (k.flame, [0.7, 0.4, 0.7], 0.12, 70),
+        (k.lava, [0.3, 0.2, 0.3], 0.0, 14),
+        (k.soot, [0.8, 0.5, 0.8], 0.03, 16),
+    ] {
+        let options = ParticleOptions::simple(key);
+        level.send_particles(host, &options, None, up, spread, speed, count);
     }
 }
 
@@ -610,7 +624,7 @@ fn tick_clouds(host: &mut dyn ServerHost) {
         (st.now, std::mem::take(&mut st.clouds))
     };
     if now % BLOWS == 0 {
-        for c in clouds.iter_mut().filter(|c| c.kind != Kind::Fire) {
+        for c in &mut clouds {
             blow(host, c);
         }
     }
@@ -670,7 +684,8 @@ fn show_cloud(host: &mut dyn ServerHost, c: &Cloud, filled: &[Cell]) {
     // The blocks for one puff every other tick.
     let (options, each) = match c.kind {
         Kind::Smoke => (ParticleOptions::simple(k.puff), 9),
-        Kind::Fire => (ParticleOptions::simple(k.flame), 4),
+        // Real fire: `fire`.
+        Kind::Fire => return,
         Kind::Tear => (dust(0.92, 0.93, 0.95), 14),
         Kind::Chlorine => (dust(0.72, 0.80, 0.22), 12),
         Kind::Phosgene => (dust(0.80, 0.84, 0.80), 90),
@@ -678,16 +693,9 @@ fn show_cloud(host: &mut dyn ServerHost, c: &Cloud, filled: &[Cell]) {
     };
     let count = (filled.len() / each).max(1);
     let at: Vec<V3> = (0..count)
-        .map(|_| {
-            let cell = filled[(random() * filled.len() as f64) as usize % filled.len()];
-            let mut at = middle(cell);
-            if c.kind == Kind::Fire {
-                at[1] -= 0.4;
-            }
-            at
-        })
+        .map(|_| middle(filled[(random() * filled.len() as f64) as usize % filled.len()]))
         .collect();
-    let spread = [0.3, if c.kind == Kind::Fire { 0.05 } else { 0.3 }, 0.3];
+    let spread = [0.3; 3];
     c.level
         .send_particles_at(host, &options, None, &at, spread, 0.005, 1);
 }
@@ -700,7 +708,7 @@ fn touch(
     now: i64,
     worn: &mut HashSet<EntityRef>,
 ) {
-    if c.kind == Kind::Smoke {
+    if matches!(c.kind, Kind::Smoke | Kind::Fire) {
         return;
     }
     let inside: HashSet<Cell> = filled.iter().copied().collect();
@@ -717,12 +725,8 @@ fn touch(
         if living.health(host).is_none_or(|h| h <= 0.0) {
             continue;
         }
-        // Gas is breathed, fire is stood in.
-        let point = if c.kind == Kind::Fire {
-            entity.position(host).map(|p| [p[0], p[1] + 0.1, p[2]])
-        } else {
-            entity.eye_position(host)
-        };
+        // Gas is breathed.
+        let point = entity.eye_position(host);
         if !point.is_some_and(|p| inside.contains(&cell(p))) {
             continue;
         }
@@ -737,13 +741,7 @@ fn touch(
             );
         };
         match c.kind {
-            Kind::Smoke => {}
-            Kind::Fire => {
-                harm(host, entity, "minecraft:in_fire", 2.0, c.thrower);
-                if entity.fire_immune(host) != Some(true) {
-                    entity.set_remaining_fire_ticks(host, 80);
-                }
-            }
+            Kind::Smoke | Kind::Fire => {}
             Kind::Tear => give(k.nausea, 120, 0),
             Kind::Chlorine => harm(host, entity, GAS_DAMAGE, 3.0, c.thrower),
             Kind::Phosgene => state().doses.push(Dose {
@@ -871,7 +869,10 @@ pub fn send_up(
     sound(host, level, name, at, 3.0, 0.8);
     let mut st = state();
     let born = st.now;
+    st.count = st.count.wrapping_add(1);
+    let id = st.count;
     st.flares.push(Burning {
+        id,
         entity,
         level,
         flare,
@@ -887,6 +888,7 @@ fn tick_flares(host: &mut dyn ServerHost) {
         (st.now, std::mem::take(&mut st.flares))
     };
     let mut still = Vec::new();
+    let mut glows = Vec::new();
     for mut f in flares {
         let age = now - f.born;
         let at = f.entity.position(host).filter(|_| age < FLARE_LASTS);
@@ -908,21 +910,27 @@ fn tick_flares(host: &mut dyn ServerHost) {
             let drift = [motion[0] * 0.9, -FLARE_SINKS, motion[2] * 0.9];
             f.entity.set_velocity(host, drift);
         }
-        if let Some(k) = KEYS.get() {
-            let mut spark = ParticleOptions::simple(k.dust);
-            let [r, g, b] = f.flare.colour;
-            spark.color = [r, g, b, 1.0];
-            spark.scale = 4.0;
-            let above = [at[0], at[1] + 0.3, at[2]];
+        let above = [at[0], at[1] + 0.3, at[2]];
+        // Its light is drawn by each player's own game (`client::night`).
+        let [r, g, b] = f.flare.colour.map(|v| (v * 255.0) as u8);
+        glows.push((
+            f.level,
+            GlowAt {
+                id: f.id,
+                x: above[0] as f32,
+                y: above[1] as f32,
+                z: above[2] as f32,
+                r,
+                g,
+                b,
+                lit: f.lit,
+            },
+        ));
+        if let (Some(k), 0) = (KEYS.get(), now % 2) {
+            let smoke = ParticleOptions::simple(k.smoke);
             // Forced: seen from as far as particles are ever sent.
-            let count = if f.lit { 4 } else { 2 };
             f.level
-                .send_particles_forced(host, &spark, None, above, [0.15; 3], 0.0, count);
-            if now % 3 == 0 {
-                let smoke = ParticleOptions::simple(k.smoke);
-                f.level
-                    .send_particles_forced(host, &smoke, None, above, [0.1; 3], 0.01, 2);
-            }
+                .send_particles_forced(host, &smoke, None, above, [0.05; 3], 0.01, 1);
         }
         if f.lit && age % 20 == 0 {
             let lights = places_for_light(host, &f, at);
@@ -931,20 +939,33 @@ fn tick_flares(host: &mut dyn ServerHost) {
         still.push(f);
     }
     state().flares.append(&mut still);
+    if now % 2 == 0 {
+        night::glows(host, &glows);
+    }
 }
 
 /// Where a flare's light goes: beside it, and for one that lights the ground, close above that.
 fn places_for_light(host: &dyn ServerHost, f: &Burning, at: V3) -> Vec<Cell> {
     let mut out = vec![cell([at[0], at[1] + 0.5, at[2]])];
     if f.flare.lights_ground {
+        // On a grid, so that they stay where they are while the flare drifts.
+        let grid = |v: f64| (v / 6.0).round() * 6.0 + 0.5;
         for (x, z) in [
             (0.0, 0.0),
-            (10.0, 0.0),
-            (-10.0, 0.0),
-            (0.0, 10.0),
-            (0.0, -10.0),
+            (12.0, 0.0),
+            (-12.0, 0.0),
+            (0.0, 12.0),
+            (0.0, -12.0),
+            (18.0, 18.0),
+            (-18.0, 18.0),
+            (18.0, -18.0),
+            (-18.0, -18.0),
+            (24.0, 0.0),
+            (-24.0, 0.0),
+            (0.0, 24.0),
+            (0.0, -24.0),
         ] {
-            let from = [at[0] + x, at[1], at[2] + z];
+            let from = [grid(at[0]) + x, at[1], grid(at[2]) + z];
             let to = [from[0], from[1] - 80.0, from[2]];
             let clip = f
                 .level

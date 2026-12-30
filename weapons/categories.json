@@ -10,5 +10,5 @@
   "lever_action_rifle": {"name": "Lever-Action Rifle", "effective_range": 96.0, "range": 224.0, "damage_at_range": 0.7},
   "anti_tank_rifle": {"name": "Anti-Tank Rifle", "effective_range": 120.0, "range": 256.0, "damage_at_range": 0.8, "rest": 0.22},
   "launcher": {"name": "Rocket Launcher", "effective_range": 60.0, "range": 160.0, "damage_at_range": 1.0},
-  "flamethrower": {"name": "Flamethrower", "effective_range": 8.0, "range": 15.0, "damage_at_range": 0.6}
+  "flamethrower": {"name": "Flamethrower", "effective_range": 11.0, "range": 20.0, "damage_at_range": 0.6}
 }

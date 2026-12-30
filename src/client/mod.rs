@@ -6,6 +6,8 @@ pub mod bench;
 pub mod blast;
 pub mod body;
 pub mod flags;
+pub mod flame;
+pub mod glow;
 pub mod guns;
 pub mod hand;
 pub mod hud;
@@ -13,6 +15,7 @@ pub mod keep;
 pub mod kit;
 pub mod launch;
 pub mod mounted;
+pub mod night;
 pub mod plot;
 pub mod powder;
 pub mod prone;
@@ -278,6 +281,7 @@ pub fn tick(host: &mut dyn ClientHost) {
     flags::tick(host);
     shots::tick(host);
     blast::tick(host);
+    flame::tick(host);
     prone::tick(host);
     let Some(InHand {
         player,
@@ -432,6 +436,7 @@ pub fn frame(host: &mut dyn ClientHost) {
     kit::frame(clock);
     shots::frame(clock);
     blast::frame(clock);
+    night::frame(clock);
     let paused = host.is_paused();
     let mut sounds: Vec<(String, f32)> = Vec::new();
     let mut shoot = None;

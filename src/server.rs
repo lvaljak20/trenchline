@@ -13,16 +13,18 @@ use mod_api::{
 
 use crate::engine::action::{Hands, Phase, Shot, Step};
 use crate::engine::ballistics::{self, Rng, Stance, V3};
-use crate::engine::load::{Load, THROUGH};
+use crate::engine::load::{Load, THROUGH, trace_of};
 use crate::engine::spec::{Fires, GunSpec};
 use crate::items::{self, Gun};
 use crate::net::{self, Hit, Reload, ReloadPhase, Shoot, Streak};
-use crate::{base, bench, downed, kit, pigeon, rockets, thrown, traps};
+use crate::{base, bench, downed, fire, kit, night, pigeon, rockets, thrown, traps};
 
 const DAMAGE_TYPE: &str = "trenchline:bullet";
 const PIERCING_TYPE: &str = "trenchline:piercing_bullet";
 /// Ticks that an incendiary round burns whom it hits.
 const BURNS: i32 = 90;
+/// The part of incendiary rounds that set alight what they hit, if it burns.
+const CATCHES: f64 = 0.4;
 /// How near a bullet must pass to be told of, and how far off a trace is seen.
 const HEARD: f64 = 6.0;
 const TRACE_SEEN: f64 = 160.0;
@@ -266,12 +268,28 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
         let smoke = ParticleOptions::simple(p.smoke);
         let mut muzzle = ballistics::along(eye, first, 1.6);
         muzzle[1] -= 0.12;
-        level.send_particles(host, &smoke, None, muzzle, [0.02; 3], 0.01, 4);
+        // Fast fire must not hide its own target.
+        let puffs = match spec.fires {
+            Fires::Flame => 0,
+            _ if spec.action.by_hand() => 3,
+            _ => i32::from(thrown::random() < 0.4),
+        };
+        if puffs > 0 {
+            level.send_particles(host, &smoke, None, muzzle, [0.02; 3], 0.01, puffs);
+        }
         if heat >= 1.0 {
             let hot = ParticleOptions::simple(p.hot);
             level.send_particles(host, &hot, None, muzzle, [0.05; 3], 0.02, 14);
             play_near(host, player, "minecraft:block.fire.extinguish", None);
         }
+    }
+    if !spec.quiet && !spec.hides_flash && spec.fires != Fires::Flame {
+        let power = match spec.category {
+            "pistol" => 0.6,
+            _ if spec.heavy || spec.pellets > 1 => 1.5,
+            _ => 1.0,
+        };
+        night::flash(host, level, night::muzzle(eye, first), power, Some(player));
     }
     match &spec.fires {
         Fires::Bullets => bullets(host, level, player, spec, eye, dirs, true),
@@ -330,6 +348,10 @@ pub fn bullets(
                         if spec.load == Load::Incendiary {
                             let flame = ParticleOptions::simple(p.flame);
                             level.send_particles(host, &flame, None, at, [0.08; 3], 0.03, 8);
+                            if thrown::random() < CATCHES {
+                                let before = ballistics::along(at, dir, -0.2);
+                                fire::spark(host, level, before.map(|v| v.floor() as i32));
+                            }
                         }
                     }
                     let kind = level.block(host, block);
@@ -406,6 +428,7 @@ pub fn streaks(
             dz: dir[2] as f32,
             far: far as f32,
             glows,
+            tint: trace_of(spec.country),
             mine: mine && held,
         };
         let _ = ch.streak.send(host, other, &streak);

@@ -15,7 +15,7 @@ use crate::engine::crater::{self, Cell};
 use crate::net::{self, Boom};
 use crate::ruins::{self, Ruin};
 use crate::sapper;
-use crate::{config, thrown};
+use crate::{config, night, thrown};
 
 /// The most blocks that break in a tick. The rest go in the next ones.
 const EACH: usize = 220;
@@ -84,6 +84,7 @@ fn chance() -> f64 {
 /// Everything a blast does to the world. Who is hurt is up to the caller.
 pub fn blast(host: &mut dyn ServerHost, level: LevelRef, at: V3, damage: f64) {
     show(host, level, at, damage);
+    night::light_up(host, level, at, 5);
     if config::explosions_break_blocks() {
         let mut st = state();
         if st.waits.len() < MOST {
