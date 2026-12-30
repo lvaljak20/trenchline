@@ -37,6 +37,12 @@
       "leather": 2
     }
   },
+  "field_manual": {
+    "name": "Field Manual",
+    "note": "Tells how everything works and how it is made. Use it to open it.",
+    "tab": "equipment",
+    "stack": 1
+  },
   "field_radio": {
     "name": "Field Radio",
     "note": "Speaks to your side, and calls in shells, smoke and supplies where you look. Use it in your hand, or wear it in place of a backpack and press H.",

@@ -24,11 +24,13 @@ mod hospital;
 mod items;
 mod kit;
 mod life;
+mod manual;
 mod models;
 mod mounted;
 mod net;
 mod nets;
 mod night;
+mod pages;
 mod pieces;
 mod pigeon;
 mod powder;
@@ -111,6 +113,7 @@ impl Hooks for Mod {
         life::register(r);
         rats::register(r);
         stove::register(r);
+        manual::register(r);
     }
 
     fn server_tick(&self, host: &mut dyn ServerHost, event: &mut ServerTickEvent<'_>) {
@@ -574,6 +577,8 @@ impl Hooks for Mod {
                 client::plot::draw(host, event);
             } else if client::radio::is_open() {
                 client::radio::draw(host, event);
+            } else if client::manual::is_open() {
+                client::manual::draw(host, event);
             } else {
                 client::bench::draw(host, event);
             }
@@ -622,6 +627,8 @@ impl Hooks for Mod {
             client::plot::click(event.screen.mouse, event.button);
         } else if client::radio::is_open() {
             client::radio::click(event.screen.mouse, event.button);
+        } else if client::manual::is_open() {
+            client::manual::click(event.screen.mouse, event.button);
         } else {
             client::bench::click(event.screen.mouse, event.button, event.modifiers);
         }
@@ -641,6 +648,8 @@ impl Hooks for Mod {
             client::flags::scroll(event.screen.mouse, event.scroll[1]);
         } else if client::plot::is_open() {
             client::plot::scroll(event.scroll[1]);
+        } else if client::manual::is_open() {
+            client::manual::scroll(event.screen.mouse, event.scroll[1]);
         } else {
             client::bench::scroll(event.scroll[1]);
         }
@@ -657,7 +666,8 @@ impl Hooks for Mod {
         let ours = host.mod_screen() == Some(ID);
         if ours
             && (client::flags::key(event.key, event.modifiers)
-                || client::plot::key(host, event.key))
+                || client::plot::key(host, event.key)
+                || client::manual::key(event.key))
         {
             event.cancelled = true;
             return Flow::Cancel;
@@ -667,6 +677,7 @@ impl Hooks for Mod {
             client::plot::ask_close();
             client::bench::ask_close();
             client::radio::ask_close();
+            client::manual::ask_close();
             event.cancelled = true;
             return Flow::Cancel;
         }
@@ -678,10 +689,16 @@ impl Hooks for Mod {
         host: &dyn ClientHost,
         event: &mut mod_api::ScreenCharTypedPreEvent<'_>,
     ) -> Flow {
-        if host.mod_screen() != Some(ID) || !client::plot::is_open() {
+        if host.mod_screen() != Some(ID) {
             return Flow::Continue;
         }
-        client::plot::typed(event.c);
+        if client::plot::is_open() {
+            client::plot::typed(event.c);
+        } else if client::manual::is_open() {
+            client::manual::typed(event.c);
+        } else {
+            return Flow::Continue;
+        }
         event.cancelled = true;
         Flow::Cancel
     }

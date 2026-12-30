@@ -43,6 +43,7 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 
 **Rare guns** come from countries that have nothing else here, or were hardly ever made, and each says where it is from: Madsen (Denmark), Mondragón (Mexico), Huot (Canada), Hellriegel (Austria-Hungary), Villar Perosa and Cei-Rigotti (Italy), Ottoman Mauser, Hanyang 88 and the .45 Shanxi Type 17 (China), Owen (Australia), Charlton (New Zealand), ZB vz. 26 and ZK-383 (Czechoslovakia), Danuvia 43M (Hungary), Orița (Romania), Vis and Błyskawica (Poland), Ljungman (Sweden), Suomi and the 20 mm Lahti L-39 (Finland).
 
+- **Field Manual:** a book in the game, made of a book and an iron nugget at a crafting table. It tells how everything works, with the keys as you have set them, and shows every recipe. Search it by name, and click a picture to see how that thing is made.
 - **Anti-tank rifles:** their bullets go through armour and through several enemies in a row. They kick very hard, so crouch or lie down to fire them.
 - **Silent guns:** the Welrod and the De Lisle have their silencer built in.
 - **Mechanisms like the real ones:** empty cases fly out of the side they really did. The Garand throws out its clip with a ping, the Carcano and Mannlicher drop theirs, pistols and Mausers stay open after the last round, submachine guns wait with the bolt back, the Luger's toggle folds up and the Webley breaks open.
@@ -134,6 +135,8 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 
 ![Grenades, flares and headgear](docs/gear.png)
 
+![A recipe in the Field Manual](docs/manual.png)
+
 ![Uniforms and ghillie suits, front and back](docs/uniforms.png)
 
 ![Artillery](docs/artillery.png)
@@ -150,7 +153,7 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 
 ![A skier with two poles going downhill](docs/skis.png)
 
-Six settings are in `config/trenchline-server.toml`:
+The settings are in `config/trenchline-server.toml`:
 
 - `explosions_break_blocks`: whether grenades and shells break blocks. On by default.
 - `blocks_that_never_break`: blocks that no explosion of this mod breaks, with commas between them. Chests, barrels, shulker boxes and crates by default.

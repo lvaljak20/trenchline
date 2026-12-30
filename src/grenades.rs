@@ -198,6 +198,7 @@ pub static NOTED: &[&str] = &[
     "backpack",
     "fuel_tank",
     "night_battery",
+    "field_manual",
     "field_radio",
     "ammo_pouch",
     "binoculars",

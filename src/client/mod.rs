@@ -14,6 +14,7 @@ pub mod hud;
 pub mod keep;
 pub mod kit;
 pub mod launch;
+pub mod manual;
 pub mod mounted;
 pub mod night;
 pub mod plot;
@@ -282,6 +283,7 @@ pub fn tick(host: &mut dyn ClientHost) {
     keep::tick(host);
     bench::tick(host);
     radio::tick(host);
+    manual::tick(host);
     // Whatever is in hand, and without letting go of the sights.
     if clicked(host, DOOR_KEY)
         && let Some(ch) = net::channels()

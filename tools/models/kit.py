@@ -202,7 +202,16 @@ def harmonica():
     return box("smooth_steel", -3.0, 0.35, -0.9, 3.0, 0.95, 0.9) + box("smooth_steel", -3.0, -0.95, -0.9, 3.0, -0.35, 0.9) + box("wood_red", -3.1, -0.35, -1.0, 3.1, 0.35, 0.95) + holes + box("brass", -1.6, 0.94, -0.35, 1.6, 1.0, 0.35)
 
 
+def manual():
+    """A small cloth-bound book: covers, pages between them, a paper label and a strap."""
+    covers = [f for z in (-0.95, 0.65) for f in box("olive", -2.3, -3.0, z, 2.3, 3.0, z + 0.3)]
+    labels = [f for z in (-1.02, 0.92) for f in box("canvas", -1.4, 0.4, z, 1.4, 2.2, z + 0.1)]
+    lines = [f for z in (-1.06, 0.98) for y, w in ((1.6, 1.0), (1.0, 0.7)) for f in box("black", -w, y, z, w, y + 0.22, z + 0.08)]
+    return covers + box("olive_steel", -2.5, -3.0, -0.95, -2.1, 3.0, 0.95) + box("white", -2.1, -2.75, -0.65, 2.1, 2.75, 0.65) + labels + lines + box("leather", 1.5, -3.08, -1.08, 1.95, 3.08, 1.08) + box("brass", 1.42, -0.4, -1.16, 2.03, 0.4, 1.16)
+
+
 ITEMS = {
+    "field_manual": manual(),
     "stretcher": stretcher(),
     "medics_bag": medics_bag(),
     "cold_stew": stew(False),
@@ -240,7 +249,7 @@ ITEMS = {
 TURNS = (
     {k: (0, 0, -45) for k in ("trench_club", "trench_knife", "officers_sword", "digging_spade", "morphine", "stretcher")}
     | {k: (180, 0, 0) for k in (*MEDALS, "dog_tag")}
-    | {k: (160, 20, 0) for k in ("backpack", "fuel_tank", "night_battery", "medkit", "ammo_pouch", "field_radio", "medics_bag", "harmonica")}
+    | {k: (160, 20, 0) for k in ("backpack", "fuel_tank", "night_battery", "medkit", "ammo_pouch", "field_radio", "medics_bag", "harmonica", "field_manual")}
     | {"binoculars": (40, 150, 0), "wire_roll": (25, 0, -35), "geophone": (15, 25, 0), "officers_whistle": (20, 60, 0)}
 )
 

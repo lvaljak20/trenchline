@@ -4,7 +4,7 @@
     python tools/generate.py            # everything
     python tools/generate.py --no-sound # skip the sounds
 
-Do not edit what it writes: src/weapons.rs, src/meshes.bin, src/attachments.rs, src/grenades.rs, src/recipes.rs, assets/ and data/.
+Do not edit what it writes: src/weapons.rs, src/pages.rs, src/meshes.bin, src/attachments.rs, src/grenades.rs, src/recipes.rs, assets/ and data/.
 """
 
 import argparse
@@ -34,6 +34,7 @@ from models import gear as shapes, kit, spent, uniform, ww2 as later  # noqa: E4
 import artillery
 import cuts  # noqa: E402
 import designs  # noqa: E402
+import manual  # noqa: E402
 import trench  # noqa: E402
 from models.attachments import HEIGHTS, MODELS as ATTACHMENT_MODELS  # noqa: E402
 
@@ -424,7 +425,7 @@ WOODS = "oak spruce birch jungle acacia dark_oak mangrove cherry pale_oak bamboo
 COLOURS = (
     "white light_gray gray black brown red orange yellow lime green cyan light_blue blue purple magenta pink".split()
 )
-GROUPS = {"planks": [f"{w}_planks" for w in WOODS], "wool": [f"{c}_wool" for c in COLOURS]}
+GROUPS = {"planks": [f"{w}_planks" for w in WOODS], "wool": [f"{c}_wool" for c in COLOURS], "slabs": [f"{w}_slab" for w in WOODS], "coals": ["coal", "charcoal"]}
 
 
 def read(name):
@@ -1208,6 +1209,14 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         f"screen.{MOD}.remove": "Remove",
         f"screen.{MOD}.any_planks": "Any planks",
         f"screen.{MOD}.any_wool": "Any wool",
+        f"screen.{MOD}.manual_recipes": "Recipes",
+        f"screen.{MOD}.manual_search": "Search...",
+        f"screen.{MOD}.manual_none": "Nothing is called that.",
+        f"screen.{MOD}.manual_pick": "Pick a kind on the left, or search for a name. Then click a thing to see what it is made of.",
+        f"screen.{MOD}.manual_by_hand": "At a crafting table",
+        f"screen.{MOD}.manual_station": "At a Weapon Station",
+        f"screen.{MOD}.manual_takes": "Takes",
+        f"screen.{MOD}.manual_back": "Back",
         f"screen.{MOD}.no_gun": "Hold a gun to change its attachments.",
         f"screen.{MOD}.no_fits": "Nothing fits this gun.",
         f"screen.{MOD}.none_carried": "You carry none",
@@ -1423,6 +1432,8 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         ASSETS / "sounds.json",
         {k: {"subtitle": sub, "sounds": [{"name": named(f), "pitch": p} if p != 1 else named(f) for f, p in files]} for k, (files, sub) in events.items()},
     )
+    lang |= manual.words(lang)
+    write_json(DATA / "recipe/field_manual.json", {"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": ["minecraft:book", "minecraft:iron_nugget"], "result": {"id": f"{MOD}:field_manual", "count": 1}})
     write_json(ASSETS / "lang/en_us.json", lang)
 
 
@@ -1507,6 +1518,7 @@ def main():
     write_rust(ROOT / "src/grenades.rs", rust_grenades(grenades, gear))
     write_rust(ROOT / "src/pieces.rs", artillery.rust(PIECES, SHELLS, placed.PIECES))
     content(guns, icons, models, sheets, displays, geometry, attachments, ammo, grenades, gear)
+    write_rust(ROOT / "src/pages.rs", manual.rust(DATA / "recipe", GROUPS))
     synth.write(ASSETS / "sounds")
     rows = "".join(f'    ("{k}", {tunes.ticks(k)}),\n' for k in tunes.TUNES)
     head = "//! Written by tools/generate.py from tools/tunes.py. Do not edit.\n\n"
