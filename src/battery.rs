@@ -42,8 +42,16 @@ const SAFE: f64 = 24.0;
 /// How much higher or lower than the target the first round may fall, and how often that is tried.
 const LEVEL: f64 = 4.0;
 const TRIES: usize = 24;
-/// Ticks between two savings, and between two words to who has a radio.
-const SAVES: i64 = 40;
+/// Ticks between two words to who has a radio.
+const TELLS: i64 = 40;
+/// How many guns have their shells counted in a tick, and how many have their aim worked out. Both
+/// take long, there may be any number of guns, and the game stops a mod that takes too long.
+const COUNTED: usize = 2;
+const LAYS: usize = 2;
+/// How many fire in a tick, so that their shells do not all come down in the same one.
+const SHOTS: usize = 2;
+/// How many guns are tried for an order right when it is given.
+const TRIED: usize = 4;
 /// How far around the target rounds are felt.
 const WIDE: f64 = 12.0;
 
@@ -82,6 +90,8 @@ struct Order {
 #[derive(Default)]
 struct Guns {
     all: Vec<Known>,
+    /// Which of them is looked at next.
+    next: usize,
     dirty: bool,
 }
 
@@ -92,6 +102,8 @@ struct State {
     orders: Vec<Order>,
     aimed: HashMap<u128, (LevelRef, Aimed, i64)>,
     told: HashMap<u128, Battery>,
+    /// The dimensions where someone has a radio.
+    heard: Vec<LevelRef>,
     rng: Rng,
 }
 
@@ -103,6 +115,7 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
         orders: Vec::new(),
         aimed: HashMap::new(),
         told: HashMap::new(),
+        heard: Vec::new(),
         rng: Rng::new(0xBA77),
     })
 });
@@ -267,6 +280,7 @@ fn begin(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, what: us
     guns.sort_by_key(|k| (k.shells == 0, far(k)));
     let mut tasks: Vec<Task> = Vec::new();
     let mut busy = false;
+    let mut tried = 0;
     for k in guns {
         let most = if what == ONE { 1 } else { GUNS };
         if tasks.len() >= most {
@@ -287,7 +301,13 @@ fn begin(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, what: us
                 left(level, k.pos);
                 continue;
             };
-            if piece.rapid.is_some() || lay(host, level, k.pos, piece, at).is_none() {
+            if piece.rapid.is_some() || !reaches(k.pos, piece, at) {
+                continue;
+            }
+            // Whether something is in its way is seen for the first ones. The others find out when
+            // it is their turn.
+            tried += 1;
+            if tried <= TRIED && lay(host, level, k.pos, piece, at).is_none() {
                 continue;
             }
         }
@@ -358,6 +378,18 @@ fn lay(
     best.map(|(_, aim)| aim)
 }
 
+/// Whether a gun can throw a shell that far at all.
+fn reaches(pos: Pos, piece: &'static rules::Piece, at: V3) -> bool {
+    let from = artillery::pivot(pos, piece);
+    let good = |steep| {
+        matches!(
+            artillery::aim_at(piece, from, at, steep),
+            Some((_, Reach::Good))
+        )
+    };
+    good(false) || good(true)
+}
+
 /// The observer wants the next round elsewhere. It is fired at once.
 fn correct(host: &mut dyn ServerHost, player: PlayerRef, m: &Correct) {
     let id = player.uuid();
@@ -413,10 +445,24 @@ enum Step {
     Ready,
     Done,
     Empty,
+    /// It cannot hit there.
+    Far,
+}
+
+/// How many more guns may have their aim worked out, and may fire, in this tick.
+struct Can {
+    lay: usize,
+    fire: usize,
 }
 
 /// One gun does its part of an order.
-fn work(host: &mut dyn ServerHost, o: &Order, t: &mut Task, aimed: Aimed) -> (Step, Option<f64>) {
+fn work(
+    host: &mut dyn ServerHost,
+    o: &Order,
+    t: &mut Task,
+    aimed: Aimed,
+    can: &mut Can,
+) -> (Step, Option<f64>) {
     let level = o.level;
     if !level.is_loaded(host, t.pos) {
         t.waited += 1;
@@ -441,6 +487,10 @@ fn work(host: &mut dyn ServerHost, o: &Order, t: &mut Task, aimed: Aimed) -> (St
         return (Step::Done, None);
     }
     if t.aim.is_none() {
+        if can.lay == 0 {
+            return (Step::Goes, None);
+        }
+        can.lay -= 1;
         let n = f64::from(ROUNDS[o.what].saturating_sub(t.left));
         let mut at = aimed.falls();
         if o.what == CREEP {
@@ -455,7 +505,7 @@ fn work(host: &mut dyn ServerHost, o: &Order, t: &mut Task, aimed: Aimed) -> (St
         t.laid = false;
     }
     let Some(aim) = t.aim else {
-        return (Step::Done, None);
+        return (Step::Far, None);
     };
     let old = saved.clone();
     if !t.laid {
@@ -483,7 +533,14 @@ fn work(host: &mut dyn ServerHost, o: &Order, t: &mut Task, aimed: Aimed) -> (St
         return (Step::Ready, None);
     }
     let from = artillery::pivot(t.pos, piece);
-    let falls = artillery::comes_down(host, level, piece, from, saved.aim);
+    if can.fire == 0 {
+        return (Step::Goes, None);
+    }
+    can.fire -= 1;
+    // Only the first round is announced.
+    let falls = (!o.shot)
+        .then(|| artillery::comes_down(host, level, piece, from, saved.aim))
+        .flatten();
     if artillery::shoot(host, level, t.pos, o.caller) {
         t.left = t.left.saturating_sub(1);
         t.aim = None;
@@ -496,14 +553,18 @@ fn work(host: &mut dyn ServerHost, o: &Order, t: &mut Task, aimed: Aimed) -> (St
 fn tick_orders(host: &mut dyn ServerHost, now: i64) {
     let orders = std::mem::take(&mut state().orders);
     let mut still = Vec::new();
+    let mut can = Can {
+        lay: LAYS,
+        fire: SHOTS,
+    };
     for mut o in orders {
         let aimed = state().aimed.get(&o.caller).map(|(_, a, _)| *a);
         let mut tasks = std::mem::take(&mut o.tasks);
-        let (mut ready, mut empty, mut keeps) = (0, 0, Vec::new());
+        let (mut ready, mut empty, mut far, mut keeps) = (0, 0, 0, Vec::new());
         let total = tasks.len();
         for mut t in tasks.drain(..) {
             let (step, flies) = match aimed {
-                Some(aimed) => work(host, &o, &mut t, aimed),
+                Some(aimed) => work(host, &o, &mut t, aimed, &mut can),
                 None => (Step::Done, None),
             };
             if let (Some(ticks), false) = (flies, o.shot)
@@ -523,19 +584,24 @@ fn tick_orders(host: &mut dyn ServerHost, now: i64) {
                     ready += 1;
                     keeps.push(t);
                 }
-                Step::Done | Step::Empty => {
+                Step::Done | Step::Empty | Step::Far => {
                     empty += usize::from(matches!(step, Step::Empty));
+                    far += usize::from(matches!(step, Step::Far));
                     if let Some(land) = &t.land {
                         land.release(host);
                     }
                 }
             }
         }
-        if empty == total
-            && !o.shot
+        let why = match total {
+            n if n == empty => Some("guns_empty"),
+            n if n == far => Some("guns_far"),
+            _ => None,
+        };
+        if let Some(why) = why.filter(|_| !o.shot)
             && let Some(caller) = host.player(o.caller)
         {
-            say(host, caller, "guns_empty", Vec::new());
+            say(host, caller, why, Vec::new());
         }
         // A barrage begins with all at once.
         o.open |= ready == keeps.len() || now - o.began > TOGETHER;
@@ -547,40 +613,64 @@ fn tick_orders(host: &mut dyn ServerHost, now: i64) {
     state().orders.append(&mut still);
 }
 
+/// Counts the shells of a few guns, one after the other, where someone has a radio to hear of it.
+fn count(host: &mut dyn ServerHost) {
+    let levels = state().heard.clone();
+    for level in levels {
+        let few: Vec<Pos> = {
+            let mut st = state();
+            let Some(guns) = st.guns.get_mut(level.dimension_id()) else {
+                continue;
+            };
+            let from = if guns.next < guns.all.len() {
+                guns.next
+            } else {
+                0
+            };
+            guns.next = from + COUNTED;
+            let few = guns.all.iter().skip(from).take(COUNTED);
+            few.map(|k| k.pos).collect()
+        };
+        for pos in few {
+            if !level.is_loaded(host, pos) {
+                continue;
+            }
+            let Some(shells) = artillery::shells_at(host, level, pos) else {
+                left(level, pos);
+                continue;
+            };
+            let mut st = state();
+            if let Some(guns) = st.guns.get_mut(level.dimension_id())
+                && let Some(k) = guns.all.iter_mut().find(|k| k.pos == pos)
+                && k.shells != shells
+            {
+                k.shells = shells;
+                guns.dirty = true;
+            }
+        }
+    }
+}
+
 /// Who has a radio knows how many guns answer, and what they have left.
 fn tell(host: &mut dyn ServerHost) {
     let Some(ch) = net::channels() else { return };
+    let mut heard = Vec::new();
     for player in host.players().server_players() {
         let Some(level) = player.level(host) else {
             continue;
         };
         let guns = if radio::has_radio(host, player) {
+            if !heard.contains(&level) {
+                heard.push(level);
+            }
             answer(host, player, level)
         } else {
             Vec::new()
         };
         let mut all = Battery::default();
         for k in guns {
-            let shells = if level.is_loaded(host, k.pos) {
-                let Some(shells) = artillery::shells_at(host, level, k.pos) else {
-                    left(level, k.pos);
-                    continue;
-                };
-                let mut st = state();
-                let guns = st.guns.get_mut(level.dimension_id());
-                let old = guns.and_then(|g| {
-                    let k = g.all.iter_mut().find(|o| o.pos == k.pos)?;
-                    (k.shells != shells).then(|| k.shells = shells)?;
-                    g.dirty = true;
-                    Some(())
-                });
-                let _ = old;
-                shells
-            } else {
-                k.shells
-            };
             all.guns += 1;
-            all.shells += shells as i32;
+            all.shells += k.shells as i32;
         }
         let id = player.uuid();
         let same = state().told.get(&id).unwrap_or(&Battery::default()) == &all;
@@ -589,6 +679,7 @@ fn tell(host: &mut dyn ServerHost) {
             state().told.insert(id, all);
         }
     }
+    state().heard = heard;
 }
 
 pub fn tick(host: &mut dyn ServerHost) {
@@ -601,7 +692,8 @@ pub fn tick(host: &mut dyn ServerHost) {
         correct(host, player, &m);
     }
     tick_orders(host, now);
-    if now % SAVES == 0 {
+    count(host);
+    if now % TELLS == 0 {
         tell(host);
     }
 }
@@ -653,6 +745,7 @@ pub fn stop() {
     st.orders.clear();
     st.aimed.clear();
     st.told.clear();
+    st.heard.clear();
     drop(st);
     READ.lock().unwrap_or_else(|e| e.into_inner()).clear();
 }

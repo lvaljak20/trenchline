@@ -12,10 +12,10 @@ use mod_api::{
     BlockEntityPart, BlockEntityRenderBoundingBoxEvent, BlockEntitySubmitEvent,
     BlockEntityUpdateTagEvent, BlockEntityViewDistanceEvent, BlockKey, BlockPart,
     ChunkRequestTicket, ClientHost, ClipBlock, ClipFluid, Compound, EntityRef, Host,
-    HostTransaction, InteractionResult, ItemPlace, ItemResource, LevelRandomHost, LevelRef,
+    HostTransaction, InteractionResult, ItemKey, ItemResource, LevelRandomHost, LevelRef,
     LivingRef, ParticleKey, ParticleOptions, PlayerRef, PreRemoveSideEffectsEvent, Registrar,
-    ServerHost, SetPlacedByEvent, SoundSource, Tag, Text, TicketController, UseItemOnEvent,
-    UseWithoutItemEvent,
+    STORAGE, ServerHost, SetPlacedByEvent, SoundSource, StoragePage, Tag, Text, TicketController,
+    UseItemOnEvent, UseWithoutItemEvent,
 };
 
 use crate::engine::artillery::{self as rules, Class, Load, Piece, Shell};
@@ -236,7 +236,10 @@ pub fn is_piece(block: BlockKey) -> bool {
 }
 
 pub fn shell_of(stack: &ItemStack) -> Option<&'static Shell> {
-    let item = stack.item();
+    shell_kept(stack.item())
+}
+
+fn shell_kept(item: ItemKey) -> Option<&'static Shell> {
     let n = KEYS.get()?.shells.iter().position(|i| *i == item)?;
     SHELLS.get(n)
 }
@@ -531,37 +534,69 @@ fn crates(host: &dyn ServerHost, level: LevelRef, [x, y, z]: [i32; 3]) -> Vec<[i
         .collect()
 }
 
-/// Every stack of shells of this class in the crates beside a gun.
-fn stored(
-    host: &mut dyn ServerHost,
-    level: LevelRef,
+/// A stack of shells in a crate.
+struct Stored {
     pos: [i32; 3],
-    class: Class,
-) -> Vec<(ItemPlace, ItemStack, &'static Shell)> {
-    let slots = crates(host, level, pos).into_iter().flat_map(|pos| {
-        (0..CRATE_SLOTS).map(move |slot| ItemPlace::BlockEntity {
-            level,
-            pos,
-            side: None,
-            slot,
-        })
-    });
-    slots
-        .filter_map(|place| {
-            let stack = place.stack(host)?;
-            let shell = shell_of(&stack).filter(|s| s.class == class)?;
-            Some((place, stack, shell))
-        })
-        .collect()
+    kind: ItemResource,
+    count: u32,
+    shell: &'static Shell,
+}
+
+impl Stored {
+    /// Takes so many out of the crate. False if they are not there.
+    fn take(&self, host: &mut dyn ServerHost, level: LevelRef, n: u32) -> bool {
+        let Some(store) = level.capability(host, &STORAGE, self.pos, None) else {
+            return false;
+        };
+        let taken =
+            host.transaction(
+                |host, tx| match store.extract(host, tx, &self.kind, u64::from(n)) {
+                    all if all == u64::from(n) => Ok(()),
+                    some => Err(some),
+                },
+            );
+        if let Err(some) = &taken {
+            eprintln!("trenchline: a shell crate gave {some:?} of {n}");
+        }
+        taken.is_ok()
+    }
+}
+
+/// Every stack of shells of this class in the crates beside a gun. A crate is asked for all it holds
+/// at once: with many guns, to ask slot by slot took so long that the game stopped the mod.
+fn stored(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3], class: Class) -> Vec<Stored> {
+    let mut out = Vec::new();
+    let Ok(mut page) = StoragePage::new(CRATE_SLOTS) else {
+        return out;
+    };
+    for pos in crates(host, level, pos) {
+        let Some(store) = level.capability(host, &STORAGE, pos, None) else {
+            continue;
+        };
+        if store.page(host, 0, &mut page).is_err() {
+            continue;
+        }
+        for (kind, count) in page.entries() {
+            if let Some(shell) = shell_kept(kind.item()).filter(|s| s.class == class) {
+                out.push(Stored {
+                    pos,
+                    kind: kind.clone(),
+                    count: u32::try_from(*count).unwrap_or(u32::MAX),
+                    shell,
+                });
+            }
+        }
+    }
+    out
 }
 
 /// How many shells of each kind lie ready beside a gun. Empty for none at all.
 fn stock(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3], class: Class) -> Vec<u32> {
     let mut out = Vec::new();
-    for (_, stack, shell) in stored(host, level, pos, class) {
+    for s in stored(host, level, pos, class) {
         out.resize(SHELLS.len(), 0);
-        if let Some(n) = SHELLS.iter().position(|s| s.id == shell.id) {
-            out[n] += stack.count();
+        if let Some(n) = SHELLS.iter().position(|x| x.id == s.shell.id) {
+            out[n] += s.count;
         }
     }
     out
@@ -946,10 +981,10 @@ fn load(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32
         .find_map(|(slot, s)| Some((slot, shell_of(&s).filter(|x| x.class == piece.class)?, s)));
     let is = |s: &'static Shell| wanted.is_some_and(|w| w.id == s.id);
     let mut near = stored(host, level, pos, piece.class);
-    near.sort_by_key(|(_, _, s)| !is(s));
+    near.sort_by_key(|s| !is(s.shell));
     // What is carried goes first, unless only the crate has the kind that is wanted.
-    let crate_first = near.first().is_some_and(|(_, _, s)| is(s))
-        && !found.as_ref().is_some_and(|(_, s, _)| is(s));
+    let crate_first =
+        near.first().is_some_and(|s| is(s.shell)) && !found.as_ref().is_some_and(|(_, s, _)| is(s));
     if let Some((slot, shell, stack)) = found.filter(|_| !crate_first) {
         let n = insert(host, player, level, pos, shell, stack.count());
         if n > 0 {
@@ -957,17 +992,13 @@ fn load(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: [i32
         }
         return;
     }
-    let Some((place, stack, shell)) = near.into_iter().next() else {
+    let Some(first) = near.first() else {
         let line = message("gun_none", vec![class_name(piece.class)]);
         return tell(host, player, line);
     };
-    let n = insert(host, player, level, pos, shell, stack.count());
+    let n = insert(host, player, level, pos, first.shell, first.count);
     if n > 0 {
-        let kind = ItemResource::of(&stack);
-        let taken = host.transaction(|host, tx| Ok::<u32, ()>(place.extract(host, tx, &kind, n)));
-        if taken != Ok(n) {
-            eprintln!("trenchline: a shell crate gave {taken:?} of {n}");
-        }
+        first.take(host, level, n);
     }
 }
 
@@ -1050,18 +1081,15 @@ pub fn load_alone(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3], fre
     // What bursts reaches further than what is thrown from the muzzle.
     let fits = |s: &Shell| !matches!(s.load, Load::Canister { .. });
     let mut near = stored(host, level, pos, piece.class);
-    near.retain(|(_, _, s)| fits(s));
-    near.sort_by_key(|(_, _, s)| !s.id.ends_with("_he"));
+    near.retain(|s| fits(s.shell));
+    near.sort_by_key(|s| !s.shell.id.ends_with("_he"));
     let (shell, n) = match near.into_iter().next() {
-        Some((place, stack, shell)) => {
-            let n = piece.salvo.min(stack.count());
-            let kind = ItemResource::of(&stack);
-            let taken =
-                host.transaction(|host, tx| Ok::<u32, ()>(place.extract(host, tx, &kind, n)));
-            if taken != Ok(n) {
+        Some(s) => {
+            let n = piece.salvo.min(s.count);
+            if !s.take(host, level, n) {
                 return false;
             }
-            (shell, n)
+            (s.shell, n)
         }
         None if free => {
             let first = SHELLS.iter().find(|s| s.class == piece.class && fits(s));

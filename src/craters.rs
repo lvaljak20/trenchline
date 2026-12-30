@@ -19,8 +19,6 @@ use crate::{config, night, thrown};
 
 /// The most blocks that break in a tick. The rest go in the next ones.
 const EACH: usize = 220;
-/// How many craters are worked out in a tick.
-const WORKS: usize = 2;
 /// The most blasts that still dig.
 const MOST: usize = 64;
 /// How far blasts are heard, in blocks.
@@ -162,11 +160,12 @@ pub fn busy() -> bool {
 
 /// Once a tick: what blasts broke goes, the nearest first.
 pub fn tick(host: &mut dyn ServerHost) {
-    for _ in 0..WORKS {
-        let next = state().waits.pop_front();
-        if let Some((level, at, damage)) = next {
-            dig(host, level, at, damage);
-        }
+    let next = state().waits.pop_front();
+    // To work out a crater, and what is done when it is dug, take the longest. A tick does only one
+    // of them, and only for one crater.
+    let mut ended = next.is_some();
+    if let Some((level, at, damage)) = next {
+        dig(host, level, at, damage);
     }
     let digs = std::mem::take(&mut state().digs);
     let mut left = EACH;
@@ -181,9 +180,10 @@ pub fn tick(host: &mut dyn ServerHost) {
             d.done += n;
             left -= n;
         }
-        if d.done < d.cells.len() {
+        if d.done < d.cells.len() || ended {
             still.push(d);
         } else {
+            ended = true;
             if d.power >= CHURNS {
                 churn(host, &d);
             }
