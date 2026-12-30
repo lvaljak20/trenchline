@@ -76,7 +76,7 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 
 - **Grenades:** explosive ones, a sticky bomb, a rifle grenade, a Molotov cocktail, smoke and fire, and tear gas, chlorine, phosgene and mustard gas. Gas sinks into trenches. A gas mask stops it while its filter lasts.
 - **Fire:** Molotovs, incendiary shells and flamethrowers set the world alight with real fire. The fuel burns on any ground for a while. Houses, trees and grass go on burning after it, so think before you throw.
-- **Flares:** a white flare hangs under its parachute and lights the ground, and red and green ones are signals.
+- **Flares:** a white flare drifts down slowly and lights the ground, and red and green ones are signals.
 - **Night fighting:** muzzle flashes are seen from far away, and monsters come for whoever fired in the dark. A Flash Hider or a silenced gun gives you away less. Searchlights throw a long beam and blind whoever looks into it.
 - **Mines and traps:** four kinds of mine, trip wires that set off a grenade, flare or bell, bear traps, spikes, dynamite and satchel charges with a blasting machine, a mine detector and wire cutters.
 - **Your own uniform:** there is one uniform, and you decide what it looks like. The Uniforms tab of the Weapon Station has 24 hats, 12 jackets, three kinds of trousers, four kinds of boots and a horse armor.

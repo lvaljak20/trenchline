@@ -1,11 +1,11 @@
 //! What shines in the dark on this player's screen: the flashes of others' guns, blasts, flares
-//! under their parachutes and searchlights, and the mist that hides them.
+//! and searchlights, and the mist that hides them.
 
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use mod_api::{
     ClientHost, ClipBlock, ClipFluid, ComputeFogColorEvent, DrawContext, FogType, RenderFogEvent,
-    RenderLevelStageEvent, WorldDepth, WorldLine, WorldQuad,
+    RenderLevelStageEvent,
 };
 
 use super::glow::{Lights, argb, long};
@@ -166,34 +166,6 @@ fn flicker(now: u64, id: u16) -> f64 {
     0.86 + 0.08 * (t * 21.0).sin() + 0.06 * (t * 47.0).sin()
 }
 
-/// The silk over a flare and its lines.
-fn parachute(at: V3, now: u64, event: &mut RenderLevelStageEvent<'_>) {
-    let t = now as f64 / 1000.0;
-    let (sx, sz) = ((t * 0.9).sin() * 0.25, (t * 0.7).cos() * 0.25);
-    let ring = |x: f64, z: f64| [at[0] + sx + x * 0.85, at[1] + 2.1, at[2] + sz + z * 0.85];
-    let top = |x: f64, z: f64| [at[0] + sx + x * 0.4, at[1] + 2.6, at[2] + sz + z * 0.4];
-    let square = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
-    let mut quads = Vec::new();
-    let mut lines = Vec::new();
-    for n in 0..4 {
-        let ((ax, az), (bx, bz)) = (square[n], square[(n + 1) % 4]);
-        let corners = [top(ax, az), ring(ax, az), ring(bx, bz), top(bx, bz)];
-        let shade = if n % 2 == 0 { 0xF0E8_E4D6 } else { 0xF0CF_CABB };
-        quads.push(WorldQuad::new(corners, shade, WorldDepth::Tested));
-        lines.push(WorldLine::new(
-            ring(ax, az),
-            at,
-            0xC0B0_AC9C,
-            1.0,
-            WorldDepth::Tested,
-        ));
-    }
-    let lid = square.map(|(x, z)| top(x, z));
-    quads.push(WorldQuad::new(lid, 0xF0F4_F0E4, WorldDepth::Tested));
-    let _ = event.draw.quads(&quads);
-    let _ = event.draw.lines(&lines);
-}
-
 /// How much a lamp shines into eyes that look along `look`, 0 to 1.
 fn dazzle(lamp: &Lamp, eye: V3, look: V3) -> f64 {
     let to: V3 = std::array::from_fn(|i| eye[i] - lamp.at[i]);
@@ -217,7 +189,6 @@ pub fn draw(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
     let mut l = Lights::new(camera, mist);
     shots::shine(host, now, &mut l);
     flame::shine(now, &mut l);
-    let mut hung = Vec::new();
     {
         let mut st = state();
         st.bursts.retain_mut(|b| {
@@ -249,9 +220,6 @@ pub fn draw(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
             let r = (if f.lit { 0.8 } else { 0.35 }) + l.far(at) * 0.022;
             l.round(at, r * bright, f.colour, 1.0);
             l.round(at, r * 5.0, f.colour, 0.34 * bright);
-            if f.lit {
-                hung.push(at);
-            }
         }
     }
     let me = host.local_player();
@@ -292,9 +260,6 @@ pub fn draw(host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
         }
     }
     state().dazzles = dazzled;
-    for at in hung {
-        parachute(at, now, event);
-    }
     l.draw(host, event);
 }
 

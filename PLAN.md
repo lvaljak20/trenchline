@@ -77,7 +77,7 @@ Each one ends with something playable.
 23. **Marks of battle (built, tested by a player).** Rubble of broken walls, cracked bricks, trees that shells bring down, and a Pioneer Hammer that rebuilds what explosions broke.
 24. **Guns that answer the radio (built, tested by script in the game, not yet by a player).** Placed guns turn, load from their crates and fire when an observer calls; the first round misses, the arrow keys correct it, and all of them fire together or creep forward.
 25. **Engineers (built, tested by script in the game, not yet by a player).** A spade that digs a piece of trench or tunnel, wire off a roll, bridges over trenches, props against earth that shells bring down, and a Geophone that hears digging.
-26. **Night, fire and weather (built, tested by script in the game, not yet by a player).** Tracers that glow in each country's colour and bounce, real fire from flamethrowers, Molotovs and incendiary shells, muzzle flashes that give you away, flares under parachutes, a searchlight that blinds, and mist.
+26. **Night, fire and weather (built, tested by script in the game, not yet by a player).** Tracers that glow in each country's colour and bounce, real fire from flamethrowers, Molotovs and incendiary shells, muzzle flashes that give you away, glowing flares, a searchlight that blinds, and mist.
 27. **Vehicles,** as a separate mod that works together with Trenchline. Not started.
 28. **Submission to the Horizon registry.**
 

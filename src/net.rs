@@ -403,7 +403,7 @@ pub struct GlowAt {
     pub r: u8,
     pub g: u8,
     pub b: u8,
-    /// It hangs under its parachute.
+    /// It burns at its full height, and drifts down.
     pub lit: bool,
 }
 
