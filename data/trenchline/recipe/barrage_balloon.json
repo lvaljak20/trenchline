@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "zzz",
+    "zTz",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "T": "minecraft:string",
+    "z": "#minecraft:wool"
+  },
+  "result": {
+    "id": "trenchline:barrage_balloon",
+    "count": 1
+  }
+}

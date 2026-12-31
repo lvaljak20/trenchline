@@ -34,6 +34,8 @@ const MARK_SECONDS: f64 = 0.35;
 /// Copied out of the state, as nothing of the game may be called while that is locked.
 struct Seen {
     rounds: u32,
+    /// In the pistol in the other hand.
+    other: Option<u32>,
     magazine: u32,
     pellets: u32,
     /// None in creative.
@@ -64,6 +66,7 @@ fn seen() -> Option<Seen> {
     });
     Some(Seen {
         rounds: h.rounds,
+        other: st.off.as_ref().map(|o| o.rounds),
         magazine: h.spec.magazine,
         pellets: h.spec.pellets,
         reserve: st.reserve,
@@ -219,6 +222,7 @@ pub fn belt(host: &dyn ClientHost, draw: &mut dyn DrawContext, b: Belt) -> [f32;
     };
     let seen = Seen {
         rounds: b.rounds,
+        other: None,
         magazine: b.full,
         pellets: 1,
         reserve: b.reserve,
@@ -265,8 +269,12 @@ fn panel(
 
     // Both numbers stand on one line, at either side of the stroke.
     let base = y + h - 4.0;
-    let large = crisp(host, 2.0);
-    let loaded = seen.rounds.to_string();
+    // The left hand's rounds stand to the left.
+    let large = crisp(host, if seen.other.is_some() { 1.5 } else { 2.0 });
+    let loaded = match seen.other {
+        Some(other) => format!("{other} {}", seen.rounds),
+        None => seen.rounds.to_string(),
+    };
     let wide = draw.text_width(&loaded) * large;
     let at = [x + STROKE - 3.0 - wide, base - 7.0 * large];
     draw.text_scaled(&loaded, at, colour, true, large);

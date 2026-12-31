@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/listening_set"
+    },
+    "facing=east": {
+      "model": "trenchline:block/listening_set",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/listening_set",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/listening_set",
+      "y": 270
+    }
+  }
+}

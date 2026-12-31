@@ -1,0 +1,35 @@
+{
+  "template": "minecraft:white_glazed_terracotta",
+  "properties": {
+    "hardness": 2.0,
+    "explosion_resistance": 6.0,
+    "sounds": "minecraft:iron_block",
+    "requires_tool": false,
+    "occludes": false
+  },
+  "shapes": {
+    "default": [
+      [
+        0.06,
+        0,
+        0.06,
+        0.94,
+        0.75,
+        0.94
+      ]
+    ]
+  },
+  "state_properties": {
+    "balloon": {
+      "type": "enum",
+      "values": [
+        "none",
+        "down",
+        "up"
+      ]
+    }
+  },
+  "default_state": {
+    "balloon": "down"
+  }
+}

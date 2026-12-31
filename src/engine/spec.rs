@@ -80,6 +80,11 @@ pub struct GunSpec {
 }
 
 impl GunSpec {
+    /// Whether one can be held in each hand.
+    pub fn pairs(&self) -> bool {
+        self.category == "pistol" && !self.once()
+    }
+
     /// Sets its lever to single shots, which go where they are aimed.
     pub fn single(&mut self) {
         self.automatic = false;

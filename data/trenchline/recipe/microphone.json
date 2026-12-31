@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "NON",
+    " R ",
+    "K K"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "N": "minecraft:iron_nugget",
+    "O": "minecraft:note_block",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "trenchline:microphone",
+    "count": 2
+  }
+}

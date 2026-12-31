@@ -11,11 +11,12 @@ pub enum Kind {
     BearTrap,
     Dynamite,
     Satchel,
+    Torpedo,
     TripWire,
 }
 
 /// The blocks, by their paths.
-pub const TRAPS: [(&str, Kind); 11] = [
+pub const TRAPS: [(&str, Kind); 12] = [
     ("mine", Kind::Mine),
     ("s_mine", Kind::Jumping),
     ("heavy_mine", Kind::Heavy),
@@ -23,6 +24,7 @@ pub const TRAPS: [(&str, Kind); 11] = [
     ("bear_trap", Kind::BearTrap),
     ("dynamite", Kind::Dynamite),
     ("satchel_charge", Kind::Satchel),
+    ("bangalore_torpedo", Kind::Torpedo),
     ("trip_wire", Kind::TripWire),
     ("trip_wire_grenade", Kind::TripWire),
     ("trip_wire_flare", Kind::TripWire),
@@ -52,7 +54,7 @@ impl Kind {
     }
 
     pub fn is_charge(self) -> bool {
-        matches!(self, Kind::Dynamite | Kind::Satchel)
+        matches!(self, Kind::Dynamite | Kind::Satchel | Kind::Torpedo)
     }
 
     /// The damage at the middle of its blast, and the blocks it reaches.
@@ -63,6 +65,8 @@ impl Kind {
             Kind::Heavy => (70.0, 7.0),
             Kind::Dynamite => (45.0, 7.0),
             Kind::Satchel => (80.0, 11.0),
+            // One pipe of it.
+            Kind::Torpedo => (30.0, 6.0),
             Kind::Gas | Kind::BearTrap | Kind::TripWire => return None,
         })
     }
@@ -70,7 +74,7 @@ impl Kind {
     pub fn sets_off(self, by: Step) -> bool {
         match self {
             Kind::Heavy => by.tonnes >= 1.0 || by.wide >= HEAVY || (by.living && by.crowd >= CROWD),
-            Kind::Dynamite | Kind::Satchel => false,
+            Kind::Dynamite | Kind::Satchel | Kind::Torpedo => false,
             // One who sneaks sees where the feet go.
             _ => by.living && (!by.sneaks || by.tonnes > 0.0),
         }

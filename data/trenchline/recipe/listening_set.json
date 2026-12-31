@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "clc",
+    "ORO",
+    "PPP"
+  ],
+  "key": {
+    "O": "minecraft:note_block",
+    "P": "#minecraft:planks",
+    "R": "minecraft:redstone",
+    "c": "minecraft:copper_ingot",
+    "l": "minecraft:leather"
+  },
+  "result": {
+    "id": "trenchline:listening_set",
+    "count": 1
+  }
+}

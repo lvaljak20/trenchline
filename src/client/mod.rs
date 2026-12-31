@@ -90,7 +90,33 @@ struct Held {
     rounds: u32,
 }
 
+impl Held {
+    /// Taken in hand at the first time, ready at the second.
+    fn drawn(
+        slot: usize,
+        (gun, spec): (&'static Gun, GunSpec),
+        parts: Vec<&'static Attachment>,
+        rounds: u32,
+        [drawn_at, ready_at]: [f64; 2],
+    ) -> Self {
+        Self {
+            slot,
+            gun,
+            parts,
+            spec,
+            drawn_at,
+            ready_at,
+            last_shot: f64::NEG_INFINITY,
+            last_stab: f64::NEG_INFINITY,
+            bolt_sounds: 2,
+            rounds,
+        }
+    }
+}
+
 struct Phase {
+    /// Of the pistol in the other hand.
+    off: bool,
     phase: u8,
     count: u8,
     began: f64,
@@ -103,6 +129,9 @@ struct State {
     clock: u64,
     ticks: u32,
     held: Option<Held>,
+    /// The pistol in the other hand, and whether it is its turn.
+    off: Option<Held>,
+    turn_off: bool,
     phase: Option<Phase>,
     pulled: Option<f64>,
     /// The trigger is still held from a pull, for a gun that keeps firing.
@@ -142,6 +171,8 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
         clock: 0,
         ticks: 0,
         held: None,
+        off: None,
+        turn_off: false,
         phase: None,
         pulled: None,
         holding: false,
@@ -250,7 +281,20 @@ fn gun_in_hand(host: &dyn ClientHost) -> Option<InHand> {
         return None;
     }
     let player = host.local_player()?;
-    let stack = LivingRef::new(player.entity()).hand_item(host, Hand::Main)?;
+    in_hand(host, player, Hand::Main)
+}
+
+/// The pistol in the other hand, if there is one in each.
+fn pistol_beside(host: &dyn ClientHost, main: &InHand) -> Option<InHand> {
+    let off = main
+        .spec
+        .pairs()
+        .then(|| in_hand(host, main.player, Hand::Off));
+    off.flatten().filter(|h| h.spec.pairs())
+}
+
+fn in_hand(host: &dyn ClientHost, player: PlayerRef, hand: Hand) -> Option<InHand> {
+    let stack = LivingRef::new(player.entity()).hand_item(host, hand)?;
     let (gun, mut spec) = items::fitted(&stack)?;
     if kit::has_pouch() {
         crate::kit::quicker(&mut spec);
@@ -304,6 +348,8 @@ pub fn tick(host: &mut dyn ClientHost) {
     flame::tick(host);
     prone::tick(host);
     grapple::look(host);
+    let main = gun_in_hand(host);
+    let beside = main.as_ref().and_then(|m| pistol_beside(host, m));
     let Some(InHand {
         player,
         slot,
@@ -311,11 +357,12 @@ pub fn tick(host: &mut dyn ClientHost) {
         gun,
         parts,
         spec,
-    }) = gun_in_hand(host)
+    }) = main
     else {
         {
             let mut st = state();
             st.held = None;
+            st.off = None;
             st.phase = None;
             st.pulled = None;
             st.holding = false;
@@ -328,7 +375,7 @@ pub fn tick(host: &mut dyn ClientHost) {
         return;
     };
     let aim = matches!(host.mapping("key.use"), Ok(Some(m)) if m.down);
-    let aim = aim && !crate::thrown::blinded(host, player.entity());
+    let aim = aim && beside.is_none() && !crate::thrown::blinded(host, player.entity());
     let trigger = matches!(host.mapping("key.attack"), Ok(Some(m)) if m.down);
     let sprinting = player.entity().is_sprinting(host) == Some(true);
     let moves = player.entity().velocity(host).unwrap_or_default();
@@ -397,18 +444,14 @@ pub fn tick(host: &mut dyn ClientHost) {
             st.pulled = None;
             st.holding = false;
             let bolt = st.held.as_ref().map_or(0.0, |h| h.ready_at);
-            st.held = Some(Held {
+            let ready = bolt.max(st.now + spec.draw_ticks as f64 * TICK);
+            st.held = Some(Held::drawn(
                 slot,
-                gun,
-                drawn_at: st.now,
-                ready_at: bolt.max(st.now + spec.draw_ticks as f64 * TICK),
+                (gun, spec),
                 parts,
-                spec,
-                last_shot: f64::NEG_INFINITY,
-                last_stab: f64::NEG_INFINITY,
-                bolt_sounds: 2,
                 rounds,
-            });
+                [st.now, ready],
+            ));
         } else if let Some(h) = st.held.as_mut() {
             if st.now - h.last_shot > RESYNC {
                 h.rounds = rounds;
@@ -426,11 +469,27 @@ pub fn tick(host: &mut dyn ClientHost) {
             if look && free && !start {
                 st.looked = st.now;
             }
-            if thrust && free && !start && h.spec.stab > 0.0 {
+            if thrust && free && !start && h.spec.fires != Fires::Flame {
                 stab = true;
                 h.last_stab = st.now;
                 h.ready_at = st.now + STAB_TICKS as f64 * TICK;
             }
+        }
+        let now = st.now;
+        match (st.off.as_mut(), beside) {
+            (Some(h), Some(b)) if h.gun.item == b.gun.item => {
+                if now - h.last_shot > RESYNC {
+                    h.rounds = b.rounds;
+                }
+                (h.parts, h.spec) = (b.parts, b.spec);
+            }
+            (_, Some(b)) => {
+                draw = true;
+                let ready = now + b.spec.draw_ticks as f64 * TICK;
+                let gun = (b.gun, b.spec);
+                st.off = Some(Held::drawn(b.slot, gun, b.parts, b.rounds, [now, ready]));
+            }
+            (_, None) => st.off = None,
         }
     }
     let Some(ch) = net::channels() else { return };
@@ -496,6 +555,11 @@ pub fn frame(host: &mut dyn ClientHost) {
             let sound = "minecraft:entity.arrow.hit_player".to_owned();
             sounds.push((sound, if kill { 0.5 } else { 1.3 }));
         }
+        if let Some((slot, name)) = fire_other(st, now) {
+            sounds.push((name, 0.97 + 0.06 * st.rng.unit() as f32));
+            shoot = Some((slot, false, true));
+        }
+        let paired = st.off.as_ref().is_some_and(|o| o.rounds > 0);
         let mut aiming = false;
         if let Some(h) = st.held.as_mut() {
             let spec = &h.spec;
@@ -523,7 +587,8 @@ pub fn frame(host: &mut dyn ClientHost) {
                 if h.rounds > 0 {
                     stop = Some(h.slot as u8);
                 }
-            } else if wanted && st.phase.is_none() && now >= h.ready_at {
+            } else if wanted && st.phase.is_none() && now >= h.ready_at && (h.rounds > 0 || !paired)
+            {
                 st.pulled = None;
                 if h.rounds == 0 || st.heat.stopped(spec.id, now) {
                     h.ready_at = now + 0.3;
@@ -532,6 +597,7 @@ pub fn frame(host: &mut dyn ClientHost) {
                 } else {
                     h.rounds -= 1;
                     h.last_shot = now;
+                    st.turn_off = true;
                     if st.heat.shot(spec.id, spec.heat, now) {
                         st.holding = false;
                     }
@@ -554,7 +620,7 @@ pub fn frame(host: &mut dyn ClientHost) {
                     if h.rounds == 0 && spec.pings {
                         sounds.push((event(h.gun, "last"), 1.0));
                     }
-                    shoot = Some((h.slot as u8, st.aim > 0.8));
+                    shoot = Some((h.slot as u8, st.aim > 0.8, false));
                 }
             }
         }
@@ -593,7 +659,7 @@ pub fn frame(host: &mut dyn ClientHost) {
     let Some([yaw, pitch]) = host.local_player().and_then(|p| p.entity().rotation(host)) else {
         return;
     };
-    if let Some((slot, aiming)) = shoot
+    if let Some((slot, aiming, off)) = shoot
         && let Some(ch) = net::channels()
     {
         let shot = Shoot {
@@ -601,6 +667,7 @@ pub fn frame(host: &mut dyn ClientHost) {
             yaw,
             pitch,
             aiming,
+            off,
         };
         let _ = ch.shoot.send(host, &shot);
     }
@@ -608,6 +675,34 @@ pub fn frame(host: &mut dyn ClientHost) {
         let pitch = (pitch + by_pitch as f32).clamp(-90.0, 90.0);
         let _ = host.set_local_rotation(yaw + by_yaw as f32, pitch);
     }
+}
+
+/// Fires the pistol in the other hand, if the trigger is pulled and it is its turn or the first one
+/// cannot. The slot of the first and the sound of the shot.
+fn fire_other(st: &mut State, now: f64) -> Option<(u8, String)> {
+    let main = st.held.as_ref()?;
+    let turn = st.turn_off || main.rounds == 0 || now < main.ready_at;
+    let slot = main.slot as u8;
+    let h = st.off.as_mut()?;
+    let wanted = st.pulled.is_some_and(|at| now - at <= EAGER);
+    let wanted = wanted || (h.spec.automatic && st.holding);
+    let stopped = st.heat.stopped(h.spec.id, now);
+    if !turn || !wanted || st.phase.is_some() || h.rounds == 0 || now < h.ready_at || stopped {
+        return None;
+    }
+    st.pulled = None;
+    st.turn_off = false;
+    h.rounds -= 1;
+    h.last_shot = now;
+    h.ready_at = now + h.spec.bolt_ticks as f64 * TICK;
+    st.heat.shot(h.spec.id, h.spec.heat, now);
+    let side = st.rng.unit() * 2.0 - 1.0;
+    let mut kick = h.spec.recoil.clone();
+    kick.pitch *= st.steady;
+    kick.yaw *= -st.steady;
+    st.recoil.shoot(&kick, false, side);
+    let sound = if h.spec.quiet { "fire_quiet" } else { "fire" };
+    Some((slot, event(h.gun, sound)))
 }
 
 fn toward(value: &mut f64, on: bool, step: f64) {
@@ -628,11 +723,18 @@ pub fn on_reload_phase(m: &ReloadPhase) {
     let mut st = state();
     let st = &mut *st;
     if m.phase == net::PHASE_DONE {
-        st.phase = None;
+        if st.phase.as_ref().is_some_and(|p| p.off == m.off) {
+            st.phase = None;
+            // The other gun comes up again.
+            let other = if m.off { &mut st.held } else { &mut st.off };
+            if let Some(h) = other {
+                h.drawn_at = st.now;
+            }
+        }
         return;
     }
     let lasts = f64::from(m.ticks) * TICK;
-    if let Some(h) = &st.held {
+    if let Some(h) = st.held.as_ref().filter(|_| !m.off) {
         let (spec, now, rng) = (&h.spec, st.now, &mut st.rng);
         let fallen = match m.phase {
             net::PHASE_OPEN => {
@@ -648,6 +750,7 @@ pub fn on_reload_phase(m: &ReloadPhase) {
         st.litter.extend(fallen);
     }
     st.phase = Some(Phase {
+        off: m.off,
         phase: m.phase,
         count: m.count,
         began: st.now,
@@ -739,6 +842,8 @@ struct View {
     /// How far a bipod's legs are down.
     stands: f64,
     left_handed: bool,
+    /// There is a gun in the other hand too, so that does not hold this one.
+    alone: bool,
     /// Seconds since the last shot.
     since_shot: f64,
     rounds: u32,
@@ -747,11 +852,29 @@ struct View {
     litter: Vec<Flying>,
 }
 
-fn view() -> Option<View> {
+/// What is seen of the gun, or of the pistol in the other hand.
+fn view(off: bool) -> Option<View> {
     let st = state();
-    let h = st.held.as_ref()?;
+    let h = if off { &st.off } else { &st.held }.as_ref()?;
+    let paired = st.off.is_some();
+    let mine = st.phase.as_ref().filter(|p| p.off == off);
+    // While the other one is loaded, that takes both hands.
+    let away = match &st.phase {
+        Some(p) if p.off != off && paired => ((st.now - p.began) / 0.2).min(1.0),
+        _ => 0.0,
+    };
+    let away = if away > 0.0
+        && st
+            .phase
+            .as_ref()
+            .is_some_and(|p| p.phase != net::PHASE_OPEN)
+    {
+        1.0
+    } else {
+        away
+    };
     let since = st.now - h.last_shot;
-    let doing = match &st.phase {
+    let doing = match mine {
         Some(p) => {
             let t = ((st.now - p.began) / p.lasts.max(TICK)).clamp(0.0, 1.0);
             match p.phase {
@@ -773,15 +896,18 @@ fn view() -> Option<View> {
         }
     };
     let draw = h.spec.draw_ticks as f64 * TICK;
+    let thrust = anim::thrust((st.now - h.last_stab) / (STAB_TICKS as f64 * TICK));
+    let butt = h.spec.stab <= 0.0;
     let sway = Sway {
         aim: st.aim,
         kick: (-since / 0.07).exp(),
         sprint: st.sprint,
         work: 0.0,
-        lowered: 1.0 - ((st.now - h.drawn_at) / draw).clamp(0.0, 1.0),
+        lowered: (1.0 - ((st.now - h.drawn_at) / draw).clamp(0.0, 1.0)).max(away),
         look: ((st.now - st.looked) / anim::LOOK).clamp(0.0, 1.0),
         looks: st.looks,
-        stab: anim::thrust((st.now - h.last_stab) / (STAB_TICKS as f64 * TICK)),
+        stab: if butt { 0.0 } else { thrust },
+        butt: if butt { thrust } else { 0.0 },
     };
     Some(View {
         sway,
@@ -790,7 +916,8 @@ fn view() -> Option<View> {
         parts: h.parts.clone(),
         through_scope: through_scope(&st),
         stands: ease(st.stands),
-        left_handed: st.left_handed,
+        left_handed: st.left_handed != off,
+        alone: paired && mine.is_none(),
         since_shot: since,
         rounds: h.rounds,
         dry: if st.phase.is_some() {
@@ -798,7 +925,11 @@ fn view() -> Option<View> {
         } else {
             h.rounds == 0
         },
-        litter: st.litter.iter().filter_map(|l| l.at(st.now)).collect(),
+        litter: if off {
+            Vec::new()
+        } else {
+            st.litter.iter().filter_map(|l| l.at(st.now)).collect()
+        },
     })
 }
 

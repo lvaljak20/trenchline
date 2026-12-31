@@ -546,6 +546,7 @@ pub fn shatter(
     }
     vehicles::blast(host, level, at, [damage, radius], steel, thrower);
     traps::shaken(host, level, at, radius, thrower);
+    crate::balloon::burst(host, level, at, radius);
     powder::reached(level, at, radius);
 }
 

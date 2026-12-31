@@ -1,0 +1,59 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "trenchline:barrage_balloon"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "trenchline:barrage_balloon",
+        "state": {
+          "balloon": "down"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "trenchline:barrage_balloon"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "trenchline:barrage_balloon",
+        "state": {
+          "balloon": "up"
+        }
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_ingot",
+          "modifier": [
+            {
+              "type": "minecraft:set_count",
+              "count": 3
+            }
+          ]
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "trenchline:barrage_balloon",
+        "state": {
+          "balloon": "none"
+        }
+      }
+    }
+  ]
+}

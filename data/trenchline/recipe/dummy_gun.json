@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "zKz",
+    "KPP",
+    "PKP"
+  ],
+  "key": {
+    "K": "minecraft:stick",
+    "P": "#minecraft:planks",
+    "z": "#minecraft:wool"
+  },
+  "result": {
+    "id": "trenchline:dummy_gun",
+    "count": 1
+  }
+}

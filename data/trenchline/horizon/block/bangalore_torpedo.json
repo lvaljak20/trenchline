@@ -1,0 +1,92 @@
+{
+  "template": "minecraft:white_glazed_terracotta",
+  "properties": {
+    "hardness": 0.4,
+    "explosion_resistance": 0.0,
+    "sounds": "minecraft:iron_block",
+    "requires_tool": false,
+    "occludes": false
+  },
+  "shapes": {
+    "properties": [
+      "facing"
+    ],
+    "values": {
+      "north": [
+        [
+          0.4,
+          0,
+          0,
+          0.6,
+          0.2,
+          1
+        ]
+      ],
+      "east": [
+        [
+          0,
+          0,
+          0.4,
+          1,
+          0.2,
+          0.6
+        ]
+      ],
+      "south": [
+        [
+          0.4,
+          0,
+          0,
+          0.6,
+          0.2,
+          1
+        ]
+      ],
+      "west": [
+        [
+          0,
+          0,
+          0.4,
+          1,
+          0.2,
+          0.6
+        ]
+      ]
+    },
+    "default": [
+      [
+        0.4,
+        0,
+        0,
+        0.6,
+        0.2,
+        1
+      ]
+    ]
+  },
+  "collision_shapes": {
+    "default": []
+  },
+  "state_properties": {
+    "part": {
+      "type": "enum",
+      "values": [
+        "nose",
+        "pipe"
+      ]
+    },
+    "wire": {
+      "type": "enum",
+      "values": [
+        "none",
+        "barbed",
+        "concertina",
+        "low"
+      ]
+    }
+  },
+  "default_state": {
+    "part": "nose",
+    "wire": "none"
+  }
+}

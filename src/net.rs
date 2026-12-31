@@ -22,6 +22,8 @@ pub struct Shoot {
     pub yaw: f32,
     pub pitch: f32,
     pub aiming: bool,
+    /// With the pistol in the other hand.
+    pub off: bool,
 }
 
 /// Start a reload, or cut one short.
@@ -314,6 +316,8 @@ pub struct ReloadPhase {
     /// The rounds going in, for `PHASE_LOAD`.
     pub count: u8,
     pub ticks: u16,
+    /// Of the pistol in the other hand.
+    pub off: bool,
 }
 
 pub const PHASE_DONE: u8 = 0;
@@ -589,7 +593,7 @@ pub fn register(r: &mut dyn Registrar) {
     let id = |path: &str| PayloadId(format!("{}:{path}", crate::ID));
     let mut payloads = r.payload_handlers();
     // Raise this when a message changes, so an old client is told instead of misread.
-    let mut v = payloads.registrar("23");
+    let mut v = payloads.registrar("24");
     let draw = v.play_to_server_typed::<Draw>(id("draw"), |m, cx| {
         on_server(cx, |host, player| server::draw(host, player, m.slot))
     });

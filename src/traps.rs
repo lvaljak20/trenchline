@@ -19,7 +19,7 @@ use mod_api::{
 use crate::engine::ballistics::V3;
 use crate::engine::cloud::Kind as Cloud;
 use crate::engine::trap::{self as rules, Kind, Step, TRAPS};
-use crate::{ID, field, items, thrown, vehicles};
+use crate::{ID, field, items, thrown, torpedo, vehicles};
 
 type Pos = [i32; 3];
 
@@ -246,11 +246,12 @@ impl BlockPart for Trap {
         event: &mut OnDestroyedByPlayerEvent<'_>,
     ) -> Option<bool> {
         let player = host.player(event.player)?;
-        if !self.0.is_mine() || player.is_creative(host) == Some(true) {
+        let pipe = self.0 == Kind::Torpedo;
+        if !(self.0.is_mine() || pipe) || player.is_creative(host) == Some(true) {
             return None;
         }
         let level = player.level(host)?;
-        if player.entity().is_shift_key_down(host) == Some(true) {
+        if pipe || player.entity().is_shift_key_down(host) == Some(true) {
             return take(host, player, level, event.pos).then_some(true);
         }
         go_off(host, level, event.pos, event.player);
@@ -423,6 +424,7 @@ fn take(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: Pos)
         return false;
     }
     let held = load(host, level, pos).and_then(|id| load_item(&id));
+    let left = torpedo::leaves(host, level, pos);
     let (done, item) = match held {
         Some(item) => {
             let bare = wire_state(host, level, pos, "trip_wire");
@@ -433,6 +435,9 @@ fn take(host: &mut dyn ServerHost, player: PlayerRef, level: LevelRef, pos: Pos)
             (clear(host, level, pos), item)
         }
     };
+    if let (true, Some(left)) = (done, left) {
+        torpedo::left(host, level, pos, &left);
+    }
     if let (true, Some(item)) = (done, item) {
         give(host, player, item);
         sound(
@@ -635,6 +640,19 @@ fn go_off(host: &mut dyn ServerHost, level: LevelRef, pos: Pos, by: u128) {
         }
         Kind::TripWire => trip(host, level, pos, by),
         _ => {
+            // The blast runs down the pipes, one a tick.
+            let joined = torpedo::joins(host, level, pos);
+            if !joined.is_empty() {
+                let mut st = state();
+                let at = st.now + 1;
+                st.due.extend(joined.into_iter().map(|pos| Due {
+                    at,
+                    level,
+                    pos,
+                    what: What::Trap,
+                    by,
+                }));
+            }
             if clear(host, level, pos) {
                 burst(host, level, pos, kind, by);
             }

@@ -186,6 +186,9 @@
     "trenchline:mug_of_tea",
     "trenchline:trench_club",
     "trenchline:trench_knife",
+    "trenchline:trench_mace",
+    "trenchline:commando_dagger",
+    "trenchline:kukri",
     "trenchline:officers_sword",
     "trenchline:grappling_hook",
     "trenchline:wire_roll",
@@ -206,6 +209,9 @@
     "trenchline:trench_stew",
     "trenchline:hardtack",
     "trenchline:mug_of_coffee",
-    "trenchline:harmonica"
+    "trenchline:harmonica",
+    "trenchline:face_paint",
+    "trenchline:cloth_boots",
+    "trenchline:paradummy"
   ]
 }

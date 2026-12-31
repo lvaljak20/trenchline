@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "trenchline:block/microphone"
+    },
+    "facing=east": {
+      "model": "trenchline:block/microphone",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "trenchline:block/microphone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "trenchline:block/microphone",
+      "y": 270
+    }
+  }
+}

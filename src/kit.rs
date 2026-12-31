@@ -20,9 +20,10 @@ use crate::engine::spec::GunSpec;
 use crate::net::GearClick;
 use crate::{ID, server};
 
-/// What each slot of the gear window takes, in order. The names are those of its pictures.
-pub const SLOTS: [&str; 8] = [
-    "backpack", "pouch", "optic", "chute", "tag", "medal", "medal", "medal",
+/// What each slot of the gear window takes, in order: new ones go at the end, as what is worn is
+/// saved by its place. The names are those of its pictures.
+pub const SLOTS: [&str; 10] = [
+    "backpack", "pouch", "optic", "chute", "tag", "medal", "medal", "medal", "face", "feet",
 ];
 const BACKPACK: usize = 0;
 const POUCH: usize = 1;
@@ -37,7 +38,7 @@ pub const PACK_MENU: &str = "trenchline:backpack";
 pub const OPEN_PACK: i32 = 1;
 
 /// The items that go into each kind of slot.
-pub const FITS: [(&str, &[&str]); 6] = [
+pub const FITS: [(&str, &[&str]); 8] = [
     (
         "backpack",
         &[
@@ -66,6 +67,8 @@ pub const FITS: [(&str, &[&str]); 6] = [
             "golden_kite",
         ],
     ),
+    ("face", &["face_paint"]),
+    ("feet", &["cloth_boots"]),
 ];
 
 const ROLL_PLACE: &str = "trenchline:gear_roll";
@@ -1169,7 +1172,7 @@ pub fn register(r: &mut dyn Registrar) {
     let backpack = r.item_key(&ours("backpack"));
     let empty = r.item_key(&ours("empty_canteen"));
     let whistle = r.item_key(&ours("officers_whistle"));
-    let fits: [(_, Vec<_>); 6] = FITS.map(|(kind, ids)| {
+    let fits: [(_, Vec<_>); 8] = FITS.map(|(kind, ids)| {
         let items = ids.iter().map(|id| (r.item_key(&ours(id)), *id));
         (kind, items.collect())
     });

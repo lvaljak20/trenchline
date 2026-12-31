@@ -19,7 +19,9 @@ use crate::engine::spec::{Fires, GunSpec};
 use crate::items::{self, Gun};
 use crate::net::{self, Hit, Reload, ReloadPhase, Shoot, Streak};
 use crate::vehicles::{self, Blow, Met};
-use crate::{base, bench, downed, fire, kit, night, pigeon, rockets, thrown, traps};
+use crate::{
+    balloon, base, bench, downed, fire, kit, melee, night, pigeon, rockets, thrown, traps,
+};
 
 const DAMAGE_TYPE: &str = "trenchline:bullet";
 const PIERCING_TYPE: &str = "trenchline:piercing_bullet";
@@ -46,6 +48,13 @@ const HANDLING_VOLUME: f32 = 0.7;
 /// How far a bayonet reaches from the eye, in blocks, and what a charge adds.
 const STAB_REACH: f64 = 4.0;
 const CHARGE: f64 = 1.5;
+/// What a blow with the butt does with a pistol, a rifle and a heavy gun, how far it reaches, and
+/// the ticks for which it stuns.
+const BUTT: [f64; 3] = [3.0, 4.5, 6.0];
+const BUTT_REACH: f64 = 3.2;
+const BUTT_STUNS: i32 = 24;
+/// The game's number for the slot of the other hand.
+const OFF_SLOT: u32 = 40;
 /// Blocks added around a target, as vanilla's projectiles have, to forgive a grazing miss.
 const MARGIN: f64 = 0.1;
 /// The level is searched in pieces this long, so a shot over unloaded land still hits what is near.
@@ -54,6 +63,8 @@ const PIECE: f64 = 32.0;
 struct State {
     now: i64,
     players: HashMap<u128, Hands>,
+    /// The other hands of those with a pistol in each.
+    offs: HashMap<u128, Hands>,
     /// The bolt heard by others, some ticks after the shot.
     later: Vec<(i64, u128, String)>,
     /// Whose gun was empty when the last reload began.
@@ -69,6 +80,7 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
     Mutex::new(State {
         now: 0,
         players: HashMap::new(),
+        offs: HashMap::new(),
         later: Vec::new(),
         dry: HashSet::new(),
         rng: Rng::new(0x1907),
@@ -164,6 +176,23 @@ fn held(host: &dyn ServerHost, player: PlayerRef) -> Option<Held> {
     })
 }
 
+/// The pistol in the player's other hand, if there is one in each.
+fn paired(host: &dyn ServerHost, player: PlayerRef) -> Option<Held> {
+    let main = held(host, player)?;
+    let stack = LivingRef::new(player.entity()).hand_item(host, Hand::Off)?;
+    let (gun, mut spec) = items::fitted(&stack)?;
+    if !main.spec.pairs() || !spec.pairs() {
+        return None;
+    }
+    kit::handled(player.uuid(), &mut spec);
+    Some(Held {
+        slot: OFF_SLOT,
+        stack,
+        gun,
+        spec,
+    })
+}
+
 /// Runs `act` on the player's hands, told first what the player holds.
 fn with_hands<T>(
     player: PlayerRef,
@@ -172,7 +201,9 @@ fn with_hands<T>(
 ) -> T {
     let mut st = state();
     let st = &mut *st;
-    let hands = st.players.entry(player.uuid()).or_default();
+    let off = gun.is_some_and(|(slot, _)| slot == OFF_SLOT);
+    let of = if off { &mut st.offs } else { &mut st.players };
+    let hands = of.entry(player.uuid()).or_default();
     hands.hold(gun, st.now);
     act(hands, &mut st.rng, st.now)
 }
@@ -182,6 +213,9 @@ pub fn draw(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
         && h.slot == u32::from(slot)
     {
         with_hands(player, Some((h.slot, &h.spec)), |_, _, _| ());
+        if let Some(off) = paired(host, player) {
+            with_hands(player, Some((off.slot, &off.spec)), |_, _, _| ());
+        }
     }
 }
 
@@ -189,16 +223,20 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     if !shot.yaw.is_finite() || !(-90.0..=90.0).contains(&shot.pitch) {
         return;
     }
+    let other = paired(host, player);
+    // With both hands full nobody looks over the sights.
+    let aiming = shot.aiming && other.is_none();
+    let with = if shot.off { other } else { held(host, player) };
     let Some(Held {
         slot,
         mut stack,
         gun,
         spec,
-    }) = held(host, player)
+    }) = with
     else {
         return;
     };
-    if slot != u32::from(shot.slot) {
+    if !shot.off && slot != u32::from(shot.slot) {
         return;
     }
     let spec = &spec;
@@ -206,7 +244,7 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
         return;
     }
     let rounds = items::rounds(&stack, spec);
-    let degrees = ballistics::spread(&spec.spread, stance(host, player.entity(), shot.aiming));
+    let degrees = ballistics::spread(&spec.spread, stance(host, player.entity(), aiming));
     let (yaw, pitch) = (f64::from(shot.yaw) + spec.bend, f64::from(shot.pitch));
     let (dirs, heat) = with_hands(player, Some((slot, spec)), |hands, rng, now| {
         let fired = hands.shoot(spec, rounds, now) == Shot::Fired;
@@ -232,7 +270,7 @@ pub fn shoot(host: &mut dyn ServerHost, player: PlayerRef, shot: &Shoot) {
     let (Some(level), Some(eye)) = (player.level(host), entity.eye_position(host)) else {
         return;
     };
-    let eye = if shot.aiming && spec.peek != [0.0; 2] {
+    let eye = if aiming && spec.peek != [0.0; 2] {
         // What stands in the way keeps the barrel back.
         let to = |k: f64| ballistics::aside(eye, f64::from(shot.yaw), spec.peek.map(|v| v * k));
         match level.clip(host, eye, to(1.2), ClipBlock::Collider, ClipFluid::None) {
@@ -397,6 +435,7 @@ pub fn bullets(
     }
     for end in ends {
         pigeon::shot(host, level, eye, end);
+        balloon::shot(host, level, eye, end, spec.load == Load::Incendiary);
         traps::shot(host, level, end, player.uuid());
     }
     let kind = match spec.load {
@@ -678,10 +717,10 @@ pub fn mark(host: &mut dyn ServerHost, player: PlayerRef, head: bool, kill: bool
     }
 }
 
-/// A thrust with the bayonet at what the player looks at.
+/// A thrust with the bayonet at what the player looks at, or a blow with the butt without one.
 pub fn stab(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
     let Some(h) = held(host, player) else { return };
-    if h.slot != u32::from(slot) || h.spec.stab <= 0.0 {
+    if h.slot != u32::from(slot) || h.spec.fires == Fires::Flame {
         return;
     }
     if !with_hands(player, Some((h.slot, &h.spec)), |hands, _, now| {
@@ -719,8 +758,15 @@ pub fn stab(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
         }
     }
     let charge = entity.is_sprinting(host) == Some(true);
-    let amount = h.spec.stab * if charge { CHARGE } else { 1.0 };
-    let end = trace(host, level, player, eye, dir, STAB_REACH, None);
+    let butt = h.spec.stab <= 0.0;
+    let (harm, reach) = match h.spec.category {
+        _ if !butt => (h.spec.stab, STAB_REACH),
+        "pistol" => (BUTT[0], BUTT_REACH),
+        _ if h.spec.heavy => (BUTT[2], BUTT_REACH),
+        _ => (BUTT[1], BUTT_REACH),
+    };
+    let amount = harm * if charge { CHARGE } else { 1.0 };
+    let end = trace(host, level, player, eye, dir, reach, None);
     if let End::Hull(met) = end {
         let blow = Blow {
             kind: vehicles::BLOW,
@@ -738,6 +784,9 @@ pub fn stab(host: &mut dyn ServerHost, player: PlayerRef, slot: u8) {
             amount,
             false,
         );
+        if butt {
+            melee::stun(host, target, BUTT_STUNS);
+        }
     }
 }
 
@@ -832,44 +881,55 @@ fn distance(a: V3, b: V3) -> f64 {
 }
 
 pub fn reload(host: &mut dyn ServerHost, player: PlayerRef, ask: &Reload) {
-    let Some(Held {
+    let Some(main) = held(host, player).filter(|h| h.slot == u32::from(ask.slot)) else {
+        return;
+    };
+    let busy = with_hands(player, Some((main.slot, &main.spec)), |h, _, _| {
+        h.reloading()
+    });
+    let began = load(host, player, main, ask.start);
+    // One after the other.
+    if (!began && !busy || !ask.start)
+        && let Some(off) = paired(host, player)
+    {
+        load(host, player, off, ask.start);
+    }
+}
+
+/// Begins or ends the reload of the gun in one hand. Whether it did.
+fn load(host: &mut dyn ServerHost, player: PlayerRef, held: Held, start: bool) -> bool {
+    let Held {
         slot,
         stack,
         gun,
         spec,
-    }) = held(host, player)
-    else {
-        return;
-    };
-    if slot != u32::from(ask.slot) {
-        return;
-    }
-    if ask.start && spec.fires == Fires::Flame && !kit::wears(player.uuid(), rockets::TANK) {
+    } = held;
+    if start && spec.fires == Fires::Flame && !kit::wears(player.uuid(), rockets::TANK) {
         let line = mod_api::Text::translate(format!("message.{}.no_tank", crate::ID), Vec::new());
         let _ = player.action_bar(host, line);
-        return;
+        return false;
     }
     let rounds = items::rounds(&stack, &spec);
-    let available = if ask.start {
+    let available = if start {
         carried(host, player, gun, &spec)
     } else {
         0
     };
     let step = with_hands(player, Some((slot, &spec)), |hands, _, now| {
-        if ask.start {
+        if start {
             hands.start_reload(&spec, rounds, available, now)
         } else {
             hands.stop_reload(&spec, now)
         }
     });
-    if let Some(step) = step {
-        if ask.start && rounds == 0 {
-            state().dry.insert(player.uuid());
-        } else if ask.start {
-            state().dry.remove(&player.uuid());
-        }
-        tell(host, player, gun, &spec, step);
+    let Some(step) = step else { return false };
+    if start && rounds == 0 {
+        state().dry.insert(player.uuid());
+    } else if start {
+        state().dry.remove(&player.uuid());
     }
+    tell(host, player, gun, &spec, (step, slot == OFF_SLOT));
+    true
 }
 
 /// The rounds of the kind the gun is loaded with.
@@ -926,11 +986,12 @@ pub fn tick(host: &mut dyn ServerHost) {
         let mut st = state();
         st.now += 1;
         let now = st.now;
-        let reloading: Vec<u128> = st
-            .players
-            .iter()
-            .filter(|(_, h)| h.reloading())
-            .map(|(id, _)| *id)
+        let main = st.players.iter().map(|(id, h)| (*id, h, false));
+        let offs = st.offs.iter().map(|(id, h)| (*id, h, true));
+        let reloading: Vec<(u128, bool)> = main
+            .chain(offs)
+            .filter(|(_, h, _)| h.reloading())
+            .map(|(id, _, off)| (id, off))
             .collect();
         let due: Vec<_> = st.later.extract_if(.., |(at, ..)| *at <= now).collect();
         (reloading, due)
@@ -944,24 +1005,33 @@ pub fn tick(host: &mut dyn ServerHost) {
             play_near(host, player, &sound, Some(player));
         }
     }
-    for id in reloading {
+    for (id, off) in reloading {
         match host.player(id) {
-            Some(player) => tick_reload(host, player),
+            Some(player) => tick_reload(host, player, off),
             None => logged_out(id),
         }
     }
 }
 
-fn tick_reload(host: &mut dyn ServerHost, player: PlayerRef) {
+fn tick_reload(host: &mut dyn ServerHost, player: PlayerRef, off: bool) {
+    let with = if off {
+        paired(host, player)
+    } else {
+        held(host, player)
+    };
     let Some(Held {
         slot,
         mut stack,
         gun,
         spec,
-    }) = held(host, player)
+    }) = with
     else {
-        with_hands(player, None, |_, _, _| ());
-        return done(host, player);
+        if off {
+            state().offs.remove(&player.uuid());
+        } else {
+            with_hands(player, None, |_, _, _| ());
+        }
+        return done(host, player, off);
     };
     let rounds = items::rounds(&stack, &spec);
     let available = carried(host, player, gun, &spec);
@@ -971,8 +1041,9 @@ fn tick_reload(host: &mut dyn ServerHost, player: PlayerRef) {
         (hands.tick(&spec, rounds, available, now), dropped)
     });
     if dropped {
-        return done(host, player);
+        return done(host, player, off);
     }
+    let over = steps.contains(&Step::Finished);
     for step in steps {
         if let Step::Loaded(n) = step {
             items::set_rounds(&mut stack, rounds + n);
@@ -983,15 +1054,22 @@ fn tick_reload(host: &mut dyn ServerHost, player: PlayerRef) {
                 take_ammo(host, player, item, n);
             }
         }
-        tell(host, player, gun, &spec, step);
+        tell(host, player, gun, &spec, (step, off));
+    }
+    if over
+        && !off
+        && let Some(other) = paired(host, player)
+    {
+        load(host, player, other, true);
     }
 }
 
-fn done(host: &mut dyn ServerHost, player: PlayerRef) {
+fn done(host: &mut dyn ServerHost, player: PlayerRef, off: bool) {
     let end = ReloadPhase {
         phase: net::PHASE_DONE,
         count: 0,
         ticks: 0,
+        off,
     };
     if let Some(ch) = net::channels() {
         let _ = ch.reload_phase.send(host, player, &end);
@@ -999,10 +1077,16 @@ fn done(host: &mut dyn ServerHost, player: PlayerRef) {
 }
 
 /// Shows a step of the reload to the player and lets everyone near hear it.
-fn tell(host: &mut dyn ServerHost, player: PlayerRef, gun: &Gun, spec: &GunSpec, step: Step) {
+fn tell(
+    host: &mut dyn ServerHost,
+    player: PlayerRef,
+    gun: &Gun,
+    spec: &GunSpec,
+    (step, off): (Step, bool),
+) {
     let (phase, count, ticks, sound) = match step {
         Step::Loaded(_) => return,
-        Step::Finished => return done(host, player),
+        Step::Finished => return done(host, player, off),
         Step::Began(Phase::Open, t) => (net::PHASE_OPEN, 0, t, "bolt_open"),
         Step::Began(Phase::Load(n), t) if spec.reload.at_once(n) => (net::PHASE_LOAD, n, t, "clip"),
         Step::Began(Phase::Load(n), t) => (net::PHASE_LOAD, n, t, "round"),
@@ -1012,6 +1096,7 @@ fn tell(host: &mut dyn ServerHost, player: PlayerRef, gun: &Gun, spec: &GunSpec,
         phase,
         count: count as u8,
         ticks: ticks as u16,
+        off,
     };
     if let Some(ch) = net::channels() {
         let _ = ch.reload_phase.send(host, player, &message);
@@ -1049,6 +1134,7 @@ pub fn event(gun: &Gun, name: &str) -> String {
 pub fn logged_out(player: u128) {
     let mut st = state();
     st.players.remove(&player);
+    st.offs.remove(&player);
     st.dry.remove(&player);
     st.lying.remove(&player);
 }

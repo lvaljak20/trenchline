@@ -21,7 +21,7 @@ use mod_api::{
 use crate::engine::ballistics::V3;
 use crate::engine::wind;
 use crate::tunes::TUNES;
-use crate::{ID, client, flags, hospital, items, life, powder, spotting, thrown};
+use crate::{ID, balloon, client, flags, hospital, items, life, powder, spies, spotting, thrown};
 
 type Pos = [i32; 3];
 
@@ -194,6 +194,8 @@ pub fn is_used(block: BlockKey) -> bool {
         || spotting::is_radar(block)
         || powder::is_works(block)
         || flags::is_placed(block)
+        || balloon::is_winch(block)
+        || spies::is_used(block)
         || hospital::is_used(block)
         || life::is_used(block)
 }

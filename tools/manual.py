@@ -52,8 +52,19 @@ CHAPTERS = [
             "Submachine guns are for the trench itself: fast, but weak far away.",
             "Shotguns clear a corner.",
             "Machine guns hold a field. Fire short bursts, or they overheat.",
-            "Pistols are drawn quickly and are cheap.",
+            "Pistols are drawn quickly and are cheap. You can hold one in each hand.",
             "Hover over a gun to read its damage, range and magazine.",
+        ]),
+        ("melee", "Close combat", ["trench_club", "trench_mace", "trench_knife", "commando_dagger", "kukri"], [
+            ("stab", "Strike with the butt of the gun, or thrust with its bayonet. A butt does less harm, but stuns."),
+            "Clubs are slow. Whoever takes a good blow of one can hardly move for a moment.",
+            "Knives are quick. A stab in the back does far more, most of all with the Commando Dagger.",
+        ]),
+        ("pair", "A pistol in each hand", ["m1911", "luger_p08", "webley_mk6"], [
+            "Hold one pistol and put another in your other hand. They need not be the same.",
+            ("attack", "Fire them in turn, twice as fast."),
+            ("reload", "Load one after the other."),
+            "You cannot aim over the sights of two pistols, so get close.",
         ]),
         ("rounds", "Special rounds", ["rifle_round_tracer", "rifle_round_piercing", "rifle_round_incendiary"], [
             ("load", "Change to the next kind of round you carry."),
@@ -87,7 +98,7 @@ CHAPTERS = [
             "The Reflector Sight is quick, for near fights. Scopes go from 2x to 8x: the stronger, the slower to raise.",
         ]),
         ("barrel", "Barrel and bayonet", ["bayonet", "suppressor", "flash_hider", "grenade_cup", "wire_cutter"], [
-            ("stab", "Thrust with the bayonet. Harder at a sprint. With a Wire Cutter it cuts wire."),
+            ("stab", "Thrust with the bayonet. Harder at a sprint. With a Wire Cutter it cuts wire. Without a bayonet you strike with the butt."),
             ("lob", "Fire a rifle grenade from a Grenade Cup."),
         ]),
         ("grip", "Grip, stock and magazine", ["foregrip", "bipod", "shoulder_stock", "cheek_rest", "drum_magazine", "trench_magazine"], [
@@ -149,6 +160,10 @@ CHAPTERS = [
             "Light a charge with flint and steel, or use a Blasting Machine on up to 8 charges and then use it elsewhere.",
             "Explosions break blocks, as much as the weapon can. Sandbags hold more than stone, and bunker concrete holds against nearly all.",
         ]),
+        ("torpedo", "Bangalore torpedo", ["bangalore_torpedo", "barbed_wire", "minecraft:flint_and_steel"], [
+            "Lay a pipe before the wire, then use more pipes on its end. Each pushes the torpedo one block further through the wire, up to 8.",
+            "Light it with flint and steel or a Blasting Machine, and get away. It blows a lane into wire and mines.",
+        ]),
         ("flares", "Flares", ["flare_pistol", "white_flare", "red_flare", "green_flare"], [
             "White flares light the ground. Red and green ones are signals.",
             "The pistol fires the flare in your other hand first.",
@@ -172,6 +187,11 @@ CHAPTERS = [
             "Field guns, mortars, flak, heavy guns and rocket launchers each have their own shells. A shell's note says what it is for.",
             "High explosive for walls, shrapnel for whoever stands in the open, armour-piercing for what hides behind a wall, canister for what is right in front of you.",
             "Star shells light the night.",
+        ]),
+        ("ranging", "Finding guns by sound", ["microphone", "field_radio"], [
+            "Put up microphones at least 10 blocks from each other. They hear enemy artillery 256 blocks far.",
+            "One tells which way the gun is, two roughly where, and three mark the place for your side.",
+            "To be told, carry a Field Radio, be near a telephone or stand by a microphone.",
         ]),
         ("crew", "Crew and crates", ["shell_crate"], [
             "When a friend holds the gun, use it to become the loader. That is faster than one alone.",
@@ -208,6 +228,11 @@ CHAPTERS = [
             "3. When it hits, call Fire for effect, or a Creeping barrage that walks forward. Cease fire stops them.",
             "A ring with a countdown shows your side where it lands.",
         ]),
+        ("spying", "Listening and codes", ["listening_set", "code_machine", "field_radio"], [
+            "A Listening Set overhears the enemy's radios and telephones 48 blocks far.",
+            "A Code Machine hides what your side says. Use yours for a new code.",
+            "Whoever overhears a code learns a letter of it with each message, and in the end reads it all. Using the enemy's own machine copies the code at once.",
+        ]),
         ("signals", "Signals", ["officers_whistle", "siren", "gas_bell", "messenger_pigeon", "pigeon_loft"], [
             "A whistle makes everyone near run faster for a moment.",
             "Use a pigeon on a Pigeon Loft to give it a home. Let it go with a letter in your other hand, and it flies there.",
@@ -243,6 +268,15 @@ CHAPTERS = [
             "Use a Bridge Deck on the edge of a trench and it reaches across, up to 12 blocks.",
             "Camouflage Nets hang on walls, posts and ceilings. Use a net on a net to go on with it.",
             "Hold up a Helmet on a Stick, and learn where the sniper is.",
+        ]),
+        ("decoys", "Decoys", ["dummy_gun", "paradummy", "helmet_on_a_stick"], [
+            "The Dummy Gun is made of wood. Use it, or give it redstone, and it flashes and bangs like a real one. Microphones believe it.",
+            "Throw a Paradummy. It comes down on a parachute, and its crackers sound like a fight.",
+            "Monsters go to see what the noise is.",
+        ]),
+        ("balloon", "Barrage Balloon", ["barrage_balloon"], [
+            "Use the winch under the open sky to let the balloon up, and again to get it down. Whoever flies into its cable crashes.",
+            "Bullets and flak set it alight. 8 wool mend it.",
         ]),
         ("repair", "Repairs", ["pioneer_hammer", "stone_rubble", "brick_rubble", "wood_rubble"], [
             "Hold a Pioneer Hammer to see what explosions broke near you. Hold {use} on a gap to put the blocks back.",
@@ -281,13 +315,18 @@ CHAPTERS = [
         ("ghillie", "Ghillie suits", ["ghillie_woodland_hood", "ghillie_desert_smock", "ghillie_snow_trousers"], [
             "Mobs notice the wearer from less far away. Pick the one that looks like the land.",
         ]),
+        ("raid", "For a night raid", ["face_paint", "cloth_boots", "suppressor", "bangalore_torpedo"], [
+            "Put them on in your gear: press {gear}.",
+            "With Face Paint, monsters see you less than half as far in the dark.",
+            "With Cloth Overshoes your steps make no sound unless you run.",
+        ]),
         ("flags", "Flags", ["flag", "flagpole"], [
             "Hold a Flag and use it in the air to paint it, with brushes, emblems and ready flags to begin with.",
             "It goes on the ground, a Flagpole or a wall. Use one that stands to paint it again.",
         ]),
         ("medals", "Medals and blades", ["victoria_cross", "bravery_medal", "trench_club", "trench_knife", "officers_sword"], [
             "Use a medal on another player to award it. Three can be worn.",
-            "Clubs, knives and swords are for when the magazine is empty.",
+            "Clubs, knives and swords are for when the magazine is empty. See Close combat, under Guns.",
         ]),
         ("skis", "Skis", ["skis", "ski_pole"], [
             "Put them down on snow and use them to get on. Forward pushes, back brakes, and {sneak} gets off.",
@@ -320,7 +359,7 @@ CHAPTERS = [
             ("attack", "Fire"),
             ("use", "Aim"),
             ("reload", "Reload"),
-            ("stab", "Bayonet"),
+            ("stab", "Bayonet or butt"),
             ("lob", "Rifle grenade"),
             ("load", "Next kind of round"),
             ("select", "Single or automatic"),

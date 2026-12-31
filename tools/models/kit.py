@@ -103,6 +103,24 @@ def knife():
     return plate("steel", [(-0.7, 0.8), (0.7, 0.8), (0.6, 5.0), (0.0, 6.6), (-0.7, 5.2)], 0.14) + box("wood_dark", -0.4, -3.6, -0.6, 0.4, 0.5, 0.6) + box("brass", -0.45, 0.4, -1.7, 0.45, 0.9, 1.0) + box("brass", -0.3, -4.0, -1.7, 0.3, -3.5, 0.7) + guard
 
 
+def dagger():
+    """A slim blade with two edges, and a grip like a bottle."""
+    grip = upright_round("black", [(-3.6, 0.42), (-2.6, 0.55), (-1.0, 0.42), (0.2, 0.36)]) + [f for y in (-3.0, -2.3, -1.6, -0.9) for f in upright_round("steel", [(y, 0.58), (y + 0.14, 0.58)])]
+    return plate("steel", [(-0.5, 0.7), (0.5, 0.7), (0.42, 4.6), (0.0, 7.0), (-0.42, 4.6)], 0.16) + box("bore", -0.1, 0.9, -0.06, 0.1, 5.0, 0.06) + box("brass", -0.3, 0.2, -1.4, 0.3, 0.7, 1.4) + grip + upright_round("brass", [(-4.1, 0.4), (-3.6, 0.5)])
+
+
+def kukri():
+    """Its blade bends forward and is widest near the end."""
+    blade = plate("steel", [(-0.45, 0.6), (0.55, 0.6), (0.7, 2.6), (1.6, 4.6), (1.5, 6.4), (0.2, 7.6), (-0.7, 6.0), (-0.6, 3.4)], 0.18)
+    return blade + box("wood_dark", -0.45, -3.6, -0.55, 0.45, 0.4, 0.55) + box("brass", -0.5, 0.2, -0.7, 0.5, 0.7, 0.7) + box("brass", -0.55, -4.1, -0.75, 0.55, -3.5, 0.75) + box("steel", -0.5, -1.7, -0.6, 0.5, -1.4, 0.6)
+
+
+def mace():
+    """An iron head with ribs on a stout stick."""
+    ribs = [f for a in range(8) for f in turned(box("black", -0.22, 3.0, -1.75, 0.22, 6.2, -0.9), "y", 45 * a)]
+    return upright_round("wood", [(-6.4, 0.55), (3.0, 0.6)]) + upright_round("steel", [(2.4, 0.95), (3.0, 1.3), (6.0, 1.3), (6.8, 0.8)]) + ribs + upright_round("leather", [(-6.0, 0.64), (-3.0, 0.64)]) + sweep("leather", [(0, -6.2, 0), (0.9, -7.0, 0), (0.4, -7.8, 0), (-0.4, -7.0, 0), (0, -6.2, 0)], 0.14)
+
+
 def sword():
     return plate("steel", [(-0.5, 0.8), (0.5, 0.8), (0.4, 10.5), (-0.1, 12.0), (-0.5, 10.8)], 0.13) + box("black", -0.4, -3.2, -0.5, 0.4, 0.5, 0.5) + box("gold", -0.8, 0.4, -1.5, 0.8, 0.85, 1.0) + sweep("gold", [(0, 0.5, -1.4), (0, -1.0, -1.7), (0, -2.6, -1.2), (0, -3.4, -0.2)], 0.2) + box("gold", -0.5, -3.8, -0.6, 0.5, -3.1, 0.6)
 
@@ -220,7 +238,37 @@ def grappling_hook():
     return shaft + ring + rope + [f for a in range(4) for f in turned(prong + barbs, "y", 90 * a)]
 
 
+def face_paint():
+    """A flat tin with its lid beside it: three colours and a thumb's mark."""
+    tin = upright_round("smooth_black", [(-0.9, 2.5), (0.0, 2.6)]) + upright_round("steel", [(0.0, 2.62), (0.12, 2.62)])
+    wedge = lambda m, x0, z0, x1, z1: box(m, x0, 0.1, z0, x1, 0.32, z1)
+    paint = wedge("signal_green", -1.9, -1.4, -0.1, 1.4) + wedge("wood_dark", 0.1, -1.7, 1.9, -0.1) + wedge("black", 0.1, 0.1, 1.9, 1.7)
+    lid = moved(turned(upright_round("olive_steel", [(-0.2, 2.7), (0.3, 2.7)]) + upright_round("brass", [(0.3, 0.9), (0.36, 0.9)]), "x", -62), (0, 1.9, 2.9))
+    return tin + paint + lid
+
+
+def cloth_boots():
+    """Two sacks with strings, to tie round the boots."""
+    one = lambda x: box("canvas", x - 1.1, -2.2, -2.6, x + 1.1, -0.4, 1.4) + box("canvas", x - 1.0, -0.6, -0.7, x + 1.0, 2.6, 1.3) + box("khaki", x - 1.2, 2.3, -0.9, x + 1.2, 2.9, 1.5) + box("leather", x - 1.12, 0.8, -0.82, x + 1.12, 1.2, 1.42) + box("leather", x - 1.2, -1.5, -1.2, x + 1.2, -1.1, -0.8) + box("leather", x - 0.2, 0.7, -1.3, x + 0.6, 1.3, -0.7)
+    return one(-1.4) + one(1.4)
+
+
+def paradummy():
+    """A soldier of sacking with his parachute rolled up on top."""
+    cloth, sack = "olive", "canvas"
+    body = box(cloth, -1.8, -1.6, -1.0, 1.8, 2.4, 1.0) + box("leather", -1.9, -0.6, -1.1, 1.9, -0.1, 1.1) + box(sack, -1.3, 2.4, -1.1, 1.3, 4.8, 1.1) + box(cloth, -1.6, 4.0, -1.4, 1.6, 5.4, 1.4)
+    limbs = [f for s in (-1, 1) for f in box(cloth, min(s * 1.8, s * 4.8), 1.0, -0.7, max(s * 1.8, s * 4.8), 2.3, 0.7) + box(cloth, min(s * 0.2, s * 1.7), -5.0, -0.8, max(s * 0.2, s * 1.7), -1.6, 0.8)]
+    face = box("black", -0.9, 3.4, -1.2, -0.4, 3.8, -1.1) + box("black", 0.4, 3.4, -1.2, 0.9, 3.8, -1.1)
+    return body + limbs + face + box("white_cloth", -2.2, 0.2, 1.0, 2.2, 3.2, 2.4) + box("webbing", -0.4, 0.0, 0.9, 0.4, 3.4, 2.6)
+
+
 ITEMS = {
+    "commando_dagger": dagger(),
+    "kukri": kukri(),
+    "trench_mace": mace(),
+    "paradummy": paradummy(),
+    "face_paint": face_paint(),
+    "cloth_boots": cloth_boots(),
     "grappling_hook": grappling_hook(),
     "field_manual": manual(),
     "stretcher": stretcher(),
@@ -258,9 +306,10 @@ ITEMS = {
 
 # How an icon is turned: from the front unless it is long.
 TURNS = (
-    {k: (0, 0, -45) for k in ("trench_club", "trench_knife", "officers_sword", "digging_spade", "morphine", "stretcher")}
+    {k: (0, 0, -45) for k in ("trench_club", "trench_mace", "kukri", "commando_dagger", "trench_knife", "officers_sword", "digging_spade", "morphine", "stretcher")}
     | {k: (180, 0, 0) for k in (*MEDALS, "dog_tag")}
     | {k: (160, 20, 0) for k in ("backpack", "fuel_tank", "night_battery", "medkit", "ammo_pouch", "field_radio", "medics_bag", "harmonica", "field_manual")}
+    | {"face_paint": (50, 20, 0), "cloth_boots": (20, 145, 0), "paradummy": (160, 20, 0)}
     | {"binoculars": (40, 150, 0), "wire_roll": (25, 0, -35), "geophone": (15, 25, 0), "officers_whistle": (20, 60, 0)}
 )
 
@@ -293,7 +342,22 @@ def canopy():
     return [(m, q / CANOPY, n) for m, q, n in out]
 
 
+def painted_face():
+    """Dark stripes across the face, over the hat layer that a skin may have."""
+    z = -4.62
+    front = b("signal_green", -4.6, -6.6, z, 0.6, -5.6, -4.5) + b("black", -1.2, -5.7, z - 0.04, 4.6, -4.9, -4.5) + b("wood_dark", -4.6, -3.0, z, -1.0, -1.9, -4.5)
+    front += b("signal_green", 1.2, -3.0, z, 4.6, -2.0, -4.5) + b("black", -2.6, -1.3, z, 1.6, -0.5, -4.5)
+    sides = b("signal_green", -4.64, -6.6, -4.6, -4.5, -5.6, -0.6) + b("wood_dark", -4.64, -3.0, -4.6, -4.5, -1.9, -1.4) + b("black", 4.5, -5.7, -4.6, 4.64, -4.9, -1.0) + b("signal_green", 4.5, -3.0, -4.6, 4.64, -2.0, -0.4)
+    return front + sides
+
+
+def wrapped_foot():
+    return b("canvas", -3.2, 7.6, -3.25, 3.2, 12.35, 3.2) + b("khaki", -3.3, 11.0, -3.9, 3.3, 12.4, 3.3) + b("leather", -3.34, 8.6, -3.4, 3.34, 9.2, 3.34) + b("leather", -3.4, 10.4, -3.5, 3.4, 11.0, 3.4) + b("khaki", -3.4, 7.0, -3.4, 3.4, 7.9, 3.4)
+
+
 WORN = {
+    "face_paint": {"head": painted_face()},
+    "cloth_boots": {"right_leg": wrapped_foot(), "left_leg": wrapped_foot()},
     "medics_bag": b("canvas", 3.9, 9.4, -3.0, 6.6, 14.6, 3.0) + b("khaki", 3.8, 9.0, -3.2, 6.9, 12.0, 3.2) + b("white", 6.85, 9.6, -1.4, 7.0, 12.2, 1.4) + b("signal_green", 6.95, 10.6, -1.1, 7.1, 11.2, 1.1) + b("signal_green", 6.95, 9.8, -0.3, 7.1, 12.0, 0.3)
     + slanted("webbing", 5.0, 9.4, -4.0, -1.4, 3.15, 3.55, 0.9) + slanted("webbing", 5.0, 9.4, -4.0, -1.4, -3.55, -3.15, 0.9) + b("webbing", -4.4, -1.5, -3.5, -3.2, -1.1, 3.5),
     "night_battery": b("wood_dark", -3.4, 0.4, 3.0, 3.4, 8.6, 6.4) + b("black", -3.7, -0.4, 2.9, 3.7, 0.8, 6.7) + pair("webbing", 1.6, -0.6, 3.0, 2.4, 8.8, 6.6) + b("brass", -0.6, -1.0, 4.4, 0.6, -0.4, 5.6) + b("black", 0.4, -1.4, 4.7, 4.6, -0.8, 5.3) + b("black", 4.0, -1.0, 4.7, 4.6, 5.0, 5.3)

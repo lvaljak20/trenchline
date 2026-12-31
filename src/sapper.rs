@@ -14,7 +14,7 @@ use mod_api::{
 use crate::engine::ballistics::{Rng, V3};
 use crate::engine::crater::Cell;
 use crate::engine::sapper::{self as rules, Ground, HOLDS};
-use crate::{ID, bench, radio};
+use crate::{ID, bench, radio, stealth, torpedo};
 
 /// How far a Geophone hears, in blocks, how long digging is heard, in ticks, and how often it says.
 const HEARS: f64 = 40.0;
@@ -123,6 +123,9 @@ pub fn plan(
     item: ItemKey,
     aimed: Option<(Cell, [i32; 3])>,
 ) -> Option<Vec<Cell>> {
+    if torpedo::is(item) {
+        return torpedo::shown(host, player, aimed?);
+    }
     let keys = KEYS.get()?;
     let level = player.level(host)?;
     let e = player.entity();
@@ -196,6 +199,7 @@ pub fn plan(
 pub fn plans(item: ItemKey) -> bool {
     KEYS.get()
         .is_some_and(|k| [k.spade, k.wire_roll, k.deck_item, k.prop_item].contains(&item))
+        || torpedo::is(item)
 }
 
 fn sound(host: &mut dyn ServerHost, level: LevelRef, name: &str, at: Cell, pitch: f32) {
@@ -650,7 +654,7 @@ fn walkers(
     let all = level.entities_in(host, min, max).unwrap_or_default();
     all.into_iter()
         .filter(|e| *e != player.entity() && host.living(*e).is_some())
-        .filter(|e| e.is_shift_key_down(host) != Some(true))
+        .filter(|e| e.is_shift_key_down(host) != Some(true) && !stealth::is_quiet_entity(*e))
         .filter_map(|e| Some((e, e.position(host)?)))
         .filter(|(_, at)| level.can_see_sky(host, at.map(|v| v.floor() as i32)) != Some(true))
         .collect()

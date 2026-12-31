@@ -408,7 +408,7 @@
   },
   "trench_club": {
     "name": "Trench Club",
-    "note": "Slow and heavy.",
+    "note": "Slow and heavy. A good blow stuns: who takes it can hardly move for a moment.",
     "tab": "equipment",
     "stack": 1,
     "template": "minecraft:iron_sword",
@@ -438,7 +438,7 @@
   },
   "trench_knife": {
     "name": "Trench Knife",
-    "note": "Quick, with a guard over the knuckles.",
+    "note": "Quick, with a guard over the knuckles. A stab in the back does far more.",
     "tab": "equipment",
     "stack": 1,
     "template": "minecraft:iron_sword",
@@ -465,6 +465,97 @@
       "iron_ingot": 1,
       "copper_ingot": 1,
       "leather": 1
+    }
+  },
+  "trench_mace": {
+    "name": "Trench Mace",
+    "note": "The slowest and the hardest. A good blow stuns for longer than a club's.",
+    "tab": "equipment",
+    "stack": 1,
+    "template": "minecraft:iron_sword",
+    "components": {
+      "minecraft:attribute_modifiers": [
+        {
+          "type": "minecraft:attack_damage",
+          "id": "minecraft:base_attack_damage",
+          "amount": 9,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "type": "minecraft:attack_speed",
+          "id": "minecraft:base_attack_speed",
+          "amount": -3.1,
+          "operation": "add_value",
+          "slot": "mainhand"
+        }
+      ],
+      "minecraft:max_damage": 400
+    },
+    "recipe": {
+      "planks": 2,
+      "iron_ingot": 3
+    }
+  },
+  "commando_dagger": {
+    "name": "Commando Dagger",
+    "note": "Little use from the front. A stab in the back does four times as much.",
+    "tab": "equipment",
+    "stack": 1,
+    "template": "minecraft:iron_sword",
+    "components": {
+      "minecraft:attribute_modifiers": [
+        {
+          "type": "minecraft:attack_damage",
+          "id": "minecraft:base_attack_damage",
+          "amount": 3,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "type": "minecraft:attack_speed",
+          "id": "minecraft:base_attack_speed",
+          "amount": -1.0,
+          "operation": "add_value",
+          "slot": "mainhand"
+        }
+      ],
+      "minecraft:max_damage": 250
+    },
+    "recipe": {
+      "iron_ingot": 2,
+      "leather": 1
+    }
+  },
+  "kukri": {
+    "name": "Kukri",
+    "note": "Heavy for a knife, and quick for its weight.",
+    "tab": "equipment",
+    "stack": 1,
+    "template": "minecraft:iron_sword",
+    "components": {
+      "minecraft:attribute_modifiers": [
+        {
+          "type": "minecraft:attack_damage",
+          "id": "minecraft:base_attack_damage",
+          "amount": 6,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "type": "minecraft:attack_speed",
+          "id": "minecraft:base_attack_speed",
+          "amount": -2.0,
+          "operation": "add_value",
+          "slot": "mainhand"
+        }
+      ],
+      "minecraft:max_damage": 450
+    },
+    "recipe": {
+      "iron_ingot": 2,
+      "planks": 1,
+      "copper_ingot": 1
     }
   },
   "officers_sword": {
@@ -832,6 +923,43 @@
       "iron_nugget": 4,
       "copper_ingot": 1,
       "planks": 1
+    }
+  },
+  "face_paint": {
+    "name": "Face Paint",
+    "note": "Goes in your gear. In the dark, monsters see you less than half as far.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "face",
+    "recipe": {
+      "coals": 1,
+      "green_dye": 1,
+      "brown_dye": 1,
+      "iron_nugget": 2
+    }
+  },
+  "cloth_boots": {
+    "name": "Cloth Overshoes",
+    "note": "Goes in your gear, over your boots. Your steps make no sound unless you run.",
+    "tab": "equipment",
+    "stack": 1,
+    "slot": "feet",
+    "recipe": {
+      "wool": 3,
+      "string": 2
+    }
+  },
+  "paradummy": {
+    "name": "Paradummy",
+    "note": "Throw it. A soldier of sacking comes down on a parachute, with crackers that sound like a fight. Monsters go to see.",
+    "tab": "equipment",
+    "stack": 16,
+    "count": 2,
+    "recipe": {
+      "wool": 2,
+      "wheat": 2,
+      "string": 2,
+      "gunpowder": 1
     }
   }
 }

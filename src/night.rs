@@ -50,7 +50,7 @@ fn state() -> MutexGuard<'static, State> {
 }
 
 /// Whether it is night out here.
-fn dark(host: &dyn Host, level: LevelRef) -> bool {
+pub fn dark(host: &dyn Host, level: LevelRef) -> bool {
     let time = level.day_time(host).unwrap_or(0).rem_euclid(24_000);
     (13_000..23_000).contains(&time)
 }

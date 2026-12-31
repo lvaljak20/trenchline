@@ -51,6 +51,9 @@
     "trenchline:medicine_cabinet",
     "trenchline:field_post",
     "trenchline:rat_trap",
-    "trenchline:rat_trap_shut"
+    "trenchline:rat_trap_shut",
+    "trenchline:code_machine",
+    "trenchline:listening_set",
+    "trenchline:dummy_gun"
   ]
 }

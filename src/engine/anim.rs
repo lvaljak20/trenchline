@@ -311,6 +311,8 @@ pub struct Sway {
     pub lowered: f64,
     /// 1 at the end of a bayonet's thrust.
     pub stab: f64,
+    /// 1 at the end of a blow with the butt.
+    pub butt: f64,
     /// How far looking the gun over has gone, and how much of it is seen, both 0 to 1.
     pub look: f64,
     pub looks: f64,
@@ -348,15 +350,23 @@ pub fn pose(s: Sway, gun: &GunSpec) -> Pose {
                 - 0.04 * s.work
                 - 0.08 * s.stab
                 - 0.10 * left
-                - 0.16 * right,
+                - 0.16 * right
+                - 0.24 * s.butt,
             mix(hip[1], sights[1]) - 0.07 * sprint - 0.02 * s.work - 0.45 * low
                 + 0.04 * s.stab
+                + 0.12 * s.butt
                 + 0.06 * up,
-            mix(hip[2], sights[2]) + 0.07 * s.kick * steady - 0.42 * s.stab - 0.10 * up,
+            mix(hip[2], sights[2]) + 0.07 * s.kick * steady
+                - 0.42 * s.stab
+                - 0.34 * s.butt
+                - 0.10 * up,
         ],
-        yaw: mix(4.0, 0.0) + 38.0 * sprint + 8.0 * s.work - 52.0 * left + 58.0 * right,
+        yaw: mix(4.0, 0.0) + 38.0 * sprint + 8.0 * s.work - 52.0 * left
+            + 58.0 * right
+            + 118.0 * s.butt,
         pitch: mix(1.5, 0.0) + 5.0 * s.kick * steady - 10.0 * sprint + 6.0 * s.work - 30.0 * low
-            + 10.0 * up,
+            + 10.0 * up
+            + 6.0 * s.butt,
         roll: 14.0 * s.work + 6.0 * sprint + 16.0 * left - 26.0 * right,
     }
 }

@@ -5,6 +5,7 @@
 
 mod artillery;
 mod attachments;
+mod balloon;
 mod base;
 mod battery;
 mod bench;
@@ -27,12 +28,14 @@ mod kit;
 mod life;
 mod link;
 mod manual;
+mod melee;
 mod models;
 mod mounted;
 mod net;
 mod nets;
 mod night;
 mod pages;
+mod paradummy;
 mod pieces;
 mod pigeon;
 mod powder;
@@ -46,9 +49,12 @@ mod ruins;
 mod sapper;
 mod server;
 mod skis;
+mod spies;
 mod spotting;
+mod stealth;
 mod stove;
 mod thrown;
+mod torpedo;
 mod traps;
 mod tunes;
 mod uniform;
@@ -98,6 +104,11 @@ impl Hooks for Mod {
         skis::register(r);
         grapple::register(r);
         traps::register(r);
+        torpedo::register(r);
+        balloon::register(r);
+        spies::register(r);
+        melee::register(r);
+        paradummy::register(r);
         kit::register(r);
         base::register(r);
         nets::register(r);
@@ -142,6 +153,11 @@ impl Hooks for Mod {
             grapple::tick(host);
             traps::tick(host);
             kit::tick(host);
+            stealth::tick(host);
+            balloon::tick(host);
+            spies::tick(host);
+            melee::tick(host);
+            paradummy::tick(host);
             server::light_night(host);
             weather::tick(host);
             doors::tick(host);
@@ -203,6 +219,11 @@ impl Hooks for Mod {
         skis::stop();
         grapple::stop();
         traps::stop();
+        balloon::stop();
+        spies::stop();
+        melee::stop();
+        paradummy::stop();
+        stealth::stop();
         base::stop();
         radio::stop();
         battery::stop();
@@ -365,6 +386,68 @@ impl Hooks for Mod {
     fn living_visibility(&self, host: &dyn mod_api::Host, event: &mut LivingVisibilityEvent) {
         thrown::hide(host, event);
         night::hide(host, event);
+        stealth::hide(host, event);
+    }
+
+    fn living_incoming_damage(
+        &self,
+        _: &mut dyn mod_api::LevelRandomHost,
+        event: &mut mod_api::LivingIncomingDamageEvent<'_>,
+    ) -> Flow {
+        melee::hurt(event);
+        Flow::Continue
+    }
+
+    fn entity_footstep(
+        &self,
+        host: &dyn ClientHost,
+        event: &mut mod_api::EntityFootstepEvent<'_>,
+    ) -> Flow {
+        if client::kit::steps_quietly(host) {
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
+        Flow::Continue
+    }
+
+    /// What the others hear of a step is sent by the server.
+    fn play_level_sound_at_position(
+        &self,
+        host: HostSide,
+        event: &mut mod_api::PlayLevelSoundAtPositionEvent<'_>,
+    ) -> Flow {
+        let server = matches!(host, HostSide::Server(_));
+        if server && stealth::swallows(event.level, event.position, &event.sound.to_string()) {
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
+        Flow::Continue
+    }
+
+    fn play_level_sound_at_entity(
+        &self,
+        host: HostSide,
+        event: &mut mod_api::PlayLevelSoundAtEntityEvent<'_>,
+    ) -> Flow {
+        let server = matches!(host, HostSide::Server(_));
+        let step = server && stealth::is_step(&event.sound.to_string());
+        if step && stealth::is_quiet_entity(event.entity) {
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
+        Flow::Continue
+    }
+
+    fn vanilla_game_event(
+        &self,
+        _: &mut dyn ServerHost,
+        event: &mut mod_api::VanillaGameEventEvent<'_>,
+    ) -> Flow {
+        if event.event == "minecraft:step" && event.cause.is_some_and(stealth::is_quiet) {
+            event.cancelled = true;
+            return Flow::Cancel;
+        }
+        Flow::Continue
     }
 
     fn register_configs(&self, _: HostSide, event: &mut RegisterConfigsEvent<'_>) {

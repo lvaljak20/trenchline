@@ -118,7 +118,9 @@ def bake_all(name):
         return {k: bake.bake(v, **bake.UNIFORM) for k, v in raised()[name.removeprefix("worn_")].items()}
     if name.startswith("kit_"):
         density = 0.25 if name == "kit_canopy" else 1.5
-        return {"body": bake.bake(kit.WORN[name.removeprefix("kit_")], **(bake.UNIFORM | {"density": density}))}
+        worn = kit.WORN[name.removeprefix("kit_")]
+        worn = worn if isinstance(worn, dict) else {"body": worn}
+        return {k: bake.bake(v, **(bake.UNIFORM | {"density": density})) for k, v in worn.items()}
     if name.startswith("placed_"):
         return {k: bake.bake(v, **bake.PLACED) for k, v in placed.PIECES[name.removeprefix("placed_")][0]().items()}
     if name.startswith("gear_"):
@@ -786,6 +788,22 @@ RADIO = {
 }
 
 MESSAGES = {
+    "code_new": "New code: %s. Your side's messages go in it.",
+    "code_waits": "The code is %s. You can set a new one in %s seconds.",
+    "code_copied": "You copied the enemy's code: %s. Listening sets now read all they say.",
+    "overheard": "Overheard, %s: %s",
+    "overheard_where": "Overheard, %s: %s (%s blocks to the %s)",
+    "overheard_code": "Overheard, in code: %s   Letters found: %s",
+    "gun_way": "A microphone hears an enemy gun to the %s. Another one would tell how far.",
+    "gun_rough": "Microphones put an enemy gun about %s blocks to the %s. A third would find it.",
+    "gun_found": "Microphones found an enemy gun %s blocks to the %s. It is marked.",
+    "torpedo_blocked": "There is no room for a pipe here.",
+    "torpedo_long": "A torpedo has 8 pipes at most. Light it.",
+    "balloon_up": "The balloon rises. Use the winch again to bring it down.",
+    "balloon_down": "The balloon comes down.",
+    "balloon_sky": "The balloon needs open sky over the winch.",
+    "balloon_burnt": "The balloon is burnt. Use 8 wool on the winch to mend it.",
+    "balloon_caught": "You flew into the cable of a barrage balloon!",
     "hook_holds": "It holds. Jump climbs, sneak slides down, and using it again lets go.",
     "hook_lies": "It found nothing to hold on to. Use it again to pull it back.",
     "hook_no_edge": "There is no edge before you to climb down from.",
@@ -868,7 +886,7 @@ MESSAGES = {
 }
 
 
-GEAR_SLOTS = {"backpack": ("backpack", "Backpack"), "pouch": ("ammo_pouch", "Ammo pouch"), "optic": ("binoculars", "Binoculars or periscope"), "chute": ("parachute", "Parachute"), "tag": ("dog_tag", "Dog tag"), "medal": ("victoria_cross", "Medal")}
+GEAR_SLOTS = {"backpack": ("backpack", "Backpack"), "pouch": ("ammo_pouch", "Ammo pouch"), "optic": ("binoculars", "Binoculars or periscope"), "chute": ("parachute", "Parachute"), "tag": ("dog_tag", "Dog tag"), "medal": ("victoria_cross", "Medal"), "face": ("face_paint", "Face paint"), "feet": ("cloth_boots", "Cloth overshoes")}
 
 
 def gear_window(item, gear, lang):
@@ -884,7 +902,7 @@ def gear_window(item, gear, lang):
     small = np.array(Image.open(item / "backpack_icon.png").convert("RGBA").resize((10, 10), Image.LANCZOS))
     small[..., 3] = np.where(small[..., 3] > 110, 255, 0)
     Image.fromarray(small).save(folder / "button.png")
-    write_json(DATA / "horizon/menu/gear.json", {"slots": 8})
+    write_json(DATA / "horizon/menu/gear.json", {"slots": 10})
     write_json(DATA / "horizon/menu/backpack.json", {"slots": 27})
     # Holds what is worn. Never in anyone's inventory.
     write_json(DATA / "horizon/item/gear_roll.json", {"template": "minecraft:stick", "max_stack_size": 1})
@@ -1268,7 +1286,7 @@ def content(guns, icons, models, sheets, displays, geometry, attachments, ammo, 
         f"tooltip.{MOD}.quiet": "Silenced",
         f"tooltip.{MOD}.heavy": "Goes through armour. Kicks hard unless you crouch or lie down",
         f"key.{MOD}.reload": "Reload",
-        f"key.{MOD}.stab": "Bayonet",
+        f"key.{MOD}.stab": "Bayonet or Rifle Butt",
         f"key.{MOD}.lob": "Rifle Grenade",
         f"key.categories.{MOD}": "Trenchline",
         f"death.attack.{MOD}.bullet": "%1$s was shot",

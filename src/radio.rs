@@ -17,7 +17,7 @@ use crate::engine::cloud::Kind;
 use crate::engine::load::Load;
 
 use crate::net::{self, Call, Strike, Strikes};
-use crate::{ID, artillery, base, battery, bench, client, items, kit, spotting, thrown};
+use crate::{ID, artillery, base, battery, bench, client, items, kit, spies, spotting, thrown};
 
 type Pos = [i32; 3];
 
@@ -211,6 +211,11 @@ pub fn has_radio(host: &mut dyn ServerHost, player: PlayerRef) -> bool {
             .any(|id| id == "field_radio")
 }
 
+/// Whether words over the radio reach this player.
+pub fn reached(host: &mut dyn ServerHost, player: PlayerRef) -> bool {
+    has_radio(host, player) || phone_near(host, player).is_some()
+}
+
 pub fn compass(d: [f64; 2]) -> &'static str {
     const WAYS: [&str; 8] = [
         "south",
@@ -273,6 +278,9 @@ fn send(host: &mut dyn ServerHost, from: PlayerRef, line: &Text, at: Option<V3>)
             }
         }
     }
+    let mut spoken: Vec<V3> = rung.into_iter().map(spotting::middle).collect();
+    spoken.extend(from.entity().position(host));
+    spies::overheard(host, level, from, line, at, &spoken);
 }
 
 pub fn asked(player: PlayerRef, call: Call) {

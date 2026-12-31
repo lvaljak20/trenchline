@@ -61,6 +61,24 @@ pub static CHAPTERS: &[Chapter] = &[
                 ],
             },
             Page {
+                id: "melee",
+                items: &[
+                    "trenchline:trench_club",
+                    "trenchline:trench_mace",
+                    "trenchline:trench_knife",
+                    "trenchline:commando_dagger",
+                    "trenchline:kukri",
+                ],
+            },
+            Page {
+                id: "pair",
+                items: &[
+                    "trenchline:m1911",
+                    "trenchline:luger_p08",
+                    "trenchline:webley_mk6",
+                ],
+            },
+            Page {
                 id: "rounds",
                 items: &[
                     "trenchline:rifle_round_tracer",
@@ -252,6 +270,14 @@ pub static CHAPTERS: &[Chapter] = &[
                 ],
             },
             Page {
+                id: "torpedo",
+                items: &[
+                    "trenchline:bangalore_torpedo",
+                    "trenchline:barbed_wire",
+                    "minecraft:flint_and_steel",
+                ],
+            },
+            Page {
                 id: "flares",
                 items: &[
                     "trenchline:flare_pistol",
@@ -288,6 +314,10 @@ pub static CHAPTERS: &[Chapter] = &[
                     "trenchline:field_shell_star",
                     "trenchline:field_shell_smoke",
                 ],
+            },
+            Page {
+                id: "ranging",
+                items: &["trenchline:microphone", "trenchline:field_radio"],
             },
             Page {
                 id: "crew",
@@ -327,6 +357,14 @@ pub static CHAPTERS: &[Chapter] = &[
                 items: &[
                     "trenchline:french_75",
                     "trenchline:shell_crate",
+                    "trenchline:field_radio",
+                ],
+            },
+            Page {
+                id: "spying",
+                items: &[
+                    "trenchline:listening_set",
+                    "trenchline:code_machine",
                     "trenchline:field_radio",
                 ],
             },
@@ -400,6 +438,18 @@ pub static CHAPTERS: &[Chapter] = &[
                     "trenchline:camo_net",
                     "trenchline:helmet_on_a_stick",
                 ],
+            },
+            Page {
+                id: "decoys",
+                items: &[
+                    "trenchline:dummy_gun",
+                    "trenchline:paradummy",
+                    "trenchline:helmet_on_a_stick",
+                ],
+            },
+            Page {
+                id: "balloon",
+                items: &["trenchline:barrage_balloon"],
             },
             Page {
                 id: "repair",
@@ -483,6 +533,15 @@ pub static CHAPTERS: &[Chapter] = &[
                     "trenchline:ghillie_woodland_hood",
                     "trenchline:ghillie_desert_smock",
                     "trenchline:ghillie_snow_trousers",
+                ],
+            },
+            Page {
+                id: "raid",
+                items: &[
+                    "trenchline:face_paint",
+                    "trenchline:cloth_boots",
+                    "trenchline:suppressor",
+                    "trenchline:bangalore_torpedo",
                 ],
             },
             Page {
@@ -758,6 +817,22 @@ pub static GRIDS: &[Grid] = &[
         cells: [PLANKS, SLABS, PLANKS, PLANKS, SLABS, PLANKS, &[], &[], &[]],
     },
     Grid {
+        result: "trenchline:bangalore_torpedo",
+        count: 4,
+        part: 1,
+        cells: [
+            &["minecraft:iron_nugget"],
+            &["minecraft:iron_ingot"],
+            &["minecraft:iron_nugget"],
+            &["minecraft:gunpowder"],
+            &["minecraft:gunpowder"],
+            &["minecraft:gunpowder"],
+            &["minecraft:iron_nugget"],
+            &["minecraft:iron_ingot"],
+            &["minecraft:iron_nugget"],
+        ],
+    },
+    Grid {
         result: "trenchline:barbed_wire",
         count: 6,
         part: 1,
@@ -771,6 +846,22 @@ pub static GRIDS: &[Grid] = &[
             &["minecraft:iron_nugget"],
             &[],
             &["minecraft:iron_nugget"],
+        ],
+    },
+    Grid {
+        result: "trenchline:barrage_balloon",
+        count: 1,
+        part: 1,
+        cells: [
+            WOOL,
+            WOOL,
+            WOOL,
+            WOOL,
+            &["minecraft:string"],
+            WOOL,
+            &["minecraft:iron_ingot"],
+            &["minecraft:iron_ingot"],
+            &["minecraft:iron_ingot"],
         ],
     },
     Grid {
@@ -886,6 +977,22 @@ pub static GRIDS: &[Grid] = &[
         ],
     },
     Grid {
+        result: "trenchline:code_machine",
+        count: 1,
+        part: 1,
+        cells: [
+            &["minecraft:iron_nugget"],
+            &["minecraft:glass"],
+            &["minecraft:iron_nugget"],
+            &["minecraft:redstone"],
+            &["minecraft:note_block"],
+            &["minecraft:redstone"],
+            PLANKS,
+            &["minecraft:copper_ingot"],
+            PLANKS,
+        ],
+    },
+    Grid {
         result: "trenchline:concertina_wire",
         count: 4,
         part: 1,
@@ -963,6 +1070,22 @@ pub static GRIDS: &[Grid] = &[
             &[],
             &[],
             &[],
+        ],
+    },
+    Grid {
+        result: "trenchline:dummy_gun",
+        count: 1,
+        part: 1,
+        cells: [
+            WOOL,
+            &["minecraft:stick"],
+            WOOL,
+            &["minecraft:stick"],
+            PLANKS,
+            PLANKS,
+            PLANKS,
+            &["minecraft:stick"],
+            PLANKS,
         ],
     },
     Grid {
@@ -1206,6 +1329,22 @@ pub static GRIDS: &[Grid] = &[
         ],
     },
     Grid {
+        result: "trenchline:listening_set",
+        count: 1,
+        part: 1,
+        cells: [
+            &["minecraft:copper_ingot"],
+            &["minecraft:leather"],
+            &["minecraft:copper_ingot"],
+            &["minecraft:note_block"],
+            &["minecraft:redstone"],
+            &["minecraft:note_block"],
+            PLANKS,
+            PLANKS,
+            PLANKS,
+        ],
+    },
+    Grid {
         result: "trenchline:low_wire",
         count: 4,
         part: 1,
@@ -1251,6 +1390,22 @@ pub static GRIDS: &[Grid] = &[
             PLANKS,
             PLANKS,
             PLANKS,
+        ],
+    },
+    Grid {
+        result: "trenchline:microphone",
+        count: 2,
+        part: 1,
+        cells: [
+            &["minecraft:iron_nugget"],
+            &["minecraft:note_block"],
+            &["minecraft:iron_nugget"],
+            &[],
+            &["minecraft:redstone"],
+            &[],
+            &["minecraft:stick"],
+            &[],
+            &["minecraft:stick"],
         ],
     },
     Grid {

@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,balloon=none": {
+      "model": "trenchline:block/balloon_winch_none"
+    },
+    "facing=north,balloon=down": {
+      "model": "trenchline:block/balloon_winch_down"
+    },
+    "facing=north,balloon=up": {
+      "model": "trenchline:block/balloon_winch_up"
+    },
+    "facing=east,balloon=none": {
+      "model": "trenchline:block/balloon_winch_none",
+      "y": 90
+    },
+    "facing=east,balloon=down": {
+      "model": "trenchline:block/balloon_winch_down",
+      "y": 90
+    },
+    "facing=east,balloon=up": {
+      "model": "trenchline:block/balloon_winch_up",
+      "y": 90
+    },
+    "facing=south,balloon=none": {
+      "model": "trenchline:block/balloon_winch_none",
+      "y": 180
+    },
+    "facing=south,balloon=down": {
+      "model": "trenchline:block/balloon_winch_down",
+      "y": 180
+    },
+    "facing=south,balloon=up": {
+      "model": "trenchline:block/balloon_winch_up",
+      "y": 180
+    },
+    "facing=west,balloon=none": {
+      "model": "trenchline:block/balloon_winch_none",
+      "y": 270
+    },
+    "facing=west,balloon=down": {
+      "model": "trenchline:block/balloon_winch_down",
+      "y": 270
+    },
+    "facing=west,balloon=up": {
+      "model": "trenchline:block/balloon_winch_up",
+      "y": 270
+    }
+  }
+}

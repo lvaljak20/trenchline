@@ -24,7 +24,8 @@ use crate::net::Dress;
 use crate::skis;
 use crate::uniform::{self, NO_TINT, RAISED};
 
-const PARTS: [(&str, HumanoidPart); 5] = [
+const PARTS: [(&str, HumanoidPart); 6] = [
+    ("head", HumanoidPart::Head),
     ("body", HumanoidPart::Body),
     ("right_arm", HumanoidPart::RightArm),
     ("left_arm", HumanoidPart::LeftArm),
@@ -250,7 +251,7 @@ pub fn tick(host: &mut dyn ClientHost) {
 
 /// The models that show what a player wears besides clothes.
 fn gear(host: &mut dyn ClientHost, who: Holder) -> Vec<&'static str> {
-    const SEEN: [&str; 10] = [
+    const SEEN: [&str; 12] = [
         "m2_mortar",
         "field_radio",
         "fuel_tank",
@@ -261,6 +262,8 @@ fn gear(host: &mut dyn ClientHost, who: Holder) -> Vec<&'static str> {
         "binoculars",
         "parachute",
         "dog_tag",
+        "face_paint",
+        "cloth_boots",
     ];
     let worn = kit::worn(host, who);
     let medals = ["medals_1", "medals_2", "medals_3"];

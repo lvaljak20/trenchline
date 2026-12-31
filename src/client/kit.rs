@@ -23,7 +23,7 @@ const GEAR_KEY: &str = "gear";
 const BUTTON: &str = "gear";
 
 /// Where the slots are in the gear window.
-const PLACES: [[f32; 2]; 8] = [
+const PLACES: [[f32; 2]; 10] = [
     [26.0, 22.0],
     [26.0, 46.0],
     [50.0, 22.0],
@@ -32,6 +32,8 @@ const PLACES: [[f32; 2]; 8] = [
     [98.0, 46.0],
     [122.0, 46.0],
     [146.0, 46.0],
+    [74.0, 22.0],
+    [74.0, 46.0],
 ];
 /// The button that opens the backpack: left, top, width, height.
 const OPEN: [f32; 4] = [122.0, 22.0, 42.0, 16.0];
@@ -291,6 +293,14 @@ pub fn holds_glass(host: &dyn ClientHost) -> bool {
 
 pub fn wears(id: &str) -> bool {
     state().worn.iter().any(|w| w == id)
+}
+
+/// Whether there is cloth round the player's boots, and they do not run.
+pub fn steps_quietly(host: &dyn ClientHost) -> bool {
+    wears(crate::stealth::CLOTHS)
+        && host
+            .local_player()
+            .is_some_and(|p| p.entity().is_sprinting(host) != Some(true))
 }
 
 /// A gun is reloaded faster with a pouch.

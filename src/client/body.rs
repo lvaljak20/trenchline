@@ -17,6 +17,8 @@ const PIXELS: f64 = 16.0 / 0.9375;
 /// How high the hips are over the feet, and how thick a thigh is under them, in blocks.
 const HIPS: f64 = 12.0 / PIXELS;
 const THIGH: f64 = 2.0 / PIXELS;
+/// How one with a pistol in each hand holds them, as `Aims` has it.
+const PAIR: u8 = 3;
 /// Ticks after which one whom the server no longer names has left the gun.
 const FORGET: u32 = 100;
 /// How near a gun one must be to be drawn at it, in blocks.
@@ -29,8 +31,8 @@ struct State {
     sits: HashMap<u32, ([i32; 3], u32)>,
     /// Who lies on a stretcher.
     borne: HashMap<u32, Lies>,
-    /// Who holds a pistol: whether over its sights, and when it was last said.
-    pistols: HashMap<u32, (bool, u32)>,
+    /// Who holds a pistol: how, as in `Aims`, and when it was last said.
+    pistols: HashMap<u32, (u8, u32)>,
     /// What the server was told of this player, and when.
     told: (u8, u32),
 }
@@ -79,7 +81,7 @@ pub fn on_aims(m: &Aims) {
     let mut st = state();
     let now = st.ticks;
     if m.hold > 0 {
-        st.pistols.insert(m.who as u32, (m.hold > 1, now));
+        st.pistols.insert(m.who as u32, (m.hold, now));
     } else {
         st.pistols.remove(&(m.who as u32));
     }
@@ -92,8 +94,9 @@ pub fn tick(host: &mut dyn ClientHost) {
         return;
     };
     let id = me.entity().id();
-    let hold = match pistol(host, id) {
+    let hold = match pistol(host, id, EquipmentSlot::MainHand) {
         false => 0,
+        true if pistol(host, id, EquipmentSlot::OffHand) => PAIR,
         true if super::aims() => 2,
         true => 1,
     };
@@ -111,7 +114,7 @@ pub fn tick(host: &mut dyn ClientHost) {
         st.pistols
             .retain(|_, (_, said)| now.wrapping_sub(*said) < FORGET);
         if hold > 0 {
-            st.pistols.insert(id, (hold > 1, now));
+            st.pistols.insert(id, (hold, now));
         } else {
             st.pistols.remove(&id);
         }
@@ -128,12 +131,12 @@ pub fn tick(host: &mut dyn ClientHost) {
     }
 }
 
-fn pistol(host: &dyn ClientHost, id: u32) -> bool {
+fn pistol(host: &dyn ClientHost, id: u32, hand: EquipmentSlot) -> bool {
     let hand = host
         .entity(id)
-        .and_then(|e| LivingRef::new(e).equipment(host, EquipmentSlot::MainHand));
+        .and_then(|e| LivingRef::new(e).equipment(host, hand));
     let gun = hand.as_ref().and_then(items::gun);
-    gun.is_some_and(|g| g.base.category == "pistol")
+    gun.is_some_and(|g| g.base.pairs())
 }
 
 /// Where one who works a gun sits: how far behind the middle, and how high over the ground.
@@ -172,7 +175,7 @@ pub fn pose(host: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>) {
     let (sits, pistol) = {
         let st = state();
         let sits = st.sits.get(&id).map(|(at, _)| *at);
-        (sits, st.pistols.get(&id).map(|(aims, _)| *aims))
+        (sits, st.pistols.get(&id).map(|(hold, _)| *hold))
     };
     if let Some(pos) = sits
         && sit(host, event, pos).is_some()
@@ -182,8 +185,8 @@ pub fn pose(host: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>) {
     if carried(host, event).is_some() {
         return;
     }
-    if let Some(aims) = pistol {
-        hold(host, event, aims);
+    if let Some(how) = pistol {
+        hold(host, event, how);
     }
 }
 
@@ -255,7 +258,7 @@ fn carried(host: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>) -> Option<
 }
 
 /// One hand holds a pistol straight out. The other steadies it when aiming.
-fn hold(host: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>, aims: bool) {
+fn hold(host: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>, how: u8) {
     let left = host.gui_options().main_hand_left && event.who.local;
     let (gun, other, side) = if left {
         (HumanoidPart::LeftArm, HumanoidPart::RightArm, -1.0)
@@ -264,7 +267,14 @@ fn hold(host: &dyn ClientHost, event: &mut SetPlayerPoseEvent<'_>, aims: bool) {
     };
     let up = event.player.pitch.to_radians();
     let turn = event.player.head_yaw.to_radians();
-    if aims {
+    if how == PAIR {
+        set(event, gun, [up - FRAC_PI_2 + 0.08, turn - 0.06 * side, 0.0]);
+        set(
+            event,
+            other,
+            [up - FRAC_PI_2 + 0.08, turn + 0.06 * side, 0.0],
+        );
+    } else if how > 1 {
         set(event, gun, [up - FRAC_PI_2, turn - 0.12 * side, 0.0]);
         set(
             event,

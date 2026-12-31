@@ -165,10 +165,13 @@ pub fn render(host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flo
         };
         // A gun just taken in hand is known from the next tick on. Until then nothing is drawn: the
         // game would have to make the item's own model for a single frame.
-        if let Some(view) = super::view()
+        if let Some(view) = super::view(false)
             && !draw(host, &mut *event.draw, arms, &view)
         {
             return Flow::Continue;
+        }
+        if let Some(view) = super::view(true) {
+            draw(host, &mut *event.draw, arms, &view);
         }
     }
     event.cancelled = true;
@@ -332,7 +335,10 @@ fn draw(
         for (arm, hand, from) in [
             (trigger, moving.right_hand, trigger_from),
             (fore, fore_hand, fore_from),
-        ] {
+        ]
+        .into_iter()
+        .take(if view.alone { 1 } else { 2 })
+        {
             let palm = if arm == 0 { -width } else { width };
             draw_arm(draw, arms[arm], skin, pose.place(hand), from, palm);
         }

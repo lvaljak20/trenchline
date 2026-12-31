@@ -30,6 +30,8 @@ const MOST: usize = 64;
 /// Ticks that a mark is kept, and how many of one player.
 const KEPT: i64 = 20 * 180;
 const EACH: usize = 5;
+/// Who marked what microphones found.
+const BY_SOUND: &str = "Microphones";
 /// How far a player may be from the radar they look at.
 const AT_HAND: f64 = 6.0;
 
@@ -463,6 +465,32 @@ fn mark(host: &mut dyn ServerHost, player: PlayerRef, m: &MarkIt) {
         by,
         name,
         until: st.now + KEPT,
+    });
+}
+
+/// A gun that was found by its sound: a mark for everyone on this player's side. One near by is
+/// only moved.
+pub fn heard(by: u128, level: LevelRef, at: V3) {
+    const NEAR: f64 = 16.0;
+    let mut st = state();
+    let until = st.now + KEPT;
+    let same = |m: &&mut Marked| m.name == BY_SOUND && m.level == level && apart(m.at, at) < NEAR;
+    if let Some(m) = st.marks.iter_mut().find(same) {
+        (m.at, m.until, m.by) = (at, until, by);
+        return;
+    }
+    st.last += 1;
+    let id = st.last;
+    st.marks.push(Marked {
+        id,
+        kind: 0,
+        what: Some("Gun".into()),
+        level,
+        at,
+        who: None,
+        by,
+        name: BY_SOUND.into(),
+        until,
     });
 }
 

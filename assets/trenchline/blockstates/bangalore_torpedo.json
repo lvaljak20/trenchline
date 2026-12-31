@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "facing=north,part=nose,wire=none": {
+      "model": "trenchline:block/bangalore_nose"
+    },
+    "facing=north,part=nose,wire=barbed": {
+      "model": "trenchline:block/bangalore_nose_wired"
+    },
+    "facing=north,part=nose,wire=concertina": {
+      "model": "trenchline:block/bangalore_nose_wired"
+    },
+    "facing=north,part=nose,wire=low": {
+      "model": "trenchline:block/bangalore_nose_wired"
+    },
+    "facing=north,part=pipe,wire=none": {
+      "model": "trenchline:block/bangalore_pipe"
+    },
+    "facing=north,part=pipe,wire=barbed": {
+      "model": "trenchline:block/bangalore_pipe_wired"
+    },
+    "facing=north,part=pipe,wire=concertina": {
+      "model": "trenchline:block/bangalore_pipe_wired"
+    },
+    "facing=north,part=pipe,wire=low": {
+      "model": "trenchline:block/bangalore_pipe_wired"
+    },
+    "facing=east,part=nose,wire=none": {
+      "model": "trenchline:block/bangalore_nose",
+      "y": 90
+    },
+    "facing=east,part=nose,wire=barbed": {
+      "model": "trenchline:block/bangalore_nose_wired",
+      "y": 90
+    },
+    "facing=east,part=nose,wire=concertina": {
+      "model": "trenchline:block/bangalore_nose_wired",
+      "y": 90
+    },
+    "facing=east,part=nose,wire=low": {
+      "model": "trenchline:block/bangalore_nose_wired",
+      "y": 90
+    },
+    "facing=east,part=pipe,wire=none": {
+      "model": "trenchline:block/bangalore_pipe",
+      "y": 90
+    },
+    "facing=east,part=pipe,wire=barbed": {
+      "model": "trenchline:block/bangalore_pipe_wired",
+      "y": 90
+    },
+    "facing=east,part=pipe,wire=concertina": {
+      "model": "trenchline:block/bangalore_pipe_wired",
+      "y": 90
+    },
+    "facing=east,part=pipe,wire=low": {
+      "model": "trenchline:block/bangalore_pipe_wired",
+      "y": 90
+    },
+    "facing=south,part=nose,wire=none": {
+      "model": "trenchline:block/bangalore_nose",
+      "y": 180
+    },
+    "facing=south,part=nose,wire=barbed": {
+      "model": "trenchline:block/bangalore_nose_wired",
+      "y": 180
+    },
+    "facing=south,part=nose,wire=concertina": {
+      "model": "trenchline:block/bangalore_nose_wired",
+      "y": 180
+    },
+    "facing=south,part=nose,wire=low": {
+      "model": "trenchline:block/bangalore_nose_wired",
+      "y": 180
+    },
+    "facing=south,part=pipe,wire=none": {
+      "model": "trenchline:block/bangalore_pipe",
+      "y": 180
+    },
+    "facing=south,part=pipe,wire=barbed": {
+      "model": "trenchline:block/bangalore_pipe_wired",
+      "y": 180
+    },
+    "facing=south,part=pipe,wire=concertina": {
+      "model": "trenchline:block/bangalore_pipe_wired",
+      "y": 180
+    },
+    "facing=south,part=pipe,wire=low": {
+      "model": "trenchline:block/bangalore_pipe_wired",
+      "y": 180
+    },
+    "facing=west,part=nose,wire=none": {
+      "model": "trenchline:block/bangalore_nose",
+      "y": 270
+    },
+    "facing=west,part=nose,wire=barbed": {
+      "model": "trenchline:block/bangalore_nose_wired",
+      "y": 270
+    },
+    "facing=west,part=nose,wire=concertina": {
+      "model": "trenchline:block/bangalore_nose_wired",
+      "y": 270
+    },
+    "facing=west,part=nose,wire=low": {
+      "model": "trenchline:block/bangalore_nose_wired",
+      "y": 270
+    },
+    "facing=west,part=pipe,wire=none": {
+      "model": "trenchline:block/bangalore_pipe",
+      "y": 270
+    },
+    "facing=west,part=pipe,wire=barbed": {
+      "model": "trenchline:block/bangalore_pipe_wired",
+      "y": 270
+    },
+    "facing=west,part=pipe,wire=concertina": {
+      "model": "trenchline:block/bangalore_pipe_wired",
+      "y": 270
+    },
+    "facing=west,part=pipe,wire=low": {
+      "model": "trenchline:block/bangalore_pipe_wired",
+      "y": 270
+    }
+  }
+}

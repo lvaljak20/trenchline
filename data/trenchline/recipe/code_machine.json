@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "NvN",
+    "ROR",
+    "PcP"
+  ],
+  "key": {
+    "N": "minecraft:iron_nugget",
+    "O": "minecraft:note_block",
+    "P": "#minecraft:planks",
+    "R": "minecraft:redstone",
+    "c": "minecraft:copper_ingot",
+    "v": "minecraft:glass"
+  },
+  "result": {
+    "id": "trenchline:code_machine",
+    "count": 1
+  }
+}

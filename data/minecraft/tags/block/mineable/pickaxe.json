@@ -73,6 +73,18 @@
       "required": false
     },
     {
+      "id": "trenchline:bangalore_torpedo",
+      "required": false
+    },
+    {
+      "id": "trenchline:barrage_balloon",
+      "required": false
+    },
+    {
+      "id": "trenchline:microphone",
+      "required": false
+    },
+    {
       "id": "trenchline:french_75",
       "required": false
     },

@@ -100,6 +100,13 @@ Ninety-four guns of both world wars, all made from vanilla materials:
 - **Pioneer Hammer:** hold it to see the outline of everything explosions broke within 12 blocks, and hold use on a gap to put the blocks back as they stood. Each one costs the same block, or one rubble of its kind. White lines can be paid with what you carry, red ones cannot. Cracks are mended for free. The world remembers the last 6,000 broken blocks of each dimension. It does not bring back what the land is made of, nor doors, beds and blocks that hold something.
 - **Digging Spade:** use it on the ground and it digs a piece of trench, 3 long, 2 wide and 2 deep. Use it on a wall of earth and it digs on, as wide as a trench under the sky and as narrow as a tunnel below ground. White lines show what it will take.
 - **Grappling Hook:** catches on the edge of a wall so that you can climb its rope, or is dragged back over the ground to set off trip wires and tear out barbed wire from a safe distance.
+- **Close combat:** V strikes with the butt of any gun without a bayonet, which stuns for a moment. Clubs and maces stun too, and knives do far more harm from behind.
+- **A pistol in each hand:** put a second pistol in your other hand. They fire in turn and are loaded one after the other, but you cannot aim over their sights.
+- **Night raids:** Face Paint hides you from monsters in the dark, and Cloth Overshoes make your steps silent. A Bangalore torpedo is pushed through the wire pipe by pipe, up to 8, and blows a lane into wire and mines.
+- **Barrage Balloon:** a winch lets it up on a steel cable that brings down whoever flies into it. It can be shot down in flames.
+- **Decoys:** a wooden Dummy Gun that flashes and bangs, and Paradummies that come down on parachutes with crackers. Monsters go to see what the noise is.
+- **Spying:** a Listening Set overhears the enemy's radios and telephones. A Code Machine hides what your side says, until the enemy has overheard enough or copies the code from the machine itself. Sides are the game's own teams.
+- **Sound ranging:** microphones hear enemy artillery up to 256 blocks away. One tells the direction, two roughly the place, and three mark the gun.
 - **Wire Roll:** rolls out up to 8 blocks of barbed wire ahead of you, up and down the ground. One roll holds 64.
 - **Bridge Decks:** use one on the edge of a trench and the bridge reaches the other side, up to 12 blocks. Sneak and use it with an empty hand to take it up.
 - **Tunnel Props:** a shell above a tunnel brings the earth down on whoever is inside. Props hold it up, 2 blocks to each side. One use sets them from the floor to the roof, up to 4 high. Stone holds by itself.
@@ -170,7 +177,7 @@ The settings are in `config/trenchline-server.toml`:
 | Attack (left mouse) | Fire. Hold it for the automatic guns. |
 | Use, held (right mouse) | Aim down the sights |
 | R | Reload. Fire to stop early. |
-| V | Thrust with a fitted bayonet |
+| V | Thrust with a fitted bayonet, or strike with the butt |
 | G | Fire a rifle grenade from a grenade cup |
 | N | Change to the next kind of round you carry |
 | X | Single shots or automatic, on guns with a lever for it |

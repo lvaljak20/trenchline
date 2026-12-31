@@ -25,7 +25,7 @@ use crate::net::{self, Crew, Lay, WorkGun};
 use crate::pieces::{PIECES, SHELLS};
 use crate::server::put;
 use crate::vehicles::{self, Blow};
-use crate::{ID, battery, client, items, mounted, night, spotting, thrown};
+use crate::{ID, battery, client, items, mounted, night, spies, spotting, thrown};
 
 /// How far from its middle a gunner can stand, in blocks.
 const REACH: f64 = 4.0;
@@ -1200,6 +1200,11 @@ fn launch(
 ) {
     let muzzle = ballistics::along(from, dir, piece.muzzle);
     blaze(host, level, piece, muzzle, dir);
+    if piece.rapid.is_none()
+        && let Some(name) = host.player(gunner).and_then(|p| p.name(host))
+    {
+        spies::fired(host, level, muzzle, &name);
+    }
 
     let born = state().now;
     let mut flying = Flying {
