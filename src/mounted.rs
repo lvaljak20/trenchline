@@ -271,7 +271,7 @@ fn flak(
         let ours: Vec<_> = me.into_iter().chain(mount).collect();
         let hull = vehicles::met(host, level, a, end, &ours);
         let end = hull.map_or(end, |h| h.at);
-        let first = |wide: f64, flies: bool| {
+        let mut first = |wide: f64, flies: bool| {
             let all = level.ray_trace_entities(host, a, end, wide, me);
             let hit = all.unwrap_or_default().into_iter().find(|h| {
                 let alive = LivingRef::new(h.entity)
@@ -279,7 +279,9 @@ fn flak(
                     .is_some_and(|h| h > 0.0);
                 let up = h.entity.on_ground(host) == Some(false)
                     && !h.entity.is_in_water(host).unwrap_or(false);
-                alive && Some(h.entity) != mount && (up || !flies)
+                // One who flies a vehicle is not looked for, but any part of it.
+                let counts = !flies || up && !vehicles::is(host, h.entity);
+                alive && Some(h.entity) != mount && counts
             })?;
             let long = (0..3)
                 .map(|i| (hit.location[i] - a[i]).powi(2))
@@ -287,13 +289,12 @@ fn flak(
             // What it only passes is nearest a little farther on.
             Some(long.sqrt() + if flies { NEAR * 0.7 } else { 0.0 })
         };
-        // One that flies a vehicle is near to its hull: a shell that meets that does not burst before.
-        let passed = if hull.is_none() {
-            first(NEAR, true)
-        } else {
-            None
-        };
-        let hit = [first(0.1, false), passed];
+        let mut hit = vec![first(0.1, false)];
+        // A shell that meets a hull does not burst before.
+        if hull.is_none() {
+            hit.push(first(NEAR, true));
+            hit.push(vehicles::passed(host, level, a, end, NEAR, &ours));
+        }
         if let Some(far) = hit.into_iter().flatten().reduce(f64::min) {
             let most = (0..3).map(|i| (end[i] - a[i]).powi(2)).sum::<f64>().sqrt();
             return (ballistics::along(a, dir, far.min(most)), true, None);

@@ -135,6 +135,103 @@ pub fn met(
     first
 }
 
+/// Whether this is a vehicle, or drives one.
+pub fn is(host: &mut dyn ServerHost, who: EntityRef) -> bool {
+    there() && who.capability(host, &VEHICLE, ()).is_some()
+}
+
+/// Where a shell that bursts near what it passes does so: how far along its way it is nearest to any
+/// part of a vehicle that flies, if that is within `wide`.
+pub fn passed(
+    host: &mut dyn ServerHost,
+    level: LevelRef,
+    from: V3,
+    to: V3,
+    wide: f64,
+    not: &[EntityRef],
+) -> Option<f64> {
+    let far = thrown::apart(from, to);
+    let dir: V3 = std::array::from_fn(|i| (to[i] - from[i]) / far.max(1e-9));
+    let mut first: Option<f64> = None;
+    for who in near(host, level, from, to, wide) {
+        let flies = who.on_ground(host) == Some(false) && who.is_in_water(host) != Some(true);
+        if !flies || not.contains(&who) {
+            continue;
+        }
+        let Some(vehicle) = who.capability(host, &VEHICLE, ()) else {
+            continue;
+        };
+        let Some(at) = who.position(host) else {
+            continue;
+        };
+        // It flies on into this one, a little after the part of its way that is looked at.
+        let on = ballistics::along(to, dir, 2.0 * REACH);
+        if vehicle.meets(host, to, on).is_some() {
+            continue;
+        }
+        // Only the part of the way on which it could be near.
+        let beside = (0..3).map(|i| (at[i] - from[i]) * dir[i]).sum::<f64>();
+        let part = [(beside - REACH).max(0.0), (beside + REACH).min(far)];
+        let burst = nearest(from, dir, part, wide, |a, b| vehicle.meets(host, a, b));
+        first = first.into_iter().chain(burst).reduce(f64::min);
+    }
+    first
+}
+
+/// How far along a way it first comes nearest to a hull, if that is within `wide`. The hull is felt
+/// for to all sides: `meets` tells which part of a line is before it.
+fn nearest(
+    from: V3,
+    dir: V3,
+    [mut on, end]: [f64; 2],
+    wide: f64,
+    mut meets: impl FnMut(V3, V3) -> Option<f64>,
+) -> Option<f64> {
+    const SIDES: u32 = 8;
+    let cross = |a: V3, b: V3| {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    };
+    let up = if dir[1].abs() < 0.9 {
+        [0.0, 1.0, 0.0]
+    } else {
+        [1.0, 0.0, 0.0]
+    };
+    let side = cross(dir, up);
+    let long = side.iter().map(|v| v * v).sum::<f64>().sqrt();
+    let side = side.map(|v| v / long.max(1e-9));
+    let over = cross(side, dir);
+    let mut best: Option<(f64, f64)> = None;
+    let (mut turn, mut worse) = (0.0, 0);
+    while on <= end {
+        let at = ballistics::along(from, dir, on);
+        let felt = (0..SIDES).filter_map(|n| {
+            let (s, c) =
+                (std::f64::consts::TAU * (f64::from(n) + turn) / f64::from(SIDES)).sin_cos();
+            let to = std::array::from_fn(|i| at[i] + (side[i] * c + over[i] * s) * wide);
+            meets(at, to)
+        });
+        let felt = felt.reduce(f64::min);
+        match (felt, best) {
+            (Some(f), None) => best = Some((f, on)),
+            (Some(f), Some((b, _))) if f < b => (best, worse) = (Some((f, on)), 0),
+            (_, Some(_)) => worse += 1,
+            _ => {}
+        }
+        // Past it.
+        if worse > 2 {
+            break;
+        }
+        // Each time between the sides of the last, as a wing is thin.
+        turn = 0.5 - turn;
+        on += 0.75;
+    }
+    best.map(|(_, on)| on)
+}
+
 fn meets(host: &mut dyn ServerHost, who: EntityRef, from: V3, to: V3) -> Option<Met> {
     let vehicle = who.capability(host, &VEHICLE, ())?;
     let part = vehicle.meets(host, from, to)?.clamp(0.0, 1.0);
@@ -318,4 +415,62 @@ pub fn stop() {
 
 pub fn register(r: &mut dyn Registrar) {
     let _ = SPARK.set(r.particle_key("minecraft:electric_spark"));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A wing 13 blocks wide, 2 long and 0.2 thick, with its middle at 0, 50, 0.
+    fn wing(a: V3, b: V3) -> Option<f64> {
+        let (low, high) = ([-6.5, 49.9, -1.0], [6.5, 50.1, 1.0]);
+        let (mut t0, mut t1) = (0.0f64, 1.0f64);
+        for i in 0..3 {
+            let d = b[i] - a[i];
+            if d.abs() < 1e-12 {
+                if a[i] < low[i] || a[i] > high[i] {
+                    return None;
+                }
+                continue;
+            }
+            let (x, y) = ((low[i] - a[i]) / d, (high[i] - a[i]) / d);
+            t0 = t0.max(x.min(y));
+            t1 = t1.min(x.max(y));
+        }
+        (t0 <= t1).then_some(t0)
+    }
+
+    /// Where a shell that rises by this angle and would pass through a place bursts.
+    fn burst(through: V3, angle: f64) -> Option<V3> {
+        let (s, c) = angle.to_radians().sin_cos();
+        let dir = [0.0, s, c];
+        let from = ballistics::along(through, dir, -20.0);
+        let on = nearest(from, dir, [8.0, 32.0], 2.5, wing)?;
+        Some(ballistics::along(from, dir, on))
+    }
+
+    #[test]
+    fn flak_bursts_beside_a_wing_tip() {
+        for angle in [10.0, 25.0, 45.0, 60.0, 80.0] {
+            for past in [0.3, 0.8, 1.5] {
+                for side in [1.0, -1.0] {
+                    let to = [(6.5 + past) * side, 50.0, 0.0];
+                    let at = burst(to, angle).unwrap_or_else(|| panic!("{angle} {past}"));
+                    let far = thrown::apart(at, to);
+                    assert!(far < 1.9, "{angle} {past}: {far}");
+                }
+            }
+            assert!(burst([9.2, 50.0, 0.0], angle).is_none(), "{angle}");
+        }
+    }
+
+    #[test]
+    fn flak_bursts_before_behind_and_under_a_wing() {
+        for z in [-2.6, 2.6] {
+            assert!(burst([5.0, 50.0, z], 50.0).is_some(), "{z}");
+        }
+        let under = burst([5.0, 48.6, 0.0], 0.0).unwrap();
+        assert!(under[2].abs() <= 1.5, "{under:?}");
+        assert!(burst([0.0, 40.0, 0.0], 0.0).is_none());
+    }
 }
