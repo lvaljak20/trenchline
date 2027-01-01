@@ -57,4 +57,4 @@ pub const VEHICLE: EntityCapabilityKey<dyn Vehicle> =
     EntityCapabilityKey::extension("motorworks:vehicle");
 
 /// No part of a vehicle is further than this from its entity, in blocks.
-pub const REACH: f64 = 5.0;
+pub const REACH: f64 = 8.0;

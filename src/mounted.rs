@@ -287,7 +287,13 @@ fn flak(
             // What it only passes is nearest a little farther on.
             Some(long.sqrt() + if flies { NEAR * 0.7 } else { 0.0 })
         };
-        let hit = [first(0.1, false), first(NEAR, true)];
+        // One that flies a vehicle is near to its hull: a shell that meets that does not burst before.
+        let passed = if hull.is_none() {
+            first(NEAR, true)
+        } else {
+            None
+        };
+        let hit = [first(0.1, false), passed];
         if let Some(far) = hit.into_iter().flatten().reduce(f64::min) {
             let most = (0..3).map(|i| (end[i] - a[i]).powi(2)).sum::<f64>().sqrt();
             return (ballistics::along(a, dir, far.min(most)), true, None);
