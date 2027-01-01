@@ -1,6 +1,6 @@
 id = "trenchline"
 name = "Trenchline"
-version = "0.3.0"
+version = "0.4.0"
 description = "WW1 and WW2 weapons and equipment from many countries, crafted from vanilla materials"
 authors = ["Luka Valjak"]
 license = "MIT"
@@ -12,5 +12,5 @@ side = "both"
 capabilities = ["registries"]
 
 [wasm]
-sha512 = "ee0837384cd11c8d16241327301cc851e92cf7173fc8630e8703fa886ef97c3744e93b9112ddb0db6137f2116ffcbefcc187c298218e2717b781872d0260236b"
+sha512 = "a436983e4256a84c93a3a236931bdce3fbad140c2c87b6cdd5020bf5ea583a1f0b4855397b85d95fa0a3e48a9232c636bf420699257157de69018b25b132245d"
 toolchain = "1.99.1 58cf8f9c35b355199727627d07ae34a4e2846d67"
